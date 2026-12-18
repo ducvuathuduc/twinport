@@ -2,7 +2,7 @@
 // design "MCP_Server").
 //
 // A `McpServer` from @modelcontextprotocol/sdk 1.32.2 on a
-// `StdioServerTransport`. The nine tools of `./tools.ts` are registered with
+// `StdioServerTransport`. The tools of `./tools.ts` are registered with
 // `registerTool`, so `tools/list` publishes each zod input schema as JSON
 // Schema (field names, types, required list). stdout carries MCP protocol
 // messages only; diagnostics go to stderr (`main.ts` also routes console.log
@@ -34,11 +34,11 @@ import { TOOL_NAMES, TOOL_SCHEMAS, type ToolContext, type ToolOutcome, runTool }
 export const DEFAULT_RUNS_DIR = join(homedir(), `.${PRODUCT.cliName}`, "runs");
 
 /**
- * Server name: `rewa-mcp` when the process was started through the `rewa-mcp`
- * bin, else `twinport-mcp` (the default, and for `node dist/mcp/main.js`).
+ * Windows npm shims pass the shared script as argv[1]. Use the REWA name
+ * for that entry point and preserve the legacy name when it is explicit.
  */
 export function mcpServerName(entry: string | undefined = process.argv[1]): string {
-  return entry !== undefined && basename(entry).startsWith("rewa") ? "rewa-mcp" : "twinport-mcp";
+  return entry !== undefined && /^twinport-mcp(?:\.(?:cmd|ps1))?$/.test(basename(entry)) ? "twinport-mcp" : "rewa-mcp";
 }
 
 export interface ServerOptions {
@@ -107,6 +107,7 @@ export function createTwinportMcp(opts: ServerOptions): TwinportMcp {
         ignoredApprovalFields: outcome.ignoredApprovalFields,
         fields: errors.map((e) => e.field),
         ...(typeof r.verdict === "string" ? { verdict: r.verdict } : {}),
+        ...(name === "review" && typeof r.decision === "string" ? { decision: r.decision } : {}),
         ...(typeof r.divergenceCount === "number" ? { divergenceCount: r.divergenceCount } : {}),
         ...(typeof r.reportPath === "string" && name !== "parity_report" ? { reportPath: r.reportPath } : {}),
       });

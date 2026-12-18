@@ -300,6 +300,10 @@ export async function runCheck(o: CheckOptions): Promise<CheckOutcome> {
       finish({ stopped: "oracle" }, { detail: `Oracle ${ob.oracle.path} sha256 is ${traceSha}, the Contract pins ${ob.oracle.sha256}` });
       continue;
     }
+    if (ob.observe.includes("throw.message") && contract.policy.messages === "ignore") {
+      finish({ stopped: "refused" }, { detail: "throw.message is required but the v1 policy ignores it. Use review for supported exact-message callers." });
+      continue;
+    }
     const parsed = parseTrace(traceBytes);
     if (!parsed.ok) {
       finish({ stopped: "oracle" }, { detail: `Oracle ${ob.oracle.path} is not a valid Trace_File` });

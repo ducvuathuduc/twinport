@@ -1,0 +1,16 @@
+{
+  "schema": "rewa.review/2",
+  "id": "escape",
+  "source": "https://unpkg.com/lodash@4.17.21/escape.js",
+  "caller": "lodash/string public escape export (https://unpkg.com/lodash@4.17.21/string.js) -> escape.js -> _escapeHtmlChar.js + toString.js",
+  "cases": [
+    {"op":"escape","value":""},
+    {"op":"escape","value":"abc"},
+    {"op":"escape","value":"<b>A&B</b>"},
+    {"op":"escape","value":"`/` /"},
+    {"op":"escape","value":"&<>\"'/&<>\"'/"},
+    {"op":"escape","value":"O’Connor / O'Connor"},
+    {"op":"escape","value":"&amp; &#39;"},
+    {"op":"escape","value":"Việt & 🤝\n<你好>\u0000"}
+  ]
+}

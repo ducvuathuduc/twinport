@@ -36,7 +36,7 @@ export function parseFlags(spec: CommandSpec, argv: readonly string[], cwd: stri
       if (raw === undefined || raw.startsWith("--")) return { ok: false, reason: `missing value for --${name}` };
       i++;
     }
-    if (raw === "") return { ok: false, reason: `empty value for --${name}` };
+    if (raw === "" && !f.allowEmpty) return { ok: false, reason: `empty value for --${name}` };
     const v = parseValue(f, raw, cwd);
     if (!v.ok) return v;
     flags[name] = v.value;

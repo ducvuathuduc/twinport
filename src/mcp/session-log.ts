@@ -44,6 +44,7 @@ export interface SessionEntry {
   /** Fields or items named by a validation or not-found error. */
   fields?: readonly string[];
   verdict?: string;
+  decision?: string;
   divergenceCount?: number;
   reportPath?: string;
 }
@@ -79,6 +80,7 @@ export class SessionLog {
     if (entry.ignoredApprovalFields !== undefined && entry.ignoredApprovalFields.length > 0) detail.ignoredApprovalFields = [...entry.ignoredApprovalFields];
     if (entry.fields !== undefined && entry.fields.length > 0) detail.fields = [...entry.fields];
     if (entry.verdict !== undefined) detail.verdict = entry.verdict;
+    if (entry.decision !== undefined) detail.decision = entry.decision;
     if (entry.divergenceCount !== undefined) detail.divergenceCount = entry.divergenceCount;
     if (entry.reportPath !== undefined) detail.reportPath = entry.reportPath;
     this.audit.append(MCP_ENGINE, "tool_call", detail);

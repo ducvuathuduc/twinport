@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Getting started · REWA docs</title>
-<meta name="description" content="Ask your coding agent to port a function and compare its answers. Explore caller impact separately with the date-fns Relate graph.">
+<meta name="description" content="Review a migration with the beta CLI, port a function with your agent, or explore the historical date-fns caller graph.">
 <link rel="canonical" href="https://preview.twinport.pages.dev/docs/getting-started/">
 <link rel="icon" href="../../assets/logo-dark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../styles.css">
@@ -41,28 +41,33 @@
 <div class="page">
   <main id="main" class="main">
     <h1>Getting started</h1>
-    <p class="lede">Ask your coding agent to port a function and compare its answers. Explore caller impact separately with the date-fns Relate graph.</p>
+    <p class="lede">Review a migration with the beta CLI, port a function with your agent, or explore the historical date-fns caller graph.</p>
     <div class="prose">
-<p><a href="../install/">Connect your agent</a> with one command. Start a new chat and ask “Use REWA to list the supported language pairs.”</p>
 <details class="toc-mobile">
 <summary>On this page</summary>
 <ul class="toc-list">
+<li class="toc-h2"><a href="#review-a-migration">Review a migration</a></li>
 <li class="toc-h2"><a href="#port-a-function">Port a function</a></li>
 <li class="toc-h2"><a href="#trace-callers-with-relate">Trace callers with Relate</a></li>
 </ul>
 </details>
+<h2 id="review-a-migration">Review a migration</h2>
+<p><a href="../install/#beta-cli">Build the beta CLI</a>, then run this from the checkout root. Review runs the candidate as a local Go process under your account. Use candidate code you trust.</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-1" hidden>Copy</button></div><pre><code id="docs-code-1" class="language-bash">node dist/rewa-cli.js review --suite date --candidate review/date/bad</code></pre></div>
+<p>The sample Go candidate returns a different error for an invalid date. REWA prints <code>FAILED</code> and exits with code 1. The output shows the failing input and a command to verify the receipt. To check the repaired candidate, run:</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-2" hidden>Copy</button></div><pre><code id="docs-code-2" class="language-bash">node dist/rewa-cli.js review --suite date --candidate review/date/good</code></pre></div>
 <h2 id="port-a-function">Port a function</h2>
-<p>Install Go for this example. Open a TypeScript project and replace <code>src/slug.ts#slugify</code> with your file and function. Adapt the exported Go name to match.</p>
-<p>Use REWA to port <code>src/slug.ts#slugify</code> to Go. Call <code>plan</code> with pair <code>typescript-&gt;go</code>. Write the port in <code>./rewa-port</code>. Use <code>module twinport-port</code> in <code>go.mod</code>, <code>package port</code> and export <code>Slugify</code>. Call <code>fuzz</code> with that <code>portDir</code> and fix the port until the verdict is <code>parity</code>.</p>
+<p><a href="../install/#check-the-connection">Connect your agent</a> and enable the documented write approval. Install Go for this example. Open a TypeScript project and replace <code>src/slug.ts#slugify</code> with your file and function. Adapt the exported Go name to match.</p>
+<p>Use REWA to port <code>src/slug.ts#slugify</code> to Go. Call <code>plan</code> with pair <code>typescript-&gt;go</code>. Write the port in <code>./rewa-port</code>. Use <code>package port</code> and export <code>Slugify</code>. Call <code>fuzz</code> with that <code>portDir</code> and fix the port until the verdict is <code>parity</code>.</p>
 <p>In the <a href="../../#demo">video</a>, the input <code>.f</code> produces <code>f</code> in TypeScript and <code>-f</code> in Go. Trimming both ends fixes the difference. The repaired port matches all 56 inputs. The number of failures depends on the port and seed.</p>
 <h2 id="trace-callers-with-relate">Trace callers with Relate</h2>
-<p>This optional CLI example uses the <a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release/examples/date-fns-isvalid">date-fns fixture</a>. It runs independently of your agent. With <a href="../install/#cli">the prerequisites</a> installed, run this in a fresh folder on macOS, Linux or PowerShell 7.</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-1" hidden>Copy</button></div><pre><code id="docs-code-1" class="language-bash">git clone --branch feat/rewa-release https://github.com/ducvuathuduc/twinport.git rewa &amp;&amp; cd rewa &amp;&amp; npm ci &amp;&amp; npm run rewa:demo</code></pre></div>
+<p>This historical CLI example uses the <a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release/examples/date-fns-isvalid">date-fns fixture</a>. It runs independently of your agent. With <a href="../install/#cli">the prerequisites</a> installed, run this in a fresh folder on macOS, Linux or PowerShell 7.</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-3" hidden>Copy</button></div><pre><code id="docs-code-3" class="language-bash">git clone --branch feat/rewa-release https://github.com/ducvuathuduc/twinport.git rewa &amp;&amp; cd rewa &amp;&amp; npm ci &amp;&amp; npm run rewa:demo</code></pre></div>
 <p>The original Go port passed its own five tests but differed on 10 of 118 inputs. After the range fix, a separate trace exposed a valid date rejected by Go, January 1 of year 0001.</p>
 <p>The local Relate file <code>rewa.rl</code> connects that failure to eight verified callers. The repair matches 118/118 and 27/27 on the two overlapping traces. The public caller <code>format</code> still needs a test for its exception. <a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release#explore-the-graph">Explore the graph and replay commands</a>.</p>
     </div>
     <nav class="pager" aria-label="Previous and next page">
-<a class="pager-next" href="../install/"><span class="pager-label">Next</span><span class="pager-title">Install</span><span class="pager-desc">Connect Claude Code or Codex with one command. npx loads rewa-mcp from npm without a clone or global install.</span></a>
+<a class="pager-next" href="../install/"><span class="pager-label">Next</span><span class="pager-title">Install</span><span class="pager-desc">Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.</span></a>
     </nav>
   </main>
 
@@ -72,6 +77,7 @@
             <li><a href="../../">REWA</a></li>
             <li><a href="../getting-started/" aria-current="page">Getting started</a>
               <ul class="nav-toc">
+                <li class="toc-h2"><a href="#review-a-migration">Review a migration</a></li>
                 <li class="toc-h2"><a href="#port-a-function">Port a function</a></li>
                 <li class="toc-h2"><a href="#trace-callers-with-relate">Trace callers with Relate</a></li>
               </ul>
@@ -97,6 +103,7 @@
   <nav class="docs-toc" aria-label="On this page">
 <p class="toc-title">On this page</p>
 <ul class="toc-list">
+<li class="toc-h2"><a href="#review-a-migration">Review a migration</a></li>
 <li class="toc-h2"><a href="#port-a-function">Port a function</a></li>
 <li class="toc-h2"><a href="#trace-callers-with-relate">Trace callers with Relate</a></li>
 </ul>
@@ -116,6 +123,7 @@
             <li><a href="../../">REWA</a></li>
             <li><a href="../getting-started/" aria-current="page">Getting started</a>
               <ul class="nav-toc">
+                <li class="toc-h2"><a href="#review-a-migration">Review a migration</a></li>
                 <li class="toc-h2"><a href="#port-a-function">Port a function</a></li>
                 <li class="toc-h2"><a href="#trace-callers-with-relate">Trace callers with Relate</a></li>
               </ul>

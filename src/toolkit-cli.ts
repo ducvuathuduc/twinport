@@ -37,6 +37,7 @@ import { recordCommand } from "./toolkit-cli/commands/record.js";
 import { replayCommand } from "./toolkit-cli/commands/replay.js";
 import { reportCommand } from "./toolkit-cli/commands/report.js";
 import { CliStop, defaultRunsDir, newRunId } from "./toolkit-cli/shared.js";
+import { reviewCommand } from "./toolkit-cli/commands/review.js";
 import { checkCommand } from "./toolkit-cli/commands/check.js";
 import { evidenceCommand } from "./toolkit-cli/commands/evidence.js";
 import { verifyCommand } from "./toolkit-cli/commands/verify.js";
@@ -68,7 +69,7 @@ export const COMMANDS: readonly CommandSpec[] = [
  * command unchanged. The `twinport` bin keeps COMMANDS, so its output stays
  * byte-identical (task 1.1).
  */
-export const REWA_COMMANDS: readonly CommandSpec[] = [checkCommand, verifyCommand, evidenceCommand, graphNextCommand, graphQueryCommand, graphBuildCommand, ...COMMANDS];
+export const REWA_COMMANDS: readonly CommandSpec[] = [reviewCommand, checkCommand, verifyCommand, evidenceCommand, graphNextCommand, graphQueryCommand, graphBuildCommand, ...COMMANDS];
 
 export function usageLine(product: Product = PRODUCT): string {
   return renderUsageLine(product);

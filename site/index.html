@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>REWA · Ports with proof</title>
-<meta name="description" content="REWA replays recorded and fuzzed cases against your port and blocks it when one answer changes.">
+<title>REWA · Rewrite Anything</title>
+<meta name="description" content="REWA reviews a code migration against the original behavior and reports the failing input before merge.">
 <link rel="icon" href="assets/logo-dark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
@@ -40,25 +40,19 @@
 <div class="page">
   <main id="main" class="main" data-twinport-home>
     <h1>REWA · Rewrite Anything</h1>
-    <p class="lede">Check your agent’s rewrite against the original function. REWA finds the input that fails. Relate shows which callers to check next.</p>
-    <p>With Node.js <span data-ev="rewa-npm-node">22</span><!--@rewa-npm-node-->+ and your agent CLI, run <strong>one command</strong> in your project. npx loads <code>rewa-mcp</code> from npm. No clone or global install required.</p>
-    <details id="unix" open><summary>macOS / Linux</summary>
-    <p><strong>Claude Code</strong></p>
-    <div class="install"><code id="install-claude" data-command>claude mcp add rewa -- npx -y rewa-mcp --approve</code><button class="copy" type="button" data-copy="install-claude" hidden>Copy</button></div>
-    <p><strong>Codex</strong></p>
-    <div class="install"><code id="install-codex" data-command>codex mcp add rewa -- npx -y rewa-mcp --approve</code><button class="copy" type="button" data-copy="install-codex" hidden>Copy</button></div>
-    </details>
-    <details id="windows"><summary>Windows PowerShell</summary>
-    <p><strong>Claude Code</strong></p>
-    <div class="install"><code id="install-claude-win" data-command>claude.cmd mcp add rewa -- cmd /c npx -y rewa-mcp --approve</code><button class="copy" type="button" data-copy="install-claude-win" hidden>Copy</button></div>
-    <p><strong>Codex</strong></p>
-    <div class="install"><code id="install-codex-win" data-command>codex.cmd mcp add rewa -- cmd /c npx -y rewa-mcp --approve</code><button class="copy" type="button" data-copy="install-codex-win" hidden>Copy</button></div>
-    </details>
-    <p class="install-note"><a href="docs/install/">Install help</a> · <code>--approve</code> lets REWA save traces and reports under <code>~/.twinport/runs</code>.</p>
-    <p>Open a new chat and ask “Use REWA to list the supported language pairs.”</p>
-    <div class="actions">
-      <a class="btn btn-primary" href="docs/getting-started/">Getting started</a>
-      <a class="btn" href="#demo">Watch the demo</a>
+    <p class="lede">Check a code migration against the original behavior. REWA shows the failing input before you merge.</p>
+    <p>From a REWA beta checkout, use Node.js <span data-ev="rewa-npm-node">22</span><!--@rewa-npm-node-->+ and Go 1.23+. Run these commands from the repository root.</p>
+    <div class="install">
+      <code id="review-date" data-command>npm ci
+npm run build
+node dist/rewa-cli.js review --suite date --candidate review/date/bad</code>
+      <button class="copy" type="button" data-copy="review-date" hidden>Copy</button>
+    </div>
+    <p class="install-note">The example prints <code>FAILED</code> and shows the input that differs. The public <code>rewa-mcp@0.1.0</code> release does not include <code>review</code>.</p>
+    <div class="actions hero-actions">
+      <a class="btn btn-primary" href="docs/getting-started/#review-a-migration">Review a migration</a>
+      <a class="btn" href="docs/install/">Connect agent</a>
+      <a class="btn" href="#demo">Watch demo</a>
     </div>
 
     <figure id="demo" class="shot">
@@ -69,7 +63,7 @@
           <a href="assets/REWA.mp4">Download the demo</a>
         </video>
       </div>
-      <figcaption>Watch REWA catch a leading hyphen in a Go port of <code>slugify</code>. Then follow a failing date through the <a href="docs/getting-started/#trace-callers-with-relate">Relate graph</a> for <code>date-fns</code>.</figcaption>
+      <figcaption>In this recorded walkthrough, REWA catches a leading hyphen in a Go port of <code>slugify</code>. A second example follows a failing date through the <a href="docs/getting-started/#trace-callers-with-relate">Relate graph</a> for <code>date-fns</code>. Follow the <a href="docs/install/">current install guide</a> to connect an agent.</figcaption>
     </figure>
 
     <div class="prose">
@@ -171,21 +165,12 @@
         <li>The <a href="docs/safety/#secret-scan">secret scan</a> flags key values in evidence files before you commit them.</li>
       </ul>
 
-      <h2 id="install">Run the walkthrough</h2>
-      <p>Only the date-fns walkthrough needs a release checkout. Check the <a href="docs/install/#cli">prerequisites</a>, then run this in a fresh folder. No model key is required.</p>
-    </div>
-
-    <div class="install">
-      <code id="install-closing" data-command>git clone --branch feat/rewa-release https://github.com/ducvuathuduc/twinport.git rewa &amp;&amp; cd rewa &amp;&amp; npm ci &amp;&amp; npm run rewa:demo</code>
-      <button class="copy" type="button" data-copy="install-closing" hidden>Copy</button>
-    </div>
-    <div class="actions">
-      <a class="btn btn-primary" href="docs/getting-started/">Getting started</a>
-      <a class="btn" href="docs/install/">All install options</a>
+      <h2 id="install">Reproduce the Relate walkthrough</h2>
+      <p>The historical walkthrough uses a release checkout and a local caller graph. <a href="docs/getting-started/#trace-callers-with-relate">See the prerequisites and commands</a>.</p>
     </div>
 
     <nav class="pager" aria-label="Next page">
-      <a class="pager-next" href="docs/getting-started/"><span class="pager-label">Next</span><span class="pager-title">Getting started</span><span class="pager-desc">Port a function with your agent or explore the local Relate graph.</span></a>
+      <a class="pager-next" href="docs/getting-started/"><span class="pager-label">Next</span><span class="pager-title">Getting started</span><span class="pager-desc">Review a migration, port a function or explore the local caller graph.</span></a>
     </nav>
   </main>
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * MCP_Server entry (`twinport-mcp`; task 15.1; Requirements 13.1, 13.9).
+ * MCP_Server entry (`rewa-mcp`; task 15.1; Requirements 13.1, 13.9).
  *
- * Usage: twinport-mcp [--approve] [--runs-dir <dir>] [--help]
+ * Usage: rewa-mcp [--approve] [--runs-dir <dir>] [--help]
  *
- *   --approve         allow the gated writes of record, replay, fuzz and gate
+ *   --approve         allow the gated writes of record, replay, fuzz, gate and review
  *                     for this server process. The only source of write
  *                     approval: an approval field in tool-call arguments is
  *                     ignored (Requirement 13.9).
@@ -31,7 +31,10 @@ export interface McpArgs {
 }
 
 export function usage(): string {
-  return `Usage: ${NAME} [--approve] [--runs-dir <dir>] [--help]\n`;
+  return `Usage: ${NAME} [--approve] [--runs-dir <dir>] [--help]\n\n`
+    + "  --approve         Enable record, replay, fuzz, gate and review for this server process.\n"
+    + "  --runs-dir <dir>  Directory for session logs, engine runs and review receipts.\n"
+    + "  --help            Show this help.\n";
 }
 
 /** Parses the start options; throws on an unknown flag or a missing value. */

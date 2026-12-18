@@ -1,0 +1,773 @@
+{
+  "schema": "rewa.review/2",
+  "id": "date",
+  "source": "https://github.com/date-fns/date-fns/blob/a9739fb3e5384a810e90d7376446f6d84ecc5029/pkgs/core/src/format/index.ts#L368-L371",
+  "caller": "format(date, yyyy-MM-dd) -> toDate -> isValid (UTC)",
+  "cases": [
+    {
+      "op": "float",
+      "value": "nan",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "datetime",
+      "value": "1768478400000",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1392076800000",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "0",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-0",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "nan",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "inf",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-inf",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "5e-324",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1.7976931348623157e308",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "0.1",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "0.5",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1.5",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "2.5",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-0.5",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "2.675",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1e21",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-39",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "86",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "637460.1050902877",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-345.02",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-269169.4310983033",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-136.75",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "68",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-20",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-80",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "5.746320989931188e70",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "98",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "4.823015588183204e-242",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-71",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-609.67",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1.5396142305523817e-261",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-36",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-240.34",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-16",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "9.314598220104038e104",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-9.078843357729746e-83",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-778.63",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "11",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "5.537131382421558e211",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1.5463924896349972e236",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-583.28",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "2.5805522154057715e-52",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-39",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "119.07",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-161059.8022903644",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-876049.6277475114",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "996716.5762234558",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-1.0756534580649246e-283",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "990406.4871533646",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "0.6918095360944879",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1.197962070600491e-233",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "427.01",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-664765.4119682036",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-90",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-14",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "233719.88933993806",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "1.3353840630150638e250",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-997.14",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "100",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "3017.076198269264",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-9.683440809158386e-161",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-3.759388290763052e98",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-212834.02759598766",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-470250.7720037976",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "7.084096660258053e102",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "158761.9208798732",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-1.2297705726988214e101",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-9",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-39603.89814596297",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "-642.05",
+      "group": "range"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "range"
+    },
+    {
+      "op": "float",
+      "value": "nan",
+      "group": "year-0001"
+    },
+    {
+      "op": "null",
+      "value": "null",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "1768478400000",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "1392076800000",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "-62135596800000",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "0",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "-0",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "nan",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "inf",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "-inf",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "5e-324",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "1.7976931348623157e308",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "0.1",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "0.5",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "1.5",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "2.5",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "-0.5",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "2.675",
+      "group": "year-0001"
+    },
+    {
+      "op": "float",
+      "value": "1e21",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "0",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "1709164800000",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "-1",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "1772953200000",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "1793512800000",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "1774746000000",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "1792890000000",
+      "group": "year-0001"
+    },
+    {
+      "op": "datetime",
+      "value": "253402300800000",
+      "group": "year-0001"
+    },
+    {
+      "op": "format",
+      "value": "invalid",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "0",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "-62135596800000",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "951782400000",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "8640000000000000",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "-8640000000000000",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "8640000000000001",
+      "group": "FORMAT-THROW-001"
+    },
+    {
+      "op": "format",
+      "value": "-8640000000000001",
+      "group": "FORMAT-THROW-001"
+    }
+  ]
+}

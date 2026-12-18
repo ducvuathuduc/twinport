@@ -3,7 +3,7 @@
  *
  * Starts `src/mcp/main.ts` as a child process over stdio with the SDK's own
  * client, which fails on any stdout line that is not an MCP message. Checks
- * the nine tool names and their schemas, a denied `.env` read, and the
+ * the ten tool names and their schemas, a denied `.env` read, and the
  * session Audit_Log chain through `audit_verify`.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..", "..");
-const NINE = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
 
 let runsDir: string;
 let client: Client;
@@ -42,10 +42,10 @@ afterAll(async () => {
 
 const body = (r: Awaited<ReturnType<Client["callTool"]>>) => r.structuredContent as Record<string, unknown>;
 
-describe("twinport-mcp over stdio", () => {
-  it("lists exactly the nine tools, each with an object schema naming its fields and required list", async () => {
+describe("rewa-mcp over stdio", () => {
+  it("lists exactly the ten tools, each with an object schema naming its fields and required list", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(NINE);
+    expect(tools.map((t) => t.name)).toEqual(TOOLS);
     for (const t of tools) {
       expect(t.inputSchema.type).toBe("object");
       expect(t.inputSchema.properties).toBeTypeOf("object");
@@ -53,6 +53,10 @@ describe("twinport-mcp over stdio", () => {
     const fuzz = tools.find((t) => t.name === "fuzz")!;
     expect(Object.keys(fuzz.inputSchema.properties ?? {})).toEqual(["pair", "unit", "seed", "budget", "portDir", "repoRoot", "configPath"]);
     expect(fuzz.inputSchema.required).toEqual(["pair", "unit", "seed", "budget", "portDir"]);
+    const review = tools.find((t) => t.name === "review")!;
+    expect(Object.keys(review.inputSchema.properties ?? {})).toEqual(["suite", "candidate", "input", "verify"]);
+    expect(review.inputSchema.required).toEqual(["suite", "candidate"]);
+    expect(client.getServerVersion()?.name).toBe("rewa-mcp");
     expect(stderr).toContain("listening on stdio");
   });
 
@@ -64,5 +68,12 @@ describe("twinport-mcp over stdio", () => {
     const verify = body(await client.callTool({ name: "audit_verify", arguments: { auditPath: join(runsDir, session, "audit.jsonl") } }));
     expect(verify).toMatchObject({ status: "ok", intact: true, brokenLine: null });
     expect(verify.lines).toBe(1);
+  });
+
+  it("requires startup approval for review over stdio", async () => {
+    const r = await client.callTool({ name: "review", arguments: { suite: "date", candidate: "not-read", approve: true } });
+    expect(r.isError).toBe(true);
+    expect(body(r)).toMatchObject({ status: "approval required", ruleId: "G-GATE-7", ignoredApprovalFields: ["approve"] });
+    expect(readdirSync(runsDir)).toHaveLength(1);
   });
 });

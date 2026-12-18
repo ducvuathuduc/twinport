@@ -3,7 +3,7 @@
  * 13.8, 13.9, 32.7). Calls `handleCall` in-process, the same function the
  * stdio `tools/call` handler runs.
  */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -86,6 +86,42 @@ describe("MCP_Server tool calls", () => {
     expect(p.text).not.toContain("FIREWORKS_API_KEY");
   });
 
+  it("denies review reads beyond the working directory and runs directory, including junctions", async () => {
+    open(true);
+    const outside = mkdtempSync(join(tmpdir(), "mcp-review-outside-"));
+    try {
+      symlinkSync(outside, join(root, "linked-candidate"), "junction");
+      writeFileSync(join(root, "receipt.json"), "{}");
+      for (const args of [
+        { candidate: outside },
+        { candidate: "linked-candidate" },
+        { candidate: "port", verify: "receipt.json" },
+      ]) {
+        const r = await call("review", { suite: "date", ...args });
+        expect(r.body).toMatchObject({ status: "denied", ruleId: "MCP-REVIEW-PATH" });
+        expect(r.isError).toBe(true);
+      }
+      expect(readdirSync(runsDir)).toEqual([mcp.session.sessionId]);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("denies secret reads in the review candidate and receipt, and audits each denial", async () => {
+    open(true);
+    writeFileSync(join(runsDir, ".env.local"), `SECRET=${FAKE_KEY}`);
+    for (const args of [{ candidate: "repo" }, { candidate: "port", verify: join(runsDir, ".env.local") }]) {
+      const r = await call("review", { suite: "escape", ...args });
+      expect(r.body).toMatchObject({ status: "denied", ruleId: "G-DENY-5" });
+      expect(r.text).not.toContain(FAKE_KEY);
+    }
+    expect(toolEntries().map((entry) => entry.detail)).toMatchObject([
+      { tool: "review", status: "denied", ruleId: "G-DENY-5" },
+      { tool: "review", status: "denied", ruleId: "G-DENY-5" },
+    ]);
+    expect(AuditLog.verifyChain(mcp.session.filePath)).toMatchObject({ ok: true });
+  });
+
   it("names each invalid field and each missing item, then keeps answering", async () => {
     open(true);
     const bad = await call("fuzz", { pair: "typescript->go", seed: -1, budget: 1.5, portDir: "" });
@@ -137,11 +173,11 @@ describe("MCP_Server tool calls", () => {
 });
 
 describe("MCP server name", () => {
-  it("is rewa-mcp through the rewa-mcp bin and twinport-mcp otherwise", () => {
+  it("uses rewa-mcp for the REWA bin and shared entry, and honors an explicit Twinport bin", () => {
     expect(mcpServerName("/usr/local/bin/rewa-mcp")).toBe("rewa-mcp");
     expect(mcpServerName("C:\\tools\\rewa-mcp.cmd")).toBe("rewa-mcp");
     expect(mcpServerName("/usr/local/bin/twinport-mcp")).toBe("twinport-mcp");
-    expect(mcpServerName("/repo/dist/mcp/main.js")).toBe("twinport-mcp");
-    expect(mcpServerName(undefined)).toBe("twinport-mcp");
+    expect(mcpServerName("/repo/dist/mcp/main.js")).toBe("rewa-mcp");
+    expect(mcpServerName(undefined)).toBe("rewa-mcp");
   });
 });

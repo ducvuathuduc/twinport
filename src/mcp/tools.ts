@@ -1,7 +1,7 @@
 // MCP_Server tools (task 15.1; Requirements 13.1, 13.2, 13.3, 13.5, 13.8,
 // 13.9, 13.10; design "MCP_Server").
 //
-// Nine tools, each with a zod input schema that names every field, its type
+// Each tool has a zod input schema that names every field, its type
 // and whether it is required (Requirement 13.2). The server validates the
 // arguments itself (`validateArgs`), so a call that fails validation still
 // gets a session Audit_Log entry (Requirement 13.4).
@@ -18,15 +18,16 @@
 // through the same Sandbox, so a write the Guard blocks mid-run also stops
 // the run with its rule id. Approval comes only from the server's start
 // options; an approval field in the arguments is stripped by the schema and
-// counts as no approval (Requirement 13.9).
+// counts as no approval (Requirement 13.9). Review gates output under runsDir
+// and confines candidate and receipt reads to their respective roots.
 //
 // Missing items (Requirement 13.8): an unknown Language_Pair, Unit, Trace_File,
 // port directory, run configuration or toolchain gives status "not found" with
 // one error per item, before any Parity_Engine stage runs and before any file
 // is written.
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import type { DefaultRegistry } from "../adapters/index.js";
 import { P0_PAIR_NAMES } from "../adapters/index.js";
@@ -45,6 +46,7 @@ import type { Toolchain } from "../engine/trace-codec.js";
 import type { Case, UnitRef, UnitSignature } from "../engine/types.js";
 import { runEvidenceCheck, toOptions } from "../evidence/check.js";
 import { Guard } from "../guard.js";
+import { review } from "../rewa/review.js";
 import type { GuardAction, GuardDecision } from "../types.js";
 import type { ProposedAction, ToolStatus } from "./session-log.js";
 
@@ -133,12 +135,20 @@ export const TOOL_SCHEMAS = {
       root: str("Repository root holding README.md and docs/evidence. Default: the server's working directory.").optional(),
     },
   },
+  review: {
+    description: "Review a user-provided migration candidate against the date or escape suite and return the decision and receipt. Requires server startup with --approve.",
+    shape: {
+      suite: z.enum(["date", "escape"]).describe("Built-in review suite."),
+      candidate: str("Candidate directory inside the server's working directory. Relative paths start there."),
+      input: z.string().describe("Optional literal input to the review suite.").optional(),
+      verify: str("Optional receipt file inside the server's runs directory. Use the path returned by review.").optional(),
+    },
+  },
 } as const satisfies Record<string, { description: string; shape: z.ZodRawShape }>;
 
 export type ToolName = keyof typeof TOOL_SCHEMAS;
 
-/** The nine tools, in the order Requirement 13.1 lists them. */
-export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check"];
+export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
 
 export function isToolName(name: string): name is ToolName {
   return (TOOL_NAMES as readonly string[]).includes(name);
@@ -250,7 +260,10 @@ class Call {
 
   /** Passes the action to `guard`, records it, and stops unless it is allowed. */
   propose(guard: Guard, action: GuardAction): void {
-    const d = guard.check(action);
+    this.recordAction(action, guard.check(action));
+  }
+
+  recordAction(action: GuardAction, d: GuardDecision): void {
     const text = describeAction(action);
     this.actions.push({ action: text, kind: action.kind, decision: d.decision, ruleId: d.ruleId });
     if (d.decision !== "allowed") throw blocked(d, text);
@@ -698,6 +711,47 @@ const evidenceCheck: Handler<"evidence_check"> = async (call, args) => {
   return { status: "ok", root, passed: r.ok, problems: r.problems, info: r.info, entries: r.entries, anchors: r.anchors, chains: r.chains };
 };
 
+function containsPath(base: string, target: string): boolean {
+  const rel = relative(base, target);
+  return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
+}
+
+function denyReviewRead(call: Call, path: string, reason: string): void {
+  call.recordAction({ kind: "read", path }, { decision: "denied", ruleId: "MCP-REVIEW-PATH", reason });
+}
+
+function reviewPath(call: Call, field: "candidate" | "verify", value: string, base: string): string {
+  const path = call.read(value);
+  if (!containsPath(base, path)) denyReviewRead(call, path, `${field} must stay inside ${base}`);
+  const correctType = field === "candidate" ? isDir(path) : isFile(path);
+  if (!correctType) throw notFound([{ field, message: `${field === "candidate" ? "directory" : "file"} not found: ${path}` }]);
+  const real = realpathSync.native(path);
+  if (real !== path) call.read(real);
+  if (!containsPath(realpathSync.native(base), real)) denyReviewRead(call, path, `${field} resolves outside ${base}`);
+  return real;
+}
+
+function guardCandidateTree(call: Call, candidate: string): void {
+  const entries = readdirSync(candidate, { withFileTypes: true });
+  if (entries.length > 32) denyReviewRead(call, candidate, "Use a flat directory of at most 32 Go files.");
+  for (const entry of entries) {
+    const path = call.read(join(candidate, entry.name));
+    if (!entry.isFile()) denyReviewRead(call, path, "Use a flat candidate directory without links.");
+  }
+}
+
+const reviewTool: Handler<"review"> = async (call, args) => {
+  const { approved, cwd, runsDir } = call.ctx;
+  const output = resolve(runsDir);
+  const guard = new Guard({ sourceDir: cwd, sandboxDir: output, allowedHosts: [], approved, dryRun: false });
+  call.propose(guard, { kind: "write", path: output });
+  const candidate = reviewPath(call, "candidate", args.candidate, resolve(cwd));
+  const verify = args.verify === undefined ? undefined : reviewPath(call, "verify", args.verify, output);
+  guardCandidateTree(call, candidate);
+  const result = await review({ suite: args.suite, candidate, input: args.input, verify, runsDir });
+  return { ...result, status: "ok" };
+};
+
 const HANDLERS: { [N in ToolName]: Handler<N> } = {
   list_pairs: listPairs,
   plan,
@@ -708,6 +762,7 @@ const HANDLERS: { [N in ToolName]: Handler<N> } = {
   parity_report: parityReport,
   audit_verify: auditVerify,
   evidence_check: evidenceCheck,
+  review: reviewTool,
 };
 
 /** Validates and runs one tool call. Never throws: every failure is a result. */

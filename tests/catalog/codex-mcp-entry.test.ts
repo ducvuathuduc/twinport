@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..", "..");
-const NINE = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
 
 interface CodexEntry {
   command: string;
@@ -63,7 +63,7 @@ describe("Codex_Plugin .mcp.json entry (Req 15.5)", () => {
     for (const v of entry.env_vars ?? []) expect(v).toMatch(/^[A-Z][A-Z0-9_]*$/);
   });
 
-  it("starts the MCP_Server from the entry and lists the nine tools within 10 s", async () => {
+  it("starts the MCP_Server from the entry and lists the ten tools within 10 s", async () => {
     const { entry } = readEntry();
     const bin = resolveBin(entry.command);
     const home = mkdtempSync(join(tmpdir(), "twinport-codex-home-"));
@@ -103,7 +103,7 @@ describe("Codex_Plugin .mcp.json entry (Req 15.5)", () => {
     const { tools } = await client.listTools();
     const elapsed = Date.now() - started;
 
-    expect(tools.map((t) => t.name), stderr).toEqual(NINE);
+    expect(tools.map((t) => t.name), stderr).toEqual(TOOLS);
     expect(elapsed).toBeLessThan(10_000);
     expect(stderr).toContain(join(home, ".twinport", "runs"));
   }, 90_000);

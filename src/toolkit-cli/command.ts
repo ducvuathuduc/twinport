@@ -36,6 +36,8 @@ export interface FlagSpec {
   /** Long name without dashes: "port-dir" is `--port-dir`. */
   name: string;
   kind: FlagKind;
+  /** An explicitly supplied empty string is an observable input. */
+  allowEmpty?: boolean;
   /** Value placeholder in usage and help, e.g. "<file>#<symbol>". Ignored for booleans. */
   value?: string;
   /** One line for `--help` (Requirement 18.4). */

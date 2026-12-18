@@ -11,14 +11,23 @@ import { githubSlug, parseFrontMatter, renderInline, renderMarkdown, Slugger } f
 const TEMPLATE = readFileSync(fileURLToPath(new URL("../site/templates/docs.html", import.meta.url)), "utf-8");
 
 describe("REWA homepage", () => {
-  it("keeps the published install commands and demo in sync with the release", () => {
+  it("points visitors to the beta review and documents the published MCP release separately", () => {
     const load = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
     const home = load("site/index.html");
     const install = load("site/docs-src/install.md");
     const readme = load("README.md");
+    const review = "node dist/rewa-cli.js review --suite date --candidate review/date/bad";
+    expect(home).toContain('href="docs/install/"');
+    expect(home).toContain('href="docs/getting-started/#review-a-migration"');
+    expect(home).toMatch(/npm ci\r?\nnpm run build\r?\nnode dist\/rewa-cli\.js review/);
+    expect(home).toContain(review);
+    expect(load("site/docs-src/getting-started.md")).toContain(review);
     for (const agent of ["claude", "codex"]) {
-      const cmd = agent + " mcp add rewa -- npx -y rewa-mcp --approve";
-      for (const text of [home, install, readme]) expect(text.includes(cmd)).toBe(true);
+      const command = agent + " mcp add rewa -- npx -y rewa-mcp@0.1.0";
+      for (const doc of [install, readme]) {
+        expect(doc).toContain(command);
+        expect(doc).not.toContain(command + " --approve");
+      }
     }
     expect(home).toContain('src="assets/REWA.mp4"');
     expect(readme).toContain("/REWA.mp4");

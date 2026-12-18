@@ -1,0 +1,6 @@
+[
+  {"op":"format","value":"-1"},
+  {"op":"string","value":"2020-01-01"},
+  {"op":"float","value":"8640000000000001"},
+  {"op":"datetime","value":"-62135596800000"}
+]

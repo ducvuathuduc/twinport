@@ -5,12 +5,6 @@
   "use strict";
   var status = document.getElementById("copy-status");
 
-  var windows = document.getElementById("windows");
-  if (windows && /Windows/i.test(navigator.userAgent)) {
-    document.getElementById("unix").open = false;
-    windows.open = true;
-  }
-
   function announce(text) {
     if (status) status.textContent = text;
   }

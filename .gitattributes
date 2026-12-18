@@ -19,3 +19,5 @@ docs/demo-recording/** -text
 
 # REWA example inputs are digest-bound (Contract, Receipt, Candidate_Digest).
 examples/** -text
+
+review/** -text

@@ -482,13 +482,6 @@ a {
   background: var(--plate);
 }
 
-.install::before {
-  content: "$";
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
 .install code {
   flex: 1;
   min-width: 0;
@@ -1391,6 +1384,10 @@ a {
   .main h1 {
     font-size: var(--text-h1-sm);
     line-height: var(--leading-h1-sm);
+  }
+
+  .hero-actions {
+    padding-inline-end: 3.25rem;
   }
 
   .lede {

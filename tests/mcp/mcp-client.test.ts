@@ -2,13 +2,14 @@
  * MCP client integration test (task 15.2; Requirements 13.1, 13.7, 13.10).
  *
  * Starts the MCP_Server over stdio with Guard approval (`--approve`) and a
- * temporary `--runs-dir`, lists the nine tools, records the fixture Unit
+ * temporary `--runs-dir`, lists the ten tools, records the fixture Unit
  * `src/pricing.js#lineTotal` (javascript->typescript), then replays the Trace_File
  * against the port with one planted divergence (discount 0.9 changed to 0.8)
  * and expects verdict "failed" with at least one Divergence. Provider key
  * variables are empty in the server's environment, and the session Audit_Log
  * must show no network action. The whole file runs under 120 s.
  */
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,10 +17,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AuditLog } from "../../src/audit.js";
 import { PROJECT_ROOT, type StartedServer, startMcpServer, toolBody } from "../helpers/mcp-client.js";
 
-const NINE = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
 const FIXTURE = join(PROJECT_ROOT, "tests", "fixtures", "pairs", "js-ts");
 const PAIR = "javascript->typescript";
 const UNIT = "src/pricing.js#lineTotal";
+const goAvailable = spawnSync("go", ["version"], { timeout: 5_000 }).status === 0;
 
 let started = 0;
 let root: string;
@@ -47,10 +49,10 @@ afterAll(async () => {
 describe("MCP client over stdio (Requirements 13.1, 13.7, 13.10)", () => {
   let tracePath: string;
 
-  it("starts with write approval on and lists exactly the nine tools", async () => {
+  it("starts with write approval on and lists exactly the ten tools", async () => {
     expect(server.stderr()).toContain("write approval on (--approve)");
     const { tools } = await server.client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(NINE);
+    expect(tools.map((t) => t.name)).toEqual(TOOLS);
   });
 
   it("records the fixture Unit into a Trace_File", async () => {
@@ -104,4 +106,27 @@ describe("MCP client over stdio (Requirements 13.1, 13.7, 13.10)", () => {
     expect(v).toMatchObject({ status: "ok", intact: true });
     expect(Date.now() - started).toBeLessThan(120_000);
   });
+
+  it.skipIf(!goAvailable)("returns a completed failed review and audits the decision over stdio", async () => {
+    const args = { suite: "escape", candidate: "review/escape/bad", input: "O'Connor" };
+    const r = await server.client.callTool({
+      name: "review",
+      arguments: args,
+    });
+    const result = toolBody(r);
+    expect(result, JSON.stringify(result)).toMatchObject({ tool: "review", status: "ok", decision: "failed" });
+    expect(result.exitCode).toBeGreaterThan(0);
+    expect(r.isError).toBeUndefined();
+    expect(existsSync(result.receipt as string)).toBe(true);
+    const verified = await server.client.callTool({ name: "review", arguments: { ...args, verify: result.receipt } });
+    expect(toolBody(verified)).toMatchObject({ status: "ok", decision: "failed" });
+    expect(verified.isError).toBeUndefined();
+    const session = readdirSync(runsDir).find((d) => d.startsWith("mcp-"))!;
+    const auditPath = join(runsDir, session, "audit.jsonl");
+    expect(AuditLog.readAll(auditPath).at(-1)).toMatchObject({
+      type: "tool_call",
+      detail: { tool: "review", status: "ok", decision: "failed", actions: expect.arrayContaining([expect.objectContaining({ kind: "write", ruleId: "G-ALLOW-WRITE" })]) },
+    });
+    expect(AuditLog.verifyChain(auditPath)).toMatchObject({ ok: true });
+  }, 60_000);
 });

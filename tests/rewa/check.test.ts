@@ -110,6 +110,19 @@ function writeContract(name: string, mutate: (raw: Record<string, unknown>) => v
 }
 
 describe("rewa check on the date-fns example", () => {
+  it.skipIf(!pre.ok)("refuses a recorded obligation when the policy ignores a required error message", () => {
+    const contract = writeContract("ignored-message.json", (raw) => {
+      const first = (raw.obligations as { observe: string[] }[])[0];
+      first.observe.push("throw.message");
+      raw.obligations = [first];
+    });
+    const check = runCli(["check", "--contract", contract, "--candidate", CORRECTED, "--runs-dir", freshRunsDir(), "--json"]);
+    expect(check.status).toBe(3);
+    expect(JSON.parse(check.stdout).obligations[0]).toMatchObject({
+      status: "incomplete", reasons: ["refused"], detail: expect.stringContaining("throw.message")
+    });
+  }, TIMEOUT);
+
   it.skipIf(!pre.ok)(
     "counts each in-domain unrecordable entry once and keeps invocation gaps separate",
     async () => {

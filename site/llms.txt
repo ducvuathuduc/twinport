@@ -4,8 +4,8 @@
 
 ## Docs
 
-- [Getting started](https://preview.twinport.pages.dev/docs/getting-started/): Ask your coding agent to port a function and compare its answers. Explore caller impact separately with the date-fns Relate graph.
-- [Install](https://preview.twinport.pages.dev/docs/install/): Connect Claude Code or Codex with one command. npx loads rewa-mcp from npm without a clone or global install.
+- [Getting started](https://preview.twinport.pages.dev/docs/getting-started/): Review a migration with the beta CLI, port a function with your agent, or explore the historical date-fns caller graph.
+- [Install](https://preview.twinport.pages.dev/docs/install/): Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.
 - [Skills and agents](https://preview.twinport.pages.dev/docs/catalog/): Browse generated REWA skills and subagents for your coding agent.
 - [Language pairs](https://preview.twinport.pages.dev/docs/language-pairs/): Select a language pair and review its verified toolchains, type maps, error maps and known gaps.
 - [Parity engine](https://preview.twinport.pages.dev/docs/parity-engine/): See what REWA records, compares and requires before a port passes the gate.

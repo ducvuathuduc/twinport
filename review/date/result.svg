@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 276" width="920" height="276" role="img" aria-labelledby="t">
+<title id="t">A date-fns caller catches a different error message in Go</title>
+<rect width="920" height="276" rx="18" fill="#14131d"/>
+<g font-family="Consolas,monospace" font-size="20">
+<text x="36" y="46" fill="#d6baff">format(Invalid Date, "yyyy-MM-dd")</text>
+<path d="M36 70H884M36 195H884" stroke="#393747"/>
+<text x="36" y="113" fill="#9fb4d2">date-fns</text>
+<text x="36" y="161" fill="#9fb4d2">Go port</text>
+<text x="218" y="113" fill="#f9f6ff">RangeError("<tspan fill="#8ae6bd">Invalid time value</tspan>")</text>
+<text x="218" y="161" fill="#f9f6ff">RangeError("<tspan fill="#ff95b5">Invalid date</tspan>")</text>
+<text x="36" y="244" fill="#ff95b5">3 mismatches</text>
+<text x="218" y="244" fill="#bbb9cf">→   Fix the message   →</text>
+<text x="570" y="244" fill="#8ae6bd">153 / 153 matched</text>
+</g></svg>

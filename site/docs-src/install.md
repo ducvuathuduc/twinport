@@ -1,24 +1,37 @@
 ---
 title: Install
-summary: Connect Claude Code or Codex with one command. npx loads rewa-mcp from npm without a clone or global install.
+summary: Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.
 ---
 
 # Install
 
-Use Node.js 22 or later and your agent CLI. In your project, run **one** command for your agent and operating system. The package is `rewa-mcp` on npm. Its name inside your agent is `rewa`.
+REWA supports two entry points. Use the public MCP package to connect your agent, or build a beta checkout to run the migration review.
+
+## Beta CLI
+
+Use Node.js 22+, Git and Go 1.23+ on your PATH for the date suite. From the root of a REWA beta checkout, install its dependencies and build.
+
+```bash
+npm ci
+npm run build
+```
+
+Then follow the [date review walkthrough](../getting-started/#review-a-migration). The public `rewa-mcp@0.1.0` release does not include the beta `review` command.
 
 ## Claude Code
+
+For the public MCP release, use Node.js 22+ and your agent CLI. The npm package is `rewa-mcp` and the server appears as `rewa` in your agent.
 
 macOS / Linux
 
 ```bash
-claude mcp add rewa -- npx -y rewa-mcp --approve
+claude mcp add rewa -- npx -y rewa-mcp@0.1.0
 ```
 
 Windows PowerShell
 
 ```bash
-claude.cmd mcp add rewa -- cmd /c npx -y rewa-mcp --approve
+claude.cmd mcp add rewa -- cmd /c npx -y rewa-mcp@0.1.0
 ```
 
 ## Codex
@@ -26,29 +39,61 @@ claude.cmd mcp add rewa -- cmd /c npx -y rewa-mcp --approve
 macOS / Linux
 
 ```bash
-codex mcp add rewa -- npx -y rewa-mcp --approve
+codex mcp add rewa -- npx -y rewa-mcp@0.1.0
 ```
 
 Windows PowerShell
 
 ```bash
-codex.cmd mcp add rewa -- cmd /c npx -y rewa-mcp --approve
+codex.cmd mcp add rewa -- cmd /c npx -y rewa-mcp@0.1.0
 ```
 
 ## Check the connection
 
 Open a new chat in your project. Ask “Use REWA to list the supported language pairs.” You should see TypeScript to Go, Python to Go, JavaScript to TypeScript and Python to TypeScript. [Try your first port](../getting-started/#port-a-function).
 
-The `--approve` flag allows record, replay, fuzz and gate to save traces and reports under `~/.twinport/runs`. Your agent writes the port in your project. Omit the flag for read-only use.
+When you want to enable record, replay, fuzz and gate, append `--approve` to the server's launch arguments and restart it. This lets the public server save traces and reports under its existing `~/.twinport/runs` directory. Your agent writes the port in your project.
 
 ## Cursor
 
-Use the [MCP settings](#mcp) in your project’s Cursor configuration.
+The bundled Cursor plugin launches the compatibility binary `twinport-mcp`, an alias for `rewa-mcp`. For manual setup, install the published package globally so the binary is on Cursor's PATH.
+
+```bash
+npm install -g rewa-mcp@0.1.0
+```
+
+Add the `rewa` entry to `.cursor/mcp.json` in one project.
+
+```json
+{
+  "mcpServers": {
+    "rewa": {
+      "command": "twinport-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+For all projects, use `~/.cursor/mcp.json` instead. Choose one scope.
+
+```json
+{
+  "mcpServers": {
+    "rewa": {
+      "command": "twinport-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Restart Cursor and check the connection. See [Cursor's MCP setup guide](https://cursor.com/guides/coding-agent-mcp) for configuration details.
 
 ## MCP
 
-For a stdio client, name the server `rewa`, use `npx` as the command and pass `["-y", "rewa-mcp", "--approve"]`. On Windows use `cmd` with `["/c", "npx", "-y", "rewa-mcp", "--approve"]`.
+For other stdio clients, name the server `rewa`, use `npx` as the command and pass `["-y", "rewa-mcp@0.1.0"]`. On Windows use `cmd` with `["/c", "npx", "-y", "rewa-mcp@0.1.0"]`.
 
 ## CLI
 
-Only the [local Relate walkthrough](../getting-started/#trace-callers-with-relate) needs a release checkout. It requires Node.js 22+, Git and Go 1.23+ on your PATH. No model key or database server is needed.
+The [historical Relate walkthrough](../getting-started/#trace-callers-with-relate) runs from the release checkout. It requires Node.js 22+, Git and Go 1.23+ on your PATH. It runs locally with no model key or database server.
