@@ -92,8 +92,8 @@ function snapshot(dir: string) {
       throw new Stop("usage", "unsupported-candidate", "Use a flat directory of production .go files only. Check " + name);
     const bytes = readFileSync(path);
     const code = bytes.toString();
-    if (!Buffer.from(code).equals(bytes) || /\/\/go:|\/\/line |\/\*line |\/\/\s*\+build/.test(code))
-      throw new Stop("usage", "unsupported-candidate", "Unsupported directives or encoding in " + name);
+    if (!Buffer.from(code).equals(bytes) || /^[ \t]*\/\/go:|^[ \t]*\/\/line \S*:\d|\/\*line \S*:\d|^[ \t]*\/\/\s*\+build/m.test(code))
+      throw new Stop("usage", "unsupported-candidate", "Unsupported compiler directive (//go:, //line, // +build) or non-UTF-8 text in " + name);
     return { name, code };
   });
 }
@@ -306,6 +306,8 @@ function run(o: ReviewOptions, cwd: string) {
   const version = spawn(cwd, "go", ["version"]);
   if (version.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", "Go is not available. Install Go 1.23+ or add it to PATH.");
   const go = version.stdout.trim();
+  // "go version go1.27.4 windows/amd64": a pass covers this GOOS/GOARCH only.
+  const platform = go.split(" ").at(-1) ?? "unknown";
   const mod = moduleOf(o.candidate, cwd);
   rejectPlatformFiles(cwd, files.map(f => f.name));
   const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
@@ -504,7 +506,7 @@ function run(o: ReviewOptions, cwd: string) {
     decision, exitCode: EXIT_CODES[decision], verified: verify !== undefined,
     failure: kind && { kind, detail: kind === "behavioral-mismatch" ? "Observed results differ from the pinned source." :
       kind === "candidate-crash" ? "A candidate process crashed: " + crashes[0].detail : "The candidate wrote output the source never writes." },
-    suite, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
+    suite, platform, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
     checked: cases.length, reviewerCases: reviewer.cases.length, reviewerSequences: reviewer.sequences.length,
     failures: differences.length, stable, witness,
     sequenceChecked: freshCalls + warm.length * 2, sequenceFailures: misses.length, sequence: sequence && {
@@ -523,6 +525,7 @@ function run(o: ReviewOptions, cwd: string) {
       ...(plan.coverage.anchorValuesSkipped ? [plan.coverage.anchorValuesSkipped + " values have no fresh anchor session. Raise --sessions."] : []),
       ...(plan.coverage.shortPairsSkipped ? [plan.coverage.shortPairsSkipped + " A,A,B pairs did not get a fresh process. Raise --sessions."] : []),
       "A state bug that needs a longer or different history than this schedule can pass. Add it to a challenge file as a required sequence.",
+      "Checked on " + platform + " only. int size, floating-point fusion (FMA on arm64) and other architecture details can differ elsewhere; review on each platform you ship.",
     ],
     extra: extra === undefined ? undefined : { input, expected: expected.at(-1), actual: actual?.at(-1) },
     receipt, scope: "Only the listed inputs, sequences and caller, no whole-project approval.",
@@ -570,8 +573,8 @@ function reduce(
 
 // JSON escapes are valid Go escapes. U+FEFF is legal in JSON text but illegal in Go source.
 // Package review/aautc sorts before review/port and imports only time, so Go initializes it
-// first. It installs a one-zone TZif location named "Local" with abbreviation UTC, which is
-// what time.Local looks like on a host set to UTC, instead of time.UTC (named "UTC").
+// first. It copies a one-zone TZif location named "Local" with abbreviation UTC into the
+// static time.Local, which is what time.Local looks like on a host set to UTC.
 const utcPin = `package aautc
 
 import "time"
@@ -585,7 +588,11 @@ func init() {
 	if err != nil {
 		panic("rewa: cannot pin the zone: " + err.Error())
 	}
-	time.Local = loc
+	// Copy into the static Local instead of replacing the pointer: in every ordinary
+	// program time.Local points into package time, and a heap pointer would reveal the
+	// harness. Zone() first, so the lazy load of the host zone cannot overwrite the copy.
+	time.Now().Zone()
+	*time.Local = *loc
 }
 `;
 
