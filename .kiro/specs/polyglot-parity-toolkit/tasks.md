@@ -48,7 +48,7 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/legacy-cli-regression.test.ts`
     - _Requirements: 1.7, 18.5, 23.8_
 
-- [~] 2. Checkpoint: Phase 0
+- [ ] 2. Checkpoint: Phase 0
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs `npm run checks` on `feat/twinport`, confirms `feat/submission-upgrade` is unchanged and no deploy was made from `feat/twinport`
 
@@ -252,7 +252,7 @@ Conventions used in every task:
     - File: `tests/audit-chain.prop.test.ts`; at least 100 runs over `src/audit.ts`
     - Accept: Base; `npx vitest run tests/audit-chain.prop.test.ts`
 
-- [~] 11. Checkpoint: engine core
+- [ ] 11. Checkpoint: engine core
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks` and `npx vitest run tests/engine tests/adapters tests/harness`; confirms `feat/submission-upgrade` unchanged
 
@@ -316,7 +316,7 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/pairs/py-ts.offline.test.ts`
     - _Requirements: 11.4, 11.7, 11.8_
 
-- [~] 14. Checkpoint: four pairs
+- [ ] 14. Checkpoint: four pairs
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks` and `npx vitest run tests/pairs tests/adapters`
 
@@ -342,7 +342,7 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/mcp/mcp-errors.test.ts`
     - _Requirements: 13.3, 13.4, 13.8, 13.9, 13.10_
 
-- [~] 16. Checkpoint: MCP
+- [ ] 16. Checkpoint: MCP
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks` and `npx vitest run tests/mcp`
 
@@ -389,7 +389,7 @@ Conventions used in every task:
     - Accept: every recorded command exits 0 or is marked as failed; `npm run secret-scan`; `npm run evidence-check`
     - _Requirements: 14.8, 14.9, 15.4, 15.7, 16.3, 16.6_
 
-- [~] 19. Checkpoint: plugins and Catalog
+- [ ] 19. Checkpoint: plugins and Catalog
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks`, `node dist-scripts/scripts/catalog-check.js` and `claude plugin validate plugins/claude`
 
@@ -426,7 +426,7 @@ Conventions used in every task:
     - Accept: `npm run evidence-check`; `npm run secret-scan`
     - _Requirements: 25.8, 26.7, 31.8_
 
-- [~] 21. Checkpoint: CLI
+- [ ] 21. Checkpoint: CLI
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks`, `npx vitest run tests/cli tests/legacy-cli-regression.test.ts` and `npm run evidence-check`
 
@@ -477,7 +477,7 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/bench/codex-driver.test.ts`
     - _Requirements: 20.1, 20.4, 20.6, 20.10, 32.3, 32.8_
 
-  - [-] 23.3 [Kiro] Implement the harness orchestration and the arm configuration check
+  - [ ] 23.3 [Kiro] Implement the harness orchestration and the arm configuration check
     - Files: `src/bench/harness.ts` (equal N, prompt, budget, snapshot tree digest per arm; alternating first arm by Task_Set position; approval record required; cost cap and Run-count cap stop new runs and let running ones finish; failed runs kept, never rerun; unpaired tasks), `src/bench/arm-check.ts` (loadable plugins, Skills and MCP servers at project and user level; Baseline has no Toolkit component; Toolkit equals Baseline plus the Toolkit plugin and MCP server; mismatch → "arm configuration mismatch"), `src/bench/run-record.ts`
     - Accept: Base
     - _Requirements: 19.8, 20.1, 20.2, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9_
@@ -487,7 +487,7 @@ Conventions used in every task:
     - Accept: Base
     - _Requirements: 20.3, 21.1_
 
-  - [~] 23.5 [Kiro] Implement the Benchmark_Table generator
+  - [ ] 23.5 [Kiro] Implement the Benchmark_Table generator
     - Files: `src/bench/table.ts`, `scripts/bench-table.ts` (columns of Requirement 21.1, "not reported" handling with omitted-run counts, every column for both arms, totals recomputed from summed counts, caption with Task_Set digest, agent and version, returned model name, run dates, iteration number and Toolkit commit; byte-identical on rerun; exits non-zero naming metric, arm, pair and run id when a number lacks an Evidence_Index entry, leaving the committed table unchanged)
     - Accept: Base
     - _Requirements: 19.5, 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 38.10, 38.11_
@@ -508,17 +508,17 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/cli`
     - _Requirements: 18.1_
 
-  - [~] 23.9 [Kiro] Run one scored smoke task in both arms
+  - [x] 23.9 [Kiro] Run one scored smoke task in both arms
     - One Dev_Split task, both arms, counted against the Run-count cap; check run records, redacted transcripts, Cost_Ledger and a generated table
     - Accept: `npm run evidence-check`; `npm run secret-scan`; `node dist-scripts/scripts/bench-table.js` exits 0
     - _Requirements: 20.1, 20.3, 20.4, 33.5_
 
-- [~] 24. Checkpoint: benchmark
+- [ ] 24. Checkpoint: benchmark
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks` (now including the leak check) and `npx vitest run tests/bench`
 
 - [ ] 25. Improvement_Loop
-  - [~] 25.1 [Kiro] Implement the resumable loop and the Iteration_Log
+  - [ ] 25.1 [Kiro] Implement the resumable loop and the Iteration_Log
     - Files: `src/bench/iteration-log.ts` (append-only, hash chain through `src/audit.ts`, fields of Requirement 38.3), `src/bench/loop.ts` (state machine benchmark → analysis → change), `src/bench/analysis.ts` (findings from Dev_Split data only), `scripts/loop.ts` (entry)
     - State lives in `runs/loop/state.json` (ignored); the Iteration_Log lives at `docs/evidence/loop/iteration-log.jsonl`; the run counter is rebuilt from committed run records on every start, so a restart never resets it
     - Stops: at the Merge_Gate deadline from `bench/owner-approval.json` or when started runs reach 400, the loop starts no new run, step or Iteration, lets running runs finish within 1200 s, and records the current Iteration "incomplete" unless its benchmark step finished; a Task_Set digest change from Iteration 1 records "Task_Set changed" and stops; the split commit must predate Iteration 1
@@ -526,24 +526,24 @@ Conventions used in every task:
     - Accept: Base
     - _Requirements: 38.1, 38.3, 38.4, 38.6, 38.7, 38.8, 38.11, 38.12_
 
-  - [~] 25.2 [Kiro] Implement the change-step handoff and write the sub-agent brief
+  - [ ] 25.2 [Kiro] Implement the change-step handoff and write the sub-agent brief
     - Files: `src/bench/change-handoff.ts`, `bench/loop-change-brief.md`
     - The loop writes `runs/loop/change-request-<n>.json` (findings path, allowed paths: `templates/skills/**`, `templates/agents/**`, `src/adapters/**`, `src/engine/fuzzer.ts`, `src/engine/edge-set.ts`, `src/bench/**`; forbidden: the private directory and every Test_Split path), sets state `awaiting-change` and waits for `runs/loop/change-done-<n>.json` (commit SHAs and summary) up to 45 minutes; on timeout it records "no change: timeout" and continues
     - The brief tells the Kiro sub-agent to take `runs/loop/pivot.lock`, edit only allowed paths, add no task id, repo URL or file and symbol of a task, run `npm run checks` to exit 0, make normal commits on `feat/twinport` with no amend, rebase, reset or force push, write the change-done file and release the lock
     - Accept: Base
     - _Requirements: 38.1, 38.2, 38.8, 38.9_
 
-  - [~] 25.3 [Coder] Tests for the loop and the Iteration_Log
+  - [ ] 25.3 [Coder] Tests for the loop and the Iteration_Log
     - Files: `tests/bench/loop.test.ts` (resume at the next Iteration and next planned run, cap 400 with a fake harness, deadline with a fake clock, in-progress runs finish, Task_Set change stops, path lists contain no private path, change timeout), `tests/bench/iteration-log.test.ts`
     - Accept: Base; `npx vitest run tests/bench/loop.test.ts tests/bench/iteration-log.test.ts`
     - _Requirements: 38.3, 38.4, 38.7, 38.8, 38.12_
 
-  - [~] 25.4 [Coder] Extend the evidence check for the loop
+  - [ ] 25.4 [Coder] Extend the evidence check for the loop
     - Files: `scripts/evidence-check.ts`, `tests/evidence-check-loop.test.ts` (Cost_Ledger run id with no Iteration_Log entry, Iteration_Log run id with no run record, Iteration number gap, broken chain with 1-based line)
     - Accept: Base; `npx vitest run tests/evidence-check-loop.test.ts`; `npm run evidence-check`
     - _Requirements: 38.4, 38.5_
 
-  - [~] 25.5 [Kiro] Launch the loop overnight and supervise it
+  - [ ] 25.5 [Kiro] Launch the loop overnight and supervise it
     - Pre-checks: `bench/owner-approval.json` and the split are committed; `codex --version` matches the approval record and Codex is not upgraded while the loop runs; `git status --porcelain` is empty; `npm run checks` exits 0
     - Loop worktree: `git worktree add --detach ..\gg-wt\loop feat/twinport`; at the start of each benchmark step the loop runs `git checkout --detach feat/twinport`, `npm ci`, `npm run build` and `npm run build:scripts` there and records `git rev-parse HEAD` as the Iteration's Toolkit commit
     - Launch in the background from `..\gg-wt\loop`: `node dist-scripts/scripts/loop.js --resume --run-cap 400 --approval bench/owner-approval.json --iteration-log docs/evidence/loop/iteration-log.jsonl --state runs/loop/state.json`, with stdout and stderr to `runs/loop/loop-<utc>.log` (redacted)
@@ -552,12 +552,12 @@ Conventions used in every task:
     - Accept: `npm run evidence-check` exits 0; `npm run secret-scan`; `git merge-base --is-ancestor <each Iteration Toolkit commit> feat/twinport` exits 0
     - _Requirements: 20.5, 38.1, 38.2, 38.3, 38.4, 38.12_
 
-  - [~] 25.6 [Kiro] Publish the last Completed Iteration's Test_Split results
+  - [x] 25.6 [Kiro] Publish the last Completed Iteration's Test_Split results
     - Copy the Test_Split Held_Out_Traces, run records and redacted transcripts of the published runs into `docs/evidence/bench/` after the loop stops; generate `docs/evidence/bench/benchmark-table.md` from them, paired with Baseline_Arm Test_Split runs of equal digest, scorer, agent version, model, effort and N; add Evidence_Index entries; state the Iteration number and Toolkit commit next to the caption, and the "measured at that commit" note if change-step files differ at the Merge_Gate head
     - Accept: `node dist-scripts/scripts/bench-table.js` twice gives no diff; `npm run evidence-check`; `npm run secret-scan`
     - _Requirements: 21.2, 21.5, 33.5, 38.10, 38.11, 38.13_
 
-- [~] 26. Checkpoint: Improvement_Loop
+- [ ] 26. Checkpoint: Improvement_Loop
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks` and `npm run evidence-check`
 
@@ -584,7 +584,7 @@ Conventions used in every task:
     - Accept: Base; `npm run site-build`; `npx vitest run tests/site-build-docs.test.ts`
     - _Requirements: 26.1, 26.2, 26.3, 26.6_
 
-  - [-] 27.5 [Kiro] Write the Homepage
+  - [x] 27.5 [Kiro] Write the Homepage
     - Files: `site/index.html`, `site/copy.js` (logo, wordmark, ≤ 90-character promise naming recorded and fuzzed Cases, install command with copy button and copied confirmation, Getting started link, Demo_Video link unless cut; sections in order: how parity works, Language_Pairs, agents, Catalog counts, measured results, safety, closing install; at least 3 capability statements linking to Docs sections; footer crediting Infer-a-thon and Superlinked SIE)
     - Until task 27.7 the results section shows the capability statements and Catalog counts only (Requirement 22.4)
     - Accept: Base; `npm run site-build`; phone-size check at 390 × 844
@@ -595,7 +595,7 @@ Conventions used in every task:
     - Accept: Base; `npm run site-build`; `node dist-scripts/scripts/catalog-check.js`
     - _Requirements: 11.5, 11.6, 14.8, 15.4, 15.7, 16.2, 16.6, 26.1, 26.4, 26.5, 26.7, 26.8_
 
-  - [~] 27.7 [Kiro] Put the published benchmark numbers on the Homepage and the Benchmark page
+  - [ ] 27.7 [Kiro] Put the published benchmark numbers on the Homepage and the Benchmark page
     - Files: `site/index.html`, `site/docs-src/benchmark.md` (only metrics where the Toolkit_Arm is equal or better, both arm values, N and task count, link to the full table; Benchmark page holds the full table and caption)
     - Accept: Base; `npm run site-build`; `npm run evidence-check`
     - _Requirements: 21.6, 22.3, 25.3, 26.5, 38.10, 38.13_
@@ -634,12 +634,12 @@ Conventions used in every task:
     - Accept: each screenshot reviewed; `npm run secret-scan`
     - _Requirements: 24.8, 27.5, 27.8_
 
-  - [~] 28.7 [Kiro] Deploy a preview of the new site
+  - [ ] 28.7 [Kiro] Deploy a preview of the new site
     - `npm run site-build`, then `npx wrangler pages deploy` to project `twinport` on a non-production branch (credentials from the environment or the existing wrangler login); within 10 minutes fetch the preview root, one Docs page and https://verifiable-migration-agent.pages.dev/ without following redirects; record status, Location, time, wrangler URL and commit SHA in `docs/evidence/deploy/preview-<date>.json`; headers equal `site/_headers` at `9860492`; on failure after 3 tries 30 s apart, roll back and report; if the project name is taken, stop and ask the Owner
     - Accept: preview root 200; `verifiable-migration-agent.pages.dev` still 200 with the submission build; `npm run secret-scan`
     - _Requirements: 28.1, 28.2, 28.4, 28.5, 28.6, 28.7_
 
-- [~] 29. Checkpoint: site and docs
+- [ ] 29. Checkpoint: site and docs
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks`, `npm run site-build`, `node dist-scripts/scripts/site-check.js` and `node dist-scripts/scripts/claim-check.js`
 
@@ -666,18 +666,18 @@ Conventions used in every task:
     - Accept: review record says pass before the GIF is committed
     - _Requirements: 30.7, 30.8_
 
-  - [~] 30.5 [Kiro] Render the six-shot Demo_Video (third item in the Deadline cut order)
+  - [x] 30.5 [Kiro] Render the six-shot Demo_Video (third item in the Deadline cut order)
     - Files: `demo/scenario.json` (agent-screenplay), `demo/cards/*.html` (HyperFrames title and Benchmark_Table headline cards), `demo/captions.json`; output MP4 60 to 150 s, ≥ 1920 × 1080, clips ≤ 60 s each; shots (a) to (f) from real runs with run ids on screen ≥ 2 s; hand-written port caption for all of shot (b) if it applies; speed multiplier and "trimmed" labels; committed if ≤ 50 MB, else uploaded to a public URL that plays without sign-in
     - Secret_Scan on every text input before the render
     - Accept: `npm run secret-scan`; `npm run evidence-check`; `node dist-scripts/scripts/claim-check.js` over the caption and card text
     - _Requirements: 30.1, 30.2, 30.3, 30.5, 30.6, 30.9, 30.10_
 
-  - [~] 30.6 [Owner] Watch the Demo_Video at 1x
+  - [ ] 30.6 [Owner] Watch the Demo_Video at 1x
     - [Owner] watches in full and gives pass or fail; Kiro records file name, SHA-256, review date and result in `docs/evidence/demo-review/demo-video-<date>.json`; a visible key discards it; if cut, task 32.4 lists it in the roadmap and no link points to it
     - Accept: review record says pass before the video is committed or uploaded
     - _Requirements: 30.7, 30.8, 30.11_
 
-- [~] 31. Checkpoint: demo media
+- [ ] 31. Checkpoint: demo media
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs `npm run checks` and confirms both review records
 
@@ -687,7 +687,7 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/secret-scan-surfaces.test.ts`; `npm run secret-scan`
     - _Requirements: 32.2, 32.9_
 
-  - [~] 32.2 [Coder] Extend the evidence check to the site, table and demo inputs
+  - [ ] 32.2 [Coder] Extend the evidence check to the site, table and demo inputs
     - Files: `scripts/evidence-check.ts`, `tests/evidence-check-surfaces.test.ts` (README, built Homepage and Docs HTML, Benchmark_Table file, demo text inputs; marks invisible on render; every failure prints surface path, line, entry id, run id, file, field and both values; unreadable files listed; per-run file completeness; audit-chain verification of every Audit_Log)
     - Accept: Base; `npm run site-build`; `npm run evidence-check`
     - _Requirements: 33.1, 33.2, 33.3, 33.4, 33.5, 33.6, 33.7_
@@ -698,18 +698,18 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/readme-check-roadmap.test.ts`
     - _Requirements: 31.2, 37.4_
 
-  - [~] 32.4 [Kiro] Rewrite the README for Twinport
+  - [x] 32.4 [Kiro] Rewrite the README for Twinport
     - File: `README.md` (elements and 14 H2 headings of the earlier spec; "Verifiable Migration Agent" once above the first H2 as the former name; install subsections; Results with the Benchmark_Table, Language_Pairs table with "verified" or "experimental", TS→Go A/B section with every `<!--@` marker and value kept; Skill and Subagent counts from the generator; scope limits; "Where the numbers stop" listing lower metrics, failed runs and experimental pairs; competitor section; Roadmap with planned items and every cut or unfinished P1 item; "not run" labels; Demo_GIF and Demo_Video links)
     - Accept: `npm run readme-check`; `node dist-scripts/scripts/claim-check.js`; `npm run evidence-check`; `node dist-scripts/scripts/catalog-check.js`
     - _Requirements: 11.5, 11.8, 15.7, 16.6, 17.3, 17.10, 22.7, 23.5, 30.10, 31.1, 31.3, 31.4, 31.5, 31.6, 31.7, 31.8, 31.9, 37.1, 37.2, 37.3, 37.5, 38.10, 38.13_
 
-  - [~] 32.5 [Kiro] Apply the rename across the remaining surfaces
+  - [ ] 32.5 [Kiro] Apply the rename across the remaining surfaces
     - Files: `package.json` (`name`), `tests/rename-surfaces.test.ts` (Coder may write the test; sets the constant to a test value and checks Catalog, plugins, MCP name, site build, `--help` and `--version` contain it and not "Twinport")
     - If task 1.3 has no recorded USPTO result by the Merge_Gate, keep "Verifiable Migration Agent" and `migration-agent` on every surface of Requirement 23.4 and add the rename to the roadmap
     - Accept: Base; `npx vitest run tests/rename-surfaces.test.ts`; `npx vitest run tests/legacy-cli-regression.test.ts`
     - _Requirements: 23.3, 23.4, 23.8, 23.9_
 
-- [~] 33. Checkpoint: evidence and README
+- [ ] 33. Checkpoint: evidence and README
   - Ensure all tests pass, ask the user if questions arise.
   - Kiro runs Base, `npm run checks`, `npm run site-build`, `node dist-scripts/scripts/site-check.js` and `node dist-scripts/scripts/overlap-check.js`
 
@@ -720,55 +720,55 @@ Conventions used in every task:
     - Accept: Base; `npx vitest run tests/merge-gate.test.ts`
     - _Requirements: 1.3, 1.8, 32.4_
 
-  - [~] 34.2 [Kiro] Apply the Deadline cut order and finish the roadmap
+  - [ ] 34.2 [Kiro] Apply the Deadline cut order and finish the roadmap
     - Decide each cut in order (Python→TypeScript pair, Catalog to the minimum, Demo_Video), remove cut items from Homepage and Docs, add each to the README Roadmap with its requirement number, keep at least 24 Skills and 6 Subagents
     - Accept: `npm run readme-check`; `node dist-scripts/scripts/catalog-check.js`; `node dist-scripts/scripts/site-check.js`
     - _Requirements: 11.8, 17.10, 30.11, 37.2, 37.3_
 
-  - [~] 34.3 [Kiro] Run the Merge_Gate and send the approval request
+  - [ ] 34.3 [Kiro] Run the Merge_Gate and send the approval request
     - `git status --porcelain` empty; `node dist-scripts/scripts/merge-gate.js`; send the Owner the head SHA and every check's exit code, plus the screenshots of task 28.6 for the look approval; any failure or head change → fix and rerun the full gate
     - Accept: every Merge_Gate check exits 0 on the recorded SHA
     - _Requirements: 1.3, 1.4, 1.8, 24.8_
 
-  - [~] 34.4 [Owner] Approve the merge, the look and the production deploy
+  - [ ] 34.4 [Owner] Approve the merge, the look and the production deploy
     - [Owner] approves in writing the exact head SHA from 34.3, the site look (Requirement 24.8) and the production deploy (Requirement 28.3)
     - Accept: written approval names the same SHA
     - _Requirements: 1.4, 24.8, 28.3_
 
-  - [~] 34.5 [Kiro] Merge and deploy to production
+  - [ ] 34.5 [Kiro] Merge and deploy to production
     - Merge `feat/twinport` into `feat/submission-upgrade` without force push; push the branch; deploy the production branch of project `twinport`; fetch the production root, one Docs page and https://verifiable-migration-agent.pages.dev/ (200, or 301 to the production URL); record in `docs/evidence/deploy/production-<date>.json`; roll back on failure after 3 tries 30 s apart
     - If the gate has not passed or approval is missing by 9 Dec 2026, do nothing: the Submission_Branch and live homepage stay as they are
     - Accept: `git merge-base --is-ancestor <approved SHA> feat/submission-upgrade` exits 0; recorded fetch statuses
     - _Requirements: 1.4, 1.9, 28.3, 28.4, 28.5, 28.6_
 
 - [ ] 35. P1 work (only after every P0 requirement is verified; any commit here means rerunning task 34.3)
-  - [~] 35.1 [Kiro] Add the Python to C# Adapter_Pair
+  - [ ] 35.1 [Kiro] Add the Python to C# Adapter_Pair
     - Files: `src/adapters/lang/dotnet.ts`, `src/adapters/pairs/py-cs.ts`, `src/verifier/stub-gate.ts` (`throw new NotImplementedException()`), `tests/pairs/py-cs.offline.test.ts` (skipped with the toolchain name when the version query fails), `tests/fixtures/pairs/py-cs/`; Catalog renders the new pair with zero template changes
     - Accept: Base; `npx vitest run tests/pairs/py-cs.offline.test.ts`; `node dist-scripts/scripts/catalog-check.js`
     - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.6_
 
-  - [~] 35.2 [Kiro] Add the Python to Rust Adapter_Pair after the Owner approves a rustup install
+  - [ ] 35.2 [Kiro] Add the Python to Rust Adapter_Pair after the Owner approves a rustup install
     - [Owner] approves the rustup install in writing first
     - Files: `src/adapters/lang/rust.ts`, `src/adapters/pairs/py-rs.ts`, `src/verifier/stub-gate.ts` (`todo!()`, `unimplemented!()`), `tests/pairs/py-rs.offline.test.ts`, `tests/fixtures/pairs/py-rs/`
     - Accept: Base; `npx vitest run tests/pairs/py-rs.offline.test.ts`; `node dist-scripts/scripts/catalog-check.js`
     - _Requirements: 12.1, 12.3, 12.4, 12.5, 12.6_
 
-  - [~] 35.3 [Kiro] Capture argument mutation
+  - [ ] 35.3 [Kiro] Capture argument mutation
     - Files: `src/engine/differ.ts`, `src/engine/recorder.ts`, `src/engine/replayer.ts`, `harness/node/runner.mjs`, `harness/python/twinport_runner.py`, `tests/engine/mutation.test.ts`
     - Accept: Base; `npx vitest run tests/engine`
     - _Requirements: 36.1, 36.2, 36.3, 36.4_
 
-  - [~] 35.4 [Kiro] Batch whole-module migration
+  - [ ] 35.4 [Kiro] Batch whole-module migration
     - Files: `src/engine/batch.ts`, `src/toolkit-cli/commands/port.ts`, `tests/engine/batch.test.ts` (dependency order, blocked Units with zero LLM calls, cycles, batch report totals, exit codes)
     - Accept: Base; `npx vitest run tests/engine/batch.test.ts`
     - _Requirements: 34.1, 34.2, 34.3, 34.4, 34.5, 34.6_
 
-  - [~] 35.5 [Kiro] Read-only local dashboard
+  - [ ] 35.5 [Kiro] Read-only local dashboard
     - Files: `src/dashboard/server.ts`, `src/dashboard/page.ts`, `src/toolkit-cli/commands/report.ts`, `tests/dashboard.test.ts` (127.0.0.1 only, GET and HEAD only, unreadable runs listed, port in use exits non-zero, run files unchanged)
     - Accept: Base; `npx vitest run tests/dashboard.test.ts`
     - _Requirements: 35.1, 35.2, 35.3, 35.4, 35.5, 35.6, 35.7_
 
-  - [~] 35.6 [Kiro] Run a public-benchmark subset
+  - [ ] 35.6 [Kiro] Run a public-benchmark subset
     - Files: `bench/public-subset.json`, `docs/evidence/bench/public/` (RepoTransBench or RustRepoTrans subset: name, release or commit, task ids, count, the benchmark's own metric, Evidence_Index entries; runs count against the 400-run cap)
     - Accept: `npm run evidence-check`; `node dist-scripts/scripts/claim-check.js`
     - _Requirements: 38.14, 37.1_

@@ -756,9 +756,9 @@ Push the release branch and merge it to the default branch. Set the topics `rela
 
 | Window | Work | Owner |
 |---|---|---|
-| Dec 10, 21:00 to Dec 11, 03:00 | Tasks 1, 2 (Contract, check, Status) | CodeBuddy, Kiro review |
-| Dec 11, 03:00 to 08:00 | Task 3 (Receipt, verify), task 4.1 (example files) | Kiro (hard logic), CodeBuddy tests |
-| Dec 11, 08:00 to 14:00 | Task 4 (graph build, queries, flat control, bundled store) | CodeBuddy, Kiro review |
+| Dec 10, 21:00 to Dec 11, 03:00 | Tasks 1, 2 (Contract, check, Status) | Kiro |
+| Dec 11, 03:00 to 08:00 | Task 3 (Receipt, verify), task 4.1 (example files) | Kiro |
+| Dec 11, 08:00 to 14:00 | Task 4 (graph build, queries, flat control, bundled store) | Kiro |
 | Dec 11, 14:00 to 18:00 | Task 6.1 demo script, 6.2 README update, 6.4 clean-clone run | Kiro |
 | Dec 11, 18:00 to 23:00 | Video recording and edit, Devpost draft | Owner, Kiro script |
 | Dec 12, 00:00 to 08:00 | Buffer, push, topics, submit | Owner |

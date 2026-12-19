@@ -11,7 +11,7 @@ Deadline: Relate submission closes 2026-12-11 18:00 PST (2026-12-12 09:00 ICT). 
 Conventions:
 
 - **Base** means `npm run typecheck && npm test && npm run build && npm run build:scripts`. Go must be on `PATH` (`$env:Path = "$HOME\.local\go\bin;$env:Path"`) or `GO_BIN` set.
-- **Writer tags** follow the owner's rules: `[Kiro]` writes hard logic (canonical digests, Status roll-up, Receipt and Verifier, ranking) and docs. `[Coder]` (CodeBuddy CLI, `codebuddy -p "<brief>" --permission-mode acceptEdits --output-format text`) writes wiring, CLI plumbing, tests and boilerplate from a Kiro brief. `[Owner]` marks steps only the owner can do.
+- Kiro implements and verifies all remaining engineering tasks directly, including hard logic, wiring, documentation, and tests. Completed `[Coder]` tasks retain their historical tag. `[Owner]` marks owner-only steps and `[Owner approval]` marks runs that require the owner's approval.
 - **Worktrees**: each parallel task runs in `..\gg-wt\rewa-<id>` on branch `rw/<id>` from the head of `feat/rewa-specs`. Only Kiro commits, after reading the diff and running the Accept commands. Every brief says "do not commit, do not push, do not deploy". At most 2 fix rounds, then Kiro takes the task.
 - **Estimates** are focused hours for the writer, plus about 30% for Kiro's review.
 - **Fallback** names the narrower version that still keeps the requirement honest.
@@ -19,7 +19,7 @@ Conventions:
 ## Tasks
 
 - [ ] 1. Naming and CLI entry
-  - [ ] 1.1 [Coder] Add the `rewa` bin name and the product constant
+  - [ ] 1.1 [Kiro] Add the `rewa` bin name and the product constant
     - Output: `rewa` and `rewa-mcp` bin entries next to `twinport` and `twinport-mcp`. `rewa --help` lists `check`, `verify`, `evidence`, `graph` (stubs that exit 2 with "not built" until their tasks land)
     - Files: `package.json`, `src/product.ts`, `src/toolkit-cli.ts`, `tests/product.test.ts`. Must not touch `src/engine/**`, `src/mcp/**`
     - Depends on: none. Estimate: 1 h
@@ -27,7 +27,7 @@ Conventions:
     - Pass: both names run the same binary, and `twinport` output is byte-identical to `af24bfb` for `--help`. Fail: any change in `twinport` behavior
     - Fallback: no alias. Docs and demo call `node dist/toolkit-cli.js`
     - _Requirements: 1.3, 1.4_
-  - [ ] 1.2 [Coder] Generalize the README structure rules to the REWA names
+  - [ ] 1.2 [Kiro] Generalize the README structure rules to the REWA names
     - Output: `readme-structure.ts` reads the product name from `src/product.ts`, accepts the H2 list of design 11.5, and allows showcase links into `docs/evidence/` or `examples/`
     - Files: `scripts/lib/readme-structure.ts`, `tests/readme-structure.test.ts` (or the existing test file for it)
     - Depends on: 1.1. Estimate: 1.5 h
@@ -53,7 +53,7 @@ Conventions:
     - Pass: the five triage rows of design 1.3 classify as listed, using fixtures copied from the published held-out traces. Fail: a missing Oracle or zero cases can yield `passed`
     - Fallback: none, because this task is never cut
     - _Requirements: 2.6, 2.7, 2.8, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 7.1, 7.2, 7.3, 7.4_
-  - [ ] 2.3 [Coder] `rewa check` command, reporter and evidence pages
+  - [ ] 2.3 [Kiro] `rewa check` command, reporter and evidence pages
     - Output: `check` runs each Obligation through the existing replay and gate code (no `plan`), writes `check.json` (`rewa.check/1`), and prints the text summary (at most 12 lines), `--json` (stdout only), `--quiet`, `--verbose`. It supports `--only <obligation>` and the one-Obligation mode of Requirement 3.2. `rewa evidence show <id> --page <n>` pages 20 cases
     - Files: `src/toolkit-cli/commands/check.ts`, `src/toolkit-cli/commands/evidence.ts`, `src/rewa/check.ts`, `src/rewa/report.ts`, `src/rewa/group.ts`, `schemas/rewa.check-1.json`, `tests/rewa/check.test.ts`
     - Depends on: 2.1, 2.2, 4.1. Estimate: 5 h
@@ -61,11 +61,11 @@ Conventions:
     - Pass: the replay argv in the output reproduces the same Status and Witness. Stdout parses as one JSON document. Fail: progress text on stdout in `--json` mode
     - Fallback: no `evidence show`, and the first page lists all groups
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9_
-  - [ ] 2.4 [Coder] Property tests for Status, grouping and exit codes
+  - [ ] 2.4 [Kiro] Property tests for Status, grouping and exit codes
     - **Property 3: Status roll-up equals the reference function**
     - **Validates: Requirements 2.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 24.1**
     - File: `tests/rewa/status.prop.test.ts`, at least 100 runs. This property is required, not optional
-  - [ ]* 2.5 [Coder] Property tests: Contract, schema errors, monotone Status, exclusions, exit codes, grouping, paging, schemas, classification, tags
+  - [ ]* 2.5 [Kiro] Property tests: Contract, schema errors, monotone Status, exclusions, exit codes, grouping, paging, schemas, classification, tags
     - **Property 1: Contract round trip and canonical digest** (Validates: Requirements 2.1, 2.2, 2.3, 2.5)
     - **Property 2: Schema errors point at the mutation** (Validates: Requirements 2.4)
     - **Property 4: Status is monotone** (Validates: Requirements 5.4, 5.6)
@@ -95,7 +95,7 @@ Conventions:
     - Pass: Verifier output ignores any `note`, `message` or agent text field. Fail: `invalid` exits 0 or 1
     - Fallback: no `--rerun` in the deadline slice. CI runs `rewa check` again by hand
     - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
-  - [ ] 3.3 [Coder] Integration test for the four risky situations
+  - [ ] 3.3 [Kiro] Integration test for the four risky situations
     - Output: on the committed example, (a) a Contract with `FORMAT-THROW-001` and `oracle: null` gives `rewa verify` exit 3 while a fake final agent message says "done"; (b) a one-byte edit of `ports/corrected/isvalid.go` (in a temp copy) gives exit 4 `candidateDigest`; (c) a CRLF-only edit gives exit 4; (d) a changed Trace byte gives exit 4 on the evidence digest
     - Files: `tests/rewa/verify.integration.test.ts`
     - Depends on: 3.2, 4.1. Estimate: 2 h
@@ -110,11 +110,11 @@ Conventions:
     - Check: `node scripts/rewa-minimal-control.mjs` prints one row per case
     - Pass: the table shows which cases the script misses (expected: b, c and d, because it has no digest binding). Fail: the script is not run
     - _Requirements: 24.2_
-  - [ ] 3.5 [Coder] Property test: any Candidate change invalidates the Receipt
+  - [ ] 3.5 [Kiro] Property test: any Candidate change invalidates the Receipt
     - **Property 10: Any Candidate change invalidates the Receipt**
     - **Validates: Requirements 6.2, 6.3, 24.2**
     - File: `tests/rewa/receipt-invalidation.prop.test.ts`, at least 100 runs. Required
-  - [ ]* 3.6 [Coder] Property tests: Verifier decision table, no secrets in Receipts
+  - [ ]* 3.6 [Kiro] Property tests: Verifier decision table, no secrets in Receipts
     - **Property 11: Verifier decision table** (Validates: Requirements 6.4, 6.5, 6.7)
     - **Property 12: No secrets or home paths in Receipts** (Validates: Requirements 6.8)
 
@@ -126,7 +126,7 @@ Conventions:
     - Check: `node dist/toolkit-cli.js gate` on each port with each trace reproduces design 12.4 (exit 1/0 on range, 1/1 on year-0001)
     - Pass: every copied file's SHA-256 matches its source in `docs/evidence`. Fail: a recorded trace digest differs from `796b3541…`
     - _Requirements: 2.1, 22.2_
-  - [ ] 4.2 [Coder] Graph builder, Relate writer and the committed store
+  - [ ] 4.2 [Kiro] Graph builder, Relate writer and the committed store
     - Output: `rewa graph build --contract … --receipts … --out <new>.rl --flat <new>.json`. It writes the schema of design 7.2, CALLS from the TypeScript compiler API scoped to the Contract entries and their callers in `vendor/date-fns`, with `kind`, `commit`, `extractor`, `file`, `line`. Old facts get `current=false`. It writes to a new path and then renames. The committed `examples/date-fns-isvalid/rewa.rl` and `rewa.flat.json` come out of this step. The task records build time, bytes, nodes and edges
     - Files: `src/rewa/graph/build.ts`, `src/rewa/graph/relate.ts`, `src/rewa/graph/calls-ts.ts`, `src/toolkit-cli/commands/graph.ts`, `package.json` (`optionalDependencies: {"@relate/relate": "1.6.0"}`), `examples/date-fns-isvalid/rewa.rl`, `examples/date-fns-isvalid/rewa.flat.json`, `tests/rewa/graph-build.test.ts`
     - Depends on: 3.1, 4.1. Estimate: 5 h
@@ -134,7 +134,7 @@ Conventions:
     - Pass: rows are equal between writer and reader processes. Fail: a reader opens the store read-write
     - Fallback: hand-written CALLS facts in `examples/date-fns-isvalid/calls.json` with `kind: "static"`, `extractor: "manual"`, checked by a test that reads line 370 of the pinned source
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 11.6_
-  - [ ] 4.3 [Coder] Flat backend and the equivalence test (rebuild claim C12)
+  - [ ] 4.3 [Kiro] Flat backend and the equivalence test (rebuild claim C12)
     - Output: `--backend flat` for every graph query, using the same answer schema. A test runs queries 1 and 3 on both backends over the bundled facts and asserts byte-identical normalized output. The existing `relate-smoke.cjs compare` projection (612 bytes per backend) becomes a test fixture, and a script prints both byte counts
     - Files: `src/rewa/graph/flat.ts`, `tests/rewa/graph-equivalence.test.ts`, `scripts/rewa-flat-vs-relate.mjs`
     - Depends on: 4.2. Estimate: 3 h
@@ -150,11 +150,11 @@ Conventions:
     - Pass: the printed Cypher reruns with the Node binding and gives the same rows. Fail: an answer exceeds the cap without a cursor
     - Fallback: drop `order` (Roadmap), keep `next`
     - _Requirements: 10.5, 10.8, 11.1, 11.3, 11.4, 11.5, 11.7_
-  - [ ] 4.5 [Coder] Property test: Relate and flat backends agree
+  - [ ] 4.5 [Kiro] Property test: Relate and flat backends agree
     - **Property 19: Relate and flat backends agree**
     - **Validates: Requirements 12.1, 12.2, 12.3**
     - File: `tests/rewa/backends.prop.test.ts`, at least 100 runs (skipped with a printed reason when the binding is absent). Required
-  - [ ]* 4.6 [Coder] Property tests: staleness, order, impact, ranking
+  - [ ]* 4.6 [Kiro] Property tests: staleness, order, impact, ranking
     - **Property 15: Stale facts never answer a current query** (Validates: Requirements 10.4, 10.5)
     - **Property 16: Port order is a topological order of the condensation** (Validates: Requirements 11.1)
     - **Property 17: Impact equals reverse reachability** (Validates: Requirements 11.2)
@@ -180,7 +180,7 @@ Conventions:
     - Pass: readme-check exits 0. Fail: a command in Get started that was not run
     - _Requirements: 1.1, 1.2, 12.4, 22.1, 22.5, 23.1, 23.2, 23.3, 23.4, 23.5, 24.3_
   - [ ]* 6.3 [Owner approval] Real agent transcript for the decision step
-    - Output: one Dev run of a coding agent (CodeBuddy or Codex) on `examples/date-fns-isvalid` with the corrected port, using the graph tools. The prompt hides the answer. The transcript is redacted and committed, and it is shown in the video only if the agent used `graph next` and changed its action
+    - Output: one Dev run in a fresh Kiro session on `examples/date-fns-isvalid` with the corrected port, using the graph tools. The prompt hides the answer. The transcript is redacted and committed, and it is shown in the video only if the agent used `graph next` and changed its action
     - Depends on: 6.1, owner approval of one run (at most 2 USD or the subscription plan). Estimate: 1 h
     - Check: `npm run secret-scan` on the transcript
     - Fallback: the video shows the ranked rows only and says so
@@ -217,7 +217,7 @@ Conventions:
     - Check: `npx vitest run tests/rewa/probes.test.ts`
     - Pass: every seeded wrong port is caught and every source-against-source run matches. Fail: a pair stays `verified` with a failing probe
     - _Requirements: 7.5, 7.6_
-  - [ ] 8.2 [Coder] Invalid Date and zero-time encoding
+  - [ ] 8.2 [Kiro] Invalid Date and zero-time encoding
     - Output: the TypeScript encoder emits `{"t":"datetime","v":{"invalid":true}}`, the Go decoder maps it to a distinct value, and 0001-01-01 round-trips. `FORMAT-THROW-001` gets an Oracle recorded from `format`
     - Files: `harness/node/runner.mjs`, `harness/go/runner/main.go.tmpl`, `src/adapters/pairs/ts-go.ts`, tests
     - Depends on: 8.1. Estimate: 4 h
@@ -236,11 +236,11 @@ Conventions:
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
 - [ ] 9. MCP, Skills, setup and doctor (P1)
-  - [ ] 9.1 [Coder] MCP tools `check`, `verify`, `evidence_show`, `graph_next` with CLI fallback in errors
+  - [ ] 9.1 [Kiro] MCP tools `check`, `verify`, `evidence_show`, `graph_next` with CLI fallback in errors
     - Files: `src/mcp/tools.ts`, `tests/mcp/rewa-tools.test.ts`
     - Depends on: 2.3, 3.2, 4.4. Estimate: 4 h
     - _Requirements: 13.1, 13.2, 13.3_
-  - [ ] 9.2 [Coder] CLI and MCP parity test on the example
+  - [ ] 9.2 [Kiro] CLI and MCP parity test on the example
     - Depends on: 9.1. Estimate: 2 h
     - _Requirements: 13.4_
   - [ ] 9.3 [Kiro] Three Skills (`rewa-rewrite`, `rewa-evidence`, `rewa-contract`) replacing the 37-Skill catalog in the REWA plugin
@@ -248,19 +248,19 @@ Conventions:
     - Files: `templates/skills/rewa-*/SKILL.md`, `plugins/*/` manifests
     - Depends on: 9.1. Estimate: 3 h
     - _Requirements: 13.5, 13.6, 15.1, 15.2_
-  - [ ] 9.4 [Coder] `rewa.hosts.json`, `rewa setup` (dry-run, backup, approval) and `rewa doctor`
+  - [ ] 9.4 [Kiro] `rewa.hosts.json`, `rewa setup` (dry-run, backup, approval) and `rewa doctor`
     - Depends on: 9.3. Estimate: 8 h
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6_
   - [ ] 9.5 [Kiro] Onboarding test on Codex, Claude Code and Cursor, and a second repository
     - Output: timings and the completion table of design 5.11
     - Depends on: 9.4. Estimate: 4 h
     - _Requirements: 14.6_
-  - [ ]* 9.6 [Coder] Property test: repair loop stop rule
+  - [ ]* 9.6 [Kiro] Property test: repair loop stop rule
     - **Property 20: Repair loop stop rule**
     - **Validates: Requirements 15.1**
 
 - [ ] 10. Project-level and upgrade (P2, each stage needs its approval)
-  - [ ] 10.1 [Coder] Two black-box tests for `format` at the public boundary
+  - [ ] 10.1 [Kiro] Two black-box tests for `format` at the public boundary
     - Output: the hand-written tests of design 3.1 C, run against a seeded caller bug, before any session recorder exists
     - Estimate: 2 h
     - _Requirements: 16.1_
@@ -274,10 +274,10 @@ Conventions:
     - Output: the JDK 9 golden, the JDK 23 same-artifact run and the JDK 23 Candidate run. The charset Delta passes, and the `de-DE` format regression fails (design 5.13)
     - Depends on: 8.1. Estimate: 5 days
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5_
-  - [ ] 10.5 [Coder] OS sandbox modes for Candidate runs
+  - [ ] 10.5 [Kiro] OS sandbox modes for Candidate runs
     - Depends on: 8.3. Estimate: 3 days
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
-  - [ ]* 10.6 [Coder] Property tests: USD per pass and Delta scoping
+  - [ ]* 10.6 [Kiro] Property tests: USD per pass and Delta scoping
     - **Property 21: USD per Project_Pass counts every run** (Validates: Requirements 15.4)
     - **Property 22: Delta scoping** (Validates: Requirements 2.7, 17.3, 17.4)
 
@@ -298,7 +298,7 @@ Conventions:
     - Output: exact McNemar, paired stratified bootstrap, Holm correction and the claim function of design 8.6
     - Estimate: 1 day
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7_
-  - [ ]* 11.5 [Coder] Property tests: ledger completeness, budget gate, claim gate
+  - [ ]* 11.5 [Kiro] Property tests: ledger completeness, budget gate, claim gate
     - **Property 23: Ledger completeness** (Validates: Requirements 19.7)
     - **Property 24: Budget gate** (Validates: Requirements 21.2)
     - **Property 25: Claim gate** (Validates: Requirements 20.3, 20.4, 20.5)
