@@ -41,6 +41,7 @@ export function projectDecision(rows: readonly Decision[]): Decision {
 
 function inside(root: string, path: string): string {
   const abs = resolve(root, path);
+  if (!existsSync(abs)) throw new Error("Missing " + path + ". Create the pinned checkout first; the example's README or smoke script shows how.");
   for (const p of [abs, realpathSync(abs)]) {
     const rel = relative(root, p);
     if (rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel)) throw new Error("Outside project: " + path);

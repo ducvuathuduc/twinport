@@ -90,8 +90,8 @@ func Escape(value string) string {
     expect(old.candidateSha256).not.toBe(new_.candidateSha256);
   }, 240000);
 
-  it("refuses dependencies, replacements and godebug lines", () => {
-    for (const line of ["require example.com/x v1.0.0", "replace a => ./b", "godebug panicnil=1", "go 1.17"]) {
+  it("refuses godebug, go lines below 1.18 (no go line means 1.16) and go.mod files Go cannot parse", () => {
+    for (const line of ["go 1.23\ngodebug panicnil=1", "go 1.17", "require example.com/x v1.0.0", "go 1.23\nbogus directive"]) {
       expect(review({ suite: "escape", candidate: port({ "go.mod": "module port\n\n" + line + "\n" }), runsDir }))
         .toMatchObject({ decision: "usage", exitCode: 2, failure: { kind: "unsupported-candidate" } });
     }

@@ -38,11 +38,20 @@ func guard(o [3]string) [3]string {
 }
 
 func one(c call) (out [3]string) {
+	done := false
 	defer func() {
-		if r := recover(); r != nil {
+		// Under go < 1.21, panic(nil) recovers as nil. A call that did not return is a panic.
+		r := recover()
+		if !done {
 			out = [3]string{"", "rewa:panic", fmt.Sprint(r)}
 		}
 	}()
+	out = call1(c)
+	done = true
+	return out
+}
+
+func call1(c call) [3]string {
 	if c.Op != "escape" {
 		return [3]string{"", "rewa:unknown-op", c.Op}
 	}
@@ -50,7 +59,6 @@ func one(c call) (out [3]string) {
 }
 
 func main() {
-	time.Local = time.UTC
 	before := runtime.NumGoroutine()
 	var calls []call
 	dec := json.NewDecoder(os.Stdin)

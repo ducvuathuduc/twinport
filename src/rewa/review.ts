@@ -13,12 +13,12 @@ const pins = {
   date: [
     "d384e5db3af233571e53f8fc73c262acb00e667b2aec6b738c096f870e6c1129",
     "c7a41b5b7f8295c5d990de13ebd4833fd030600879bbf9462f74972da968985f",
-    "844682058c419c4e17ee51badb6bf8407204ae8365fe84a8870390693f1bd380",
+    "8492ea43948b8b17fc29c293598e4deb6a988929459f314f4f060d00d9d75086",
   ],
   escape: [
     "db4744898401bd5d7be7460b0f87e21653a20c1029bb61d0b33a330d33265200",
     "daf355fbddc1b9bc55b5e443a61734f4ff9b126b17962ad8176a3b3f73782fcf",
-    "de63e3fe688232d5917aba61ebb15d6c06c8e32a1e95fe21971cc794f2ec3e35",
+    "3a30c6453fc6c3c1617bd0ddf360dad0ee6ada202297f8ac7146f634ad73e90a",
   ],
 };
 export type Suite = keyof typeof pins;
@@ -99,26 +99,54 @@ function snapshot(dir: string) {
 }
 
 /**
- * A go.mod beside the package sets the language version the package compiles with
- * (for example loop variable scope before and after 1.22), so review builds with that
- * version and binds the file into the candidate digest. Dependencies, replacements and
- * godebug settings are outside what review can pin, so they are refused.
+ * The go.mod of the module the package belongs to (beside it, or the nearest one above it)
+ * sets the language version the package compiles with, for example loop variable scope
+ * before and after 1.22 and panic(nil) before 1.21. Review parses it with Go itself
+ * (`go mod edit -json`), builds with that version and binds the file into the candidate
+ * digest. A go.mod Go cannot parse, a go line below 1.18 and godebug settings are refused.
  */
-function moduleOf(dir: string): { goVersion: string; text: string } | undefined {
-  const path = join(dir, "go.mod");
-  if (!existsSync(path)) return undefined;
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.size > 4096) throw new Stop("usage", "unsupported-candidate", "go.mod must be a small regular file.");
-  const text = readFileSync(path, "utf8");
-  let goVersion = "1.23";
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/\/\/.*$/, "").trim();
-    if (!line || /^module\s+\S+$/.test(line) || /^toolchain\s+\S+$/.test(line)) continue;
-    const m = /^go\s+(1\.(\d+)(?:\.\d+)?)$/.exec(line);
-    if (m && +m[2] >= 18) { goVersion = m[1]; continue; }
-    throw new Stop("usage", "unsupported-candidate", "go.mod may hold only module, go (1.18 or later) and toolchain lines. Found: " + line.slice(0, 60));
+function moduleOf(dir: string, cwd: string): { goVersion: string; text: string; path: string } | undefined {
+  let path: string | undefined;
+  for (let d = resolve(dir); ; d = dirname(d)) {
+    if (existsSync(join(d, "go.mod"))) { path = join(d, "go.mod"); break; }
+    if (dirname(d) === d) break;
   }
-  return { goVersion, text };
+  if (!path) return undefined;
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.size > 262144) throw new Stop("usage", "unsupported-candidate", "The module's go.mod must be a regular file under 256 KiB: " + path);
+  const text = readFileSync(path, "utf8");
+  const check = join(cwd, "modcheck");
+  mkdirSync(check, { recursive: true });
+  writeFileSync(join(check, "go.mod"), text);
+  const r = spawn(check, "go", ["mod", "edit", "-json"], "", 30000);
+  let info: { Go?: string; Godebug?: unknown[] } | undefined;
+  try { info = JSON.parse(r.stdout); } catch { /* reported below */ }
+  if (r.status !== 0 || !info) throw new Stop("usage", "unsupported-candidate", "Go cannot parse " + path + ". " + r.stderr.split(/\r?\n/).filter(Boolean).slice(0, 2).join(" ").slice(0, 300));
+  if (info.Godebug?.length) throw new Stop("usage", "unsupported-candidate", "godebug lines in " + path + " change runtime behavior; review cannot pin them.");
+  const goVersion = info.Go ?? "1.16";
+  const m = /^1\.(\d+)/.exec(goVersion);
+  if (!m || +m[1] < 18) throw new Stop("usage", "unsupported-candidate", "The module " + path + " declares go " + goVersion + "; review needs go 1.18 or later.");
+  return { goVersion, text, path };
+}
+
+/**
+ * A file named *_GOOS.go, *_GOARCH.go or *_GOOS_GOARCH.go builds only on some platforms, so a
+ * review on one OS would certify a different package than another OS builds. Refused.
+ */
+function rejectPlatformFiles(cwd: string, names: string[]) {
+  const r = spawn(cwd, "go", ["tool", "dist", "list"], "", 30000);
+  if (r.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", "go tool dist list failed. " + r.stderr.slice(0, 200));
+  const oses = new Set<string>(), arches = new Set<string>();
+  for (const line of r.stdout.split(/\r?\n/)) {
+    const [os, arch] = line.trim().split("/");
+    if (os && arch) { oses.add(os); arches.add(arch); }
+  }
+  for (const name of names) {
+    const parts = name.slice(0, -3).split("_");
+    const last = parts.at(-1)!, prev = parts.at(-2);
+    if (parts.length > 1 && (oses.has(last) || arches.has(last) || (prev !== undefined && parts.length > 2 && oses.has(prev) && arches.has(last))))
+      throw new Stop("usage", "unsupported-candidate", name + " builds only on some platforms. Merge it into a file without an OS or architecture suffix.");
+  }
 }
 
 /** Resolves links on the longest existing prefix, so a path that does not exist yet can still be compared. */
@@ -266,8 +294,6 @@ function run(o: ReviewOptions, cwd: string) {
     cases.push(extra);
   }
   const files = snapshot(o.candidate);
-  const mod = moduleOf(o.candidate);
-  const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
   for (let p = resolve(o.runsDir); ; p = dirname(p)) {
     if (existsSync(p)) {
       if (!lstatSync(p).isDirectory()) throw new Stop("usage", "invalid-input", "The runs directory is, or lies below, an existing file. Choose a directory for --runs-dir.");
@@ -280,6 +306,9 @@ function run(o: ReviewOptions, cwd: string) {
   const version = spawn(cwd, "go", ["version"]);
   if (version.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", "Go is not available. Install Go 1.23+ or add it to PATH.");
   const go = version.stdout.trim();
+  const mod = moduleOf(o.candidate, cwd);
+  rejectPlatformFiles(cwd, files.map(f => f.name));
+  const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
 
   // Priority order: reviewer rows, the literal input, then the pinned table.
   const values = [...reviewer.cases, ...(extra ? [extra] : []), ...contract.cases, ...cases.filter(c => c.group === "single character")]
@@ -308,7 +337,7 @@ function run(o: ReviewOptions, cwd: string) {
   for (const file of files) writeFileSync(join(portDir, file.name), file.code);
   writeFileSync(join(cwd, "main.go"), runner);
   mkdirSync(join(cwd, "aautc"));
-  writeFileSync(join(cwd, "aautc", "pin.go"), "package aautc\n\nimport \"time\"\n\nfunc init() { time.Local = time.UTC }\n");
+  writeFileSync(join(cwd, "aautc", "pin.go"), utcPin);
   writeFileSync(join(cwd, "go.mod"), "module review\n\ngo " + (mod?.goVersion ?? "1.23") + "\n");
   const list = spawn(cwd, "go", ["list", "-json", "./port"], "", 30000);
   if (list.status !== 0) throw new Stop("incomplete", "build-failure", "Go list failed. " + list.stderr.slice(0, 500));
@@ -448,7 +477,7 @@ function run(o: ReviewOptions, cwd: string) {
       t.status === 0 ? "passed on this candidate, not emitted" : "did not build, not emitted";
   }
 
-  const after = snapshot(o.candidate), afterMod = moduleOf(o.candidate);
+  const after = snapshot(o.candidate), afterMod = moduleOf(o.candidate, cwd);
   if (canonicalDigest(afterMod ? { files: after, goMod: afterMod.text } : after) !== binding.candidate) throw new Stop("invalid", "candidate-changed", "Candidate changed during the run.");
   loadSuite(suite);
   if (o.challenge && canonicalDigest(challenges(o.challenge, suite)) !== canonicalDigest(reviewer))
@@ -540,6 +569,26 @@ function reduce(
 }
 
 // JSON escapes are valid Go escapes. U+FEFF is legal in JSON text but illegal in Go source.
+// Package review/aautc sorts before review/port and imports only time, so Go initializes it
+// first. It installs a one-zone TZif location named "Local" with abbreviation UTC, which is
+// what time.Local looks like on a host set to UTC, instead of time.UTC (named "UTC").
+const utcPin = `package aautc
+
+import "time"
+
+var utc = []byte("TZif\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00" +
+	"\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x01\\x00\\x00\\x00\\x04" +
+	"\\x00\\x00\\x00\\x00\\x00\\x00" + "UTC\\x00")
+
+func init() {
+	loc, err := time.LoadLocationFromTZData("Local", utc)
+	if err != nil {
+		panic("rewa: cannot pin the zone: " + err.Error())
+	}
+	time.Local = loc
+}
+`;
+
 /**
  * Static checks before the build. Goroutines, channels, timers and select make results
  * depend on scheduling and can outlive the calls; stdin reads take input from the host
@@ -585,7 +634,7 @@ func main() {
 	fset := token.NewFileSet()
 	out := []finding{}
 	for _, path := range os.Args[1:] {
-		f, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			os.Stderr.WriteString(err.Error())
 			os.Exit(2)
@@ -620,7 +669,7 @@ func main() {
 					add(x, "channel receive")
 				}
 			case *ast.SelectorExpr:
-				if id, ok := x.X.(*ast.Ident); ok {
+				if id, ok := x.X.(*ast.Ident); ok && id.Obj == nil {
 					switch names[id.Name] + "." + x.Sel.Name {
 					case "time.AfterFunc", "time.NewTimer", "time.NewTicker", "time.Tick", "time.After":
 						add(x, "timer "+x.Sel.Name)
