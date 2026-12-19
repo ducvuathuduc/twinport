@@ -69,7 +69,20 @@
 <p>Open a new chat in your project. Ask “Use REWA to list the supported language pairs.” You should see TypeScript to Go, Python to Go, JavaScript to TypeScript and Python to TypeScript. <a href="../getting-started/#port-a-function">Try your first port</a>.</p>
 <p>The <code>--approve</code> flag allows record, replay, fuzz and gate to save traces and reports under <code>~/.twinport/runs</code>. Your agent writes the port in your project. Omit the flag for read-only use.</p>
 <h2 id="cursor">Cursor</h2>
-<p>Use the <a href="#mcp">MCP settings</a> in your project’s Cursor configuration.</p>
+<p>Use the <a href="#mcp">MCP settings</a> for the current npm command. Put the server in <a href="https://cursor.com/guides/coding-agent-mcp">Cursor’s project or user configuration</a>. Merge it with existing servers, and choose one scope.</p>
+<p>If you use the bundled Cursor plugin, the following examples match its compatibility command. They require <code>twinport-mcp</code> on PATH. Neither grants permission to write traces. Use the approved setup below only for a workspace you trust.</p>
+<p>For just this repository, use <code>.cursor/mcp.json</code>.</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button class="copy" type="button" data-copy="docs-code-5" hidden>Copy</button></div><pre><code id="docs-code-5" class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;rewa&quot;: { &quot;command&quot;: &quot;twinport-mcp&quot;, &quot;args&quot;: [] }
+  }
+}</code></pre></div>
+<p>For all projects, use <code>~/.cursor/mcp.json</code>. The name below distinguishes a shared installation from a project entry.</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button class="copy" type="button" data-copy="docs-code-6" hidden>Copy</button></div><pre><code id="docs-code-6" class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;rewa-shared&quot;: { &quot;command&quot;: &quot;twinport-mcp&quot;, &quot;args&quot;: [] }
+  }
+}</code></pre></div>
 <h2 id="mcp">MCP</h2>
 <p>For a stdio client, name the server <code>rewa</code>, use <code>npx</code> as the command and pass <code>[&quot;-y&quot;, &quot;rewa-mcp&quot;, &quot;--approve&quot;]</code>. On Windows use <code>cmd</code> with <code>[&quot;/c&quot;, &quot;npx&quot;, &quot;-y&quot;, &quot;rewa-mcp&quot;, &quot;--approve&quot;]</code>.</p>
 <h2 id="cli">CLI</h2>

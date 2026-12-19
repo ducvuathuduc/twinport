@@ -43,7 +43,29 @@ The `--approve` flag allows record, replay, fuzz and gate to save traces and rep
 
 ## Cursor
 
-Use the [MCP settings](#mcp) in your project’s Cursor configuration.
+Use the [MCP settings](#mcp) for the current npm command. Put the server in [Cursor’s project or user configuration](https://cursor.com/guides/coding-agent-mcp). Merge it with existing servers, and choose one scope.
+
+If you use the bundled Cursor plugin, the following examples match its compatibility command. They require `twinport-mcp` on PATH. Neither grants permission to write traces. Use the approved setup below only for a workspace you trust.
+
+For just this repository, use `.cursor/mcp.json`.
+
+```json
+{
+  "mcpServers": {
+    "rewa": { "command": "twinport-mcp", "args": [] }
+  }
+}
+```
+
+For all projects, use `~/.cursor/mcp.json`. The name below distinguishes a shared installation from a project entry.
+
+```json
+{
+  "mcpServers": {
+    "rewa-shared": { "command": "twinport-mcp", "args": [] }
+  }
+}
+```
 
 ## MCP
 
