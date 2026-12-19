@@ -92,10 +92,11 @@ export const reviewCommand: CommandSpec = {
         if (r.reviewerSequences) lines.push(r.reviewerSequences + " required reviewer sequences ran in full");
         if (!r.stable) lines.push("Repeat runs disagreed. Inspect state and nondeterminism.");
         const s = r.sequence;
-        if (s) {
+        // A one-call reduction of a table row repeats the witness below.
+        if (s && !(r.witness && s.calls.length === 1)) {
           lines.push("Failing sequence   " + s.calls.length + " calls" + (s.confirmed ? ", reduced from " + s.reduction.from + " (" + s.reduction.stop + ", " + s.reduction.runs + " runs)" : ", not reduced"),
             "Calls   " + JSON.stringify(s.calls.map(c => c.value)),
-            "Final call alone matched   " + s.isolatedMatches,
+            "Final call alone is correct   " + s.isolatedMatches,
             "Expected   " + JSON.stringify(s.expected), "Actual     " + JSON.stringify(s.actual));
         }
         for (const c of r.crashes ?? []) lines.push("Crash in " + c.process + "   " + c.detail.split("\n")[0]);
