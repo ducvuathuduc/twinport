@@ -6,7 +6,7 @@ Each item states the user problem, the hypothesis, how it could be refuted and w
 
 | Item | Acceptance | Status |
 | --- | --- | --- |
-| Clean install of the packed tarball on Windows and Linux, CLI and MCP from the tarball | `npm pack`, install in an empty folder, `rewa review --example bad` exits 1, `rewa-mcp` lists 11 tools | Archive and module resolution checked locally; clean install needs registry access |
+| Clean install of the packed tarball on Windows and Linux, CLI and MCP from the tarball | `npm pack`, install in an empty folder, `rewa review --example bad` exits 1, `rewa-mcp` lists 12 tools | Archive and module resolution checked locally; clean install needs registry access |
 | Package name and version decision (`rewa-mcp` beta vs a new name) | Owner decision | Open |
 | One external maintainer runs the quickstart from the README alone | First result in under two minutes with runtimes present | Not run |
 

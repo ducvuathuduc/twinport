@@ -3,7 +3,7 @@
  *
  * Starts `src/mcp/main.ts` as a child process over stdio with the SDK's own
  * client, which fails on any stdout line that is not an MCP message. Checks
- * the eleven tool names and their schemas, a denied `.env` read, and the
+ * the twelve tool names and their schemas, a denied `.env` read, and the
  * session Audit_Log chain through `audit_verify`.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..", "..");
-const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project"];
 
 let runsDir: string;
 let client: Client;
@@ -43,7 +43,7 @@ afterAll(async () => {
 const body = (r: Awaited<ReturnType<Client["callTool"]>>) => r.structuredContent as Record<string, unknown>;
 
 describe("rewa-mcp over stdio", () => {
-  it("lists exactly the eleven tools, each with an object schema naming its fields and required list", async () => {
+  it("lists exactly the twelve tools, each with an object schema naming its fields and required list", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(TOOLS);
     for (const t of tools) {

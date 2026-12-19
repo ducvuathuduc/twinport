@@ -107,7 +107,7 @@ export function createTwinportMcp(opts: ServerOptions): TwinportMcp {
         ignoredApprovalFields: outcome.ignoredApprovalFields,
         fields: errors.map((e) => e.field),
         ...(typeof r.verdict === "string" ? { verdict: r.verdict } : {}),
-        ...(name === "review" && typeof r.decision === "string" ? { decision: r.decision } : {}),
+        ...((name === "review" || name === "project") && typeof r.decision === "string" ? { decision: r.decision } : {}),
         ...(typeof r.divergenceCount === "number" ? { divergenceCount: r.divergenceCount } : {}),
         ...(typeof r.reportPath === "string" && name !== "parity_report" ? { reportPath: r.reportPath } : {}),
       });

@@ -10,7 +10,7 @@ REWA has two verification paths that share receipts, exit codes and the CLI/MCP 
 | Review engine | `src/rewa/review.ts` (suites, runner protocol, comparison, receipts, regression test), `src/rewa/sequence.ts` (schedule planner, PRNG, ddmin) |
 | Pinned review assets | `review/<suite>/contract.json`, `oracle.cjs`, `main.go`, with SHA-256 pins in `review.ts` |
 | Contract engine | `src/rewa/contract.ts`, `check.ts`, `verify.ts`, `classify.ts`, `status.ts`, `digest.ts`, `canonical.ts` |
-| Project verification | `src/rewa/project.ts`, `src/toolkit-cli/commands/project.ts` |
+| Project verification | `src/rewa/project.ts`, `src/toolkit-cli/commands/project.ts`, MCP `project` in `src/mcp/tools.ts` |
 | Handoff preview | `src/rewa/handoff.ts`, `examples/recovered/` |
 | Parity engine (earlier release) | `src/engine/`, `src/adapters/` (pairs ts-go, py-go, js-ts, py-ts), `harness/` |
 | Graph and retrieval | `src/rewa/graph/` (facts, next obligation, Relate store, TypeScript call graph) |

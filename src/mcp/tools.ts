@@ -28,6 +28,7 @@
 
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import type { DefaultRegistry } from "../adapters/index.js";
 import { P0_PAIR_NAMES } from "../adapters/index.js";
@@ -48,6 +49,7 @@ import { runEvidenceCheck, toOptions } from "../evidence/check.js";
 import { Guard } from "../guard.js";
 import { review } from "../rewa/review.js";
 import { handoff } from "../rewa/handoff.js";
+import { reviewProject } from "../rewa/project.js";
 import type { GuardAction, GuardDecision } from "../types.js";
 import type { ProposedAction, ToolStatus } from "./session-log.js";
 
@@ -158,11 +160,18 @@ export const TOOL_SCHEMAS = {
       shrinkRuns: z.number().int().min(0).max(5000).describe("Candidate runs spent on reduction. Default 300.").optional(),
     },
   },
+  project: {
+    description: "Check every contract pinned in an owner-reviewed rewa.project/1 manifest and independently rerun each pass. The owner supplies the SHA-256 of the exact manifest bytes. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode.",
+    shape: {
+      manifest: str("Manifest file inside the server's working directory. Paths in it resolve from that directory."),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/).describe("Trusted SHA-256 of the exact manifest bytes, from the owner, never computed from the candidate's checkout."),
+    },
+  },
 } as const satisfies Record<string, { description: string; shape: z.ZodRawShape }>;
 
 export type ToolName = keyof typeof TOOL_SCHEMAS;
 
-export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff"];
+export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project"];
 
 export function isToolName(name: string): name is ToolName {
   return (TOOL_NAMES as readonly string[]).includes(name);
@@ -746,7 +755,7 @@ function denyReviewRead(call: Call, path: string, reason: string): void {
   call.recordAction({ kind: "read", path }, { decision: "denied", ruleId: "MCP-REVIEW-PATH", reason });
 }
 
-function reviewPath(call: Call, field: "candidate" | "verify" | "challenge", value: string, base: string): string {
+function reviewPath(call: Call, field: "candidate" | "verify" | "challenge" | "manifest", value: string, base: string): string {
   const path = call.read(value);
   if (!containsPath(base, path)) denyReviewRead(call, path, `${field} must stay inside ${base}`);
   const correctType = field === "candidate" ? isDir(path) : isFile(path);
@@ -782,6 +791,26 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   return { ...result, replay, status: "ok" };
 };
 
+const projectTool: Handler<"project"> = async (call, args) => {
+  const { approved, cwd, runsDir } = call.ctx;
+  const output = resolve(runsDir);
+  const guard = new Guard({ sourceDir: cwd, sandboxDir: output, allowedHosts: [], approved, dryRun: false });
+  call.propose(guard, { kind: "write", path: output });
+  const manifest = reviewPath(call, "manifest", args.manifest, resolve(cwd));
+  try {
+    const r = await reviewProject({
+      root: cwd, manifest, sha256: args.sha256, runsDir: output, runId: call.ctx.nextRunId(),
+      registry: () => call.ctx.registry,
+      cliArgv: [process.execPath, fileURLToPath(new URL("../rewa-cli.js", import.meta.url))],
+      log: () => undefined,
+    });
+    return { ...r, status: "ok" };
+  } catch (e) {
+    // Same as the CLI: a manifest that does not match the owner's pin or its schema is a usage error.
+    return { status: "ok", decision: "usage", exitCode: 2, reason: e instanceof Error ? e.message : String(e) };
+  }
+};
+
 const HANDLERS: { [N in ToolName]: Handler<N> } = {
   list_pairs: listPairs,
   plan,
@@ -793,6 +822,7 @@ const HANDLERS: { [N in ToolName]: Handler<N> } = {
   audit_verify: auditVerify,
   evidence_check: evidenceCheck,
   review: reviewTool,
+  project: projectTool,
   handoff: async (_call, args) => {
     try {
       return {status:"ok", ...handoff(args.source, args.evidence === undefined ? undefined : JSON.parse(args.evidence))};

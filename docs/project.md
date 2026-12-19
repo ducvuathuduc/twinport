@@ -1,6 +1,6 @@
 # Review a port before merge
 
-A passing helper does not certify its callers. Ask the reviewer to pin the required entry points, then let REWA check all their contracts and independently replay each provisional pass. This local beta adds `rewa project` to the CLI. It makes no model call. The published MCP server has a separate tool list.
+A passing helper does not certify its callers. Ask the reviewer to pin the required entry points, then let REWA check all their contracts and independently replay each provisional pass. This beta adds `rewa project` to the CLI and a `project` tool with the same arguments (`manifest`, `sha256`) to the local MCP server started with `--approve`. It makes no model call. The published `rewa-mcp@0.1.0` has neither.
 
 ## Reproduce the two decisions
 

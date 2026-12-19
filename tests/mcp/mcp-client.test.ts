@@ -2,7 +2,7 @@
  * MCP client integration test (task 15.2; Requirements 13.1, 13.7, 13.10).
  *
  * Starts the MCP_Server over stdio with Guard approval (`--approve`) and a
- * temporary `--runs-dir`, lists the eleven tools, records the fixture Unit
+ * temporary `--runs-dir`, lists the twelve tools, records the fixture Unit
  * `src/pricing.js#lineTotal` (javascript->typescript), then replays the Trace_File
  * against the port with one planted divergence (discount 0.9 changed to 0.8)
  * and expects verdict "failed" with at least one Divergence. Provider key
@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AuditLog } from "../../src/audit.js";
 import { PROJECT_ROOT, type StartedServer, startMcpServer, toolBody } from "../helpers/mcp-client.js";
 
-const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project"];
 const FIXTURE = join(PROJECT_ROOT, "tests", "fixtures", "pairs", "js-ts");
 const PAIR = "javascript->typescript";
 const UNIT = "src/pricing.js#lineTotal";
@@ -49,7 +49,7 @@ afterAll(async () => {
 describe("MCP client over stdio (Requirements 13.1, 13.7, 13.10)", () => {
   let tracePath: string;
 
-  it("starts with write approval on and lists exactly the eleven tools", async () => {
+  it("starts with write approval on and lists exactly the twelve tools", async () => {
     expect(server.stderr()).toContain("write approval on (--approve)");
     const { tools } = await server.client.listTools();
     expect(tools.map((t) => t.name)).toEqual(TOOLS);

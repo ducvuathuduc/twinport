@@ -108,13 +108,13 @@ The challenge file holds inputs the agent never saw, and can list call sequences
 | Go port of Lodash `escape` and of date-fns `format`/`isValid` (UTC) | Beta, tested | `review` in CLI, MCP, portable |
 | Fresh-process and warm-stream sequences, reviewer sequences, ddmin reduction, native Go test | Beta, tested | `review` |
 | Receipts bound to files, inputs, schedule and toolchain | Beta, tested | `review --verify`, MCP `verify` |
-| Owner-pinned project manifest over several contracts, independent rerun of every pass | Beta, tested, CLI only | `project` |
+| Owner-pinned project manifest over several contracts, independent rerun of every pass | Beta, tested | `project` in CLI and MCP |
 | TypeScript → Go contracts from recorded traces | Beta | `check`, `verify` |
 | Reconstructed C# `Charge` rule → Go preview | Preview, always unverified | `handoff` |
 | TypeScript or Python → Go, JavaScript or Python → TypeScript parity engine | Earlier release | `twinport` CLI and MCP |
 | Rust targets, runtime upgrades, whole repositories | Research, not supported | [Roadmap](docs/roadmap.md) |
 
-The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds `review` and `handoff` for 11. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
+The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds `review`, `handoff` and `project` for 12. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
 
 ## Evidence
 

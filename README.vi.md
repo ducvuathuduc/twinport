@@ -97,7 +97,7 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 | Bản Go của Lodash `escape` và date-fns `format`/`isValid` (UTC) | Beta, có test | `review` qua CLI, MCP, portable |
 | Chuỗi trong tiến trình mới và luồng dài, chuỗi của người duyệt, rút gọn ddmin, test Go gốc | Beta, có test | `review` |
 | Receipt gắn với file, đầu vào, lịch chạy và toolchain | Beta, có test | `review --verify`, MCP `verify` |
-| Manifest dự án do chủ ghim, nhiều contract, chạy lại độc lập mọi kết quả qua | Beta, có test, chỉ CLI | `project` |
+| Manifest dự án do chủ ghim, nhiều contract, chạy lại độc lập mọi kết quả qua | Beta, có test | `project` qua CLI và MCP |
 | Contract TypeScript → Go từ trace đã ghi | Beta | `check`, `verify` |
 | Quy tắc C# `Charge` phục dựng → bản xem trước Go | Xem trước, luôn unverified | `handoff` |
 | Engine parity TypeScript hoặc Python → Go, JavaScript hoặc Python → TypeScript | Bản phát hành cũ | CLI và MCP `twinport` |
