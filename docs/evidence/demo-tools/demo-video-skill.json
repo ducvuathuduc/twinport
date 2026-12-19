@@ -1,0 +1,78 @@
+{
+  "name": "demo-video-skill",
+  "version": "1.0.0 (package.json), commit 1b623a3f7b1ad551586886295f92ba0b7a2baab9 of 2026-10-04",
+  "source": "https://github.com/isaaclins/demo-video-skill",
+  "requirements": ["29.1", "29.2", "29.4", "29.8"],
+  "task": "30.1",
+  "commands": [
+    {
+      "command": "winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements --disable-interactivity",
+      "exitCode": 0,
+      "startedAt": "2026-12-08T22:24:41+07:00",
+      "durationSeconds": 67,
+      "note": "Installed FFmpeg 9.1 full_build (gyan.dev) and added its bin folder to the user PATH; provides ffmpeg and ffprobe."
+    },
+    {
+      "command": "git clone https://github.com/isaaclins/demo-video-skill tools/demo-video-skill",
+      "exitCode": 0,
+      "startedAt": "2026-12-08T22:26:14+07:00",
+      "note": "The README clones into ~/.claude/skills/demo-video or a project's .claude/skills/demo-video; this install keeps it in the gitignored tools/ folder of this repo, so no agent config file changes."
+    },
+    {
+      "command": "npm install --no-audit --no-fund (in tools/demo-video-skill)",
+      "exitCode": 0,
+      "startedAt": "2026-12-08T22:26:34+07:00",
+      "note": "Installs playwright 1.63.0, the step the dv launcher runs on first use."
+    },
+    {
+      "command": "npx playwright install chromium (in tools/demo-video-skill)",
+      "exitCode": 0,
+      "startedAt": "2026-12-08T22:27:10+07:00",
+      "durationSeconds": 49,
+      "note": "Downloaded chromium-1243 and chromium_headless_shell-1243 to %LOCALAPPDATA%\\ms-playwright, outside the repo."
+    }
+  ],
+  "cliCheck": {
+    "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" ./dv --help (in tools/demo-video-skill)",
+    "exitCode": 0,
+    "output": "usage: dv [-h] {build,try,explore,check}; uv created the Python 3.14.10 environment in tools/demo-video-skill/.venv on this first run",
+    "note": "dv is a bash script. Run it with Git Bash; C:\\WINDOWS\\system32\\bash.exe is the WSL launcher and is not used."
+  },
+  "dependencies": [
+    { "name": "ffmpeg", "version": "9.1-full_build-www.gyan.dev", "installedWith": "winget (Gyan.FFmpeg)" },
+    { "name": "ffprobe", "version": "9.1-full_build-www.gyan.dev", "installedWith": "winget (Gyan.FFmpeg)" },
+    { "name": "uv", "version": "0.13.6", "status": "already installed" },
+    { "name": "Node.js", "version": "22.23.5", "status": "already installed" },
+    { "name": "Git Bash", "version": "git 2.56.0.windows.3", "status": "already installed" },
+    { "name": "playwright", "version": "1.63.0", "installedWith": "npm, in tools/demo-video-skill/node_modules" }
+  ],
+  "dateTime": "2026-12-08T22:24:41+07:00",
+  "os": "Microsoft Windows 11 Home Single Language 10.0.26300 build 26300, 64-bit",
+  "smokeRender": {
+    "task": "30.2",
+    "requirements": ["29.3", "29.5", "29.6"],
+    "scenes": "media/smoke/dv/scenes.json (gitignored): one scene \"home\" on https://verifiable-migration-agent.pages.dev/, min 6 s, goto, wait for networkidle, pause, scroll_by 500, pause, scroll to 0; click and type zoom off; caption line \"Twinport checks that a port behaves like the original.\"",
+    "commands": [
+      { "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" ../../../tools/demo-video-skill/dv try scenes.json (in media/smoke/dv)", "exitCode": 0, "note": "estimated length 6.0 s" },
+      { "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" ../../../tools/demo-video-skill/dv build scenes.json --no-voice --no-music --no-sfx --name demo-video-skill-smoke, with \"music\": false in scenes.json", "exitCode": 1, "startedAt": "2026-12-08T22:39:29+07:00", "durationSeconds": 19, "note": "Recording worked; the audio step failed. With music and sound effects off the mix is pure silence, so loudnorm measured I=-inf and ffmpeg refused the option (\"Value -inf for parameter 'measured_I' out of range\"). This is a skill bug for an all-silent build, not a Windows problem." },
+      { "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" ../../../tools/demo-video-skill/dv build scenes.json --no-voice --name demo-video-skill-smoke (music key removed, default music bed and click sounds)", "exitCode": 0, "startedAt": "2026-12-08T22:40:00+07:00", "durationSeconds": 29, "note": "the build's own checks passed: duration 6.00 s, h264 1920x1080 yuv420p 30 fps, aac 48 kHz stereo, loudness -19.6 LUFS" }
+    ],
+    "environment": "The FFmpeg bin folder was prepended to PATH for these commands because this shell's PATH predates the winget install; without it dv stops with \"'ffmpeg' is not installed\". ELEVENLABS_API_KEY is not set, so the build rendered captions only and did not stop (Requirement 29.5).",
+    "file": "media/smoke/dv/out/demo-video-skill-smoke.mp4 (gitignored)",
+    "sizeBytes": 1019334,
+    "durationSeconds": 6.0,
+    "resolution": "1920x1080",
+    "codec": "h264",
+    "measuredWith": "ffprobe 9.1-full_build-www.gyan.dev (winget Gyan.FFmpeg)",
+    "otherOutputs": ["media/smoke/dv/out/demo-video-skill-smoke_scenes.png", "media/smoke/dv/out/demo-video-skill-smoke_sheet.png", "media/smoke/dv/out/demo-video-skill-smoke_check.txt", "media/smoke/dv/build/ (intermediate files)"],
+    "visualCheck": "The scenes sheet shows the live homepage hero with the progress rail."
+  },
+  "outcome": "working",
+  "outcomeReason": "Every install step exited 0, dv --help runs, and the task 30.2 smoke render exited 0 and wrote a non-empty MP4 of 6.0 s at 1920x1080. Voice-over stays off: ELEVENLABS_API_KEY is not set, and the skill then renders captions only.",
+  "limitations": [
+    "A build with both music and sound effects off fails at the loudnorm step (silent mix measures -inf LUFS). Keep the music bed or click sounds on, or patch the skill, when building with dv."
+  ],
+  "paidPlan": "no paid plan used",
+  "changedAgentConfigFiles": [],
+  "repoFilesWritten": ["tools/demo-video-skill/ (clone, node_modules, .venv; gitignored)"]
+}
