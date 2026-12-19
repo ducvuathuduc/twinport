@@ -119,10 +119,10 @@ function moduleOf(dir: string, cwd: string): { goVersion: string; text: string; 
   mkdirSync(check, { recursive: true });
   writeFileSync(join(check, "go.mod"), text);
   const r = spawn(check, "go", ["mod", "edit", "-json"], "", 30000);
-  let info: { Go?: string; Godebug?: unknown[] } | undefined;
+  let info: { Go?: string; GoDebug?: unknown[] } | undefined;
   try { info = JSON.parse(r.stdout); } catch { /* reported below */ }
   if (r.status !== 0 || !info) throw new Stop("usage", "unsupported-candidate", "Go cannot parse " + path + ". " + r.stderr.split(/\r?\n/).filter(Boolean).slice(0, 2).join(" ").slice(0, 300));
-  if (info.Godebug?.length) throw new Stop("usage", "unsupported-candidate", "godebug lines in " + path + " change runtime behavior; review cannot pin them.");
+  if (info.GoDebug?.length) throw new Stop("usage", "unsupported-candidate", "godebug lines in " + path + " change runtime behavior; review cannot pin them.");
   const goVersion = info.Go ?? "1.16";
   const m = /^1\.(\d+)/.exec(goVersion);
   if (!m || +m[1] < 18) throw new Stop("usage", "unsupported-candidate", "The module " + path + " declares go " + goVersion + "; review needs go 1.18 or later.");
