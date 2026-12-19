@@ -13,12 +13,12 @@ const pins = {
   date: [
     "d384e5db3af233571e53f8fc73c262acb00e667b2aec6b738c096f870e6c1129",
     "c7a41b5b7f8295c5d990de13ebd4833fd030600879bbf9462f74972da968985f",
-    "c72785af5fc2bbb1f896be7e7c82e97bd2d67e0f46aeb894054bfb9eb356ba03",
+    "844682058c419c4e17ee51badb6bf8407204ae8365fe84a8870390693f1bd380",
   ],
   escape: [
     "db4744898401bd5d7be7460b0f87e21653a20c1029bb61d0b33a330d33265200",
     "daf355fbddc1b9bc55b5e443a61734f4ff9b126b17962ad8176a3b3f73782fcf",
-    "c555c6a40751fdd57e2bf1bb86861200ca11b25db9269ea5415000476498bb5a",
+    "de63e3fe688232d5917aba61ebb15d6c06c8e32a1e95fe21971cc794f2ec3e35",
   ],
 };
 export type Suite = keyof typeof pins;
@@ -307,6 +307,8 @@ function run(o: ReviewOptions, cwd: string) {
   mkdirSync(portDir);
   for (const file of files) writeFileSync(join(portDir, file.name), file.code);
   writeFileSync(join(cwd, "main.go"), runner);
+  mkdirSync(join(cwd, "aautc"));
+  writeFileSync(join(cwd, "aautc", "pin.go"), "package aautc\n\nimport \"time\"\n\nfunc init() { time.Local = time.UTC }\n");
   writeFileSync(join(cwd, "go.mod"), "module review\n\ngo " + (mod?.goVersion ?? "1.23") + "\n");
   const list = spawn(cwd, "go", ["list", "-json", "./port"], "", 30000);
   if (list.status !== 0) throw new Stop("incomplete", "build-failure", "Go list failed. " + list.stderr.slice(0, 500));
@@ -541,7 +543,7 @@ function reduce(
 /**
  * Static checks before the build. Goroutines, channels, timers and select make results
  * depend on scheduling and can outlive the calls; stdin reads take input from the host
- * program; the time.Local variable can be captured before the runner pins it to UTC.
+ * program.
  * Review cannot certify any of these, so the decision is incomplete, never passed.
  */
 function checkConstructs(cwd: string, paths: string[]) {
@@ -558,7 +560,7 @@ function checkConstructs(cwd: string, paths: string[]) {
   if (r.status !== 0 || !Array.isArray(found)) throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300));
   if (found.length) {
     const list = found.slice(0, 5).map(f => basename(f.file) + ":" + f.line + " " + f.construct).join("; ");
-    throw new Stop("incomplete", "unsupported-construct", "Review cannot certify " + (found.length === 1 ? "this construct" : found.length + " constructs") + ": " + list + ". Concurrency, timers, stdin and the time.Local variable are outside both suites.");
+    throw new Stop("incomplete", "unsupported-construct", "Review cannot certify " + (found.length === 1 ? "this construct" : found.length + " constructs") + ": " + list + ". Concurrency, timers and stdin are outside both suites.");
   }
 }
 
@@ -622,8 +624,6 @@ func main() {
 					switch names[id.Name] + "." + x.Sel.Name {
 					case "time.AfterFunc", "time.NewTimer", "time.NewTicker", "time.Tick", "time.After":
 						add(x, "timer "+x.Sel.Name)
-					case "time.Local":
-						add(x, "time.Local variable")
 					case "fmt.Scan", "fmt.Scanln", "fmt.Scanf":
 						add(x, "stdin read "+x.Sel.Name)
 					}

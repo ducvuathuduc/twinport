@@ -35,7 +35,6 @@ describe.skipIf(!go)("constructs review cannot certify are refused before the bu
     ["N2 worker started in init", withImports(["fmt", "time"], 'var jobs = make(chan string, 64)\n\nfunc init() { go func() { for j := range jobs { time.Sleep(time.Second); fmt.Println(j) } }() }', "select { case jobs <- value: default: }")],
     ["N3 stdin read", withImports(["fmt"], "var once bool", "if !once { once = true; var s string; fmt.Scanln(&s) }")],
     ["N6 correct handoff through a goroutine", withImports([], "", "c := make(chan string, 1); go func() { c <- htmlEscapes.Replace(value) }(); return <-c")],
-    ["time.Local captured at package init", good.replace("func Escape", "var zone = time.Local\n\nfunc Escape").replace('import "strings"', 'import (\n\t"strings"\n\t"time"\n)').replace("return htmlEscapes", "_ = zone\n\treturn htmlEscapes")],
     ["aliased time import", good.replace('import "strings"', 'import (\n\t"strings"\n\tt "time"\n)').replace("return htmlEscapes", "t.AfterFunc(t.Hour, func() {})\n\treturn htmlEscapes")],
   ];
   for (const [name, source] of cases) {
@@ -44,6 +43,14 @@ describe.skipIf(!go)("constructs review cannot certify are refused before the bu
         .toMatchObject({ decision: "incomplete", exitCode: 3, failure: { kind: "unsupported-construct" } });
     }, 120000);
   }
+
+  it("N5: pins time.Local before the candidate initializes, so a zone captured at package level is UTC", () => {
+    const dir = port({}, "review/date/good");
+    const f = join(dir, "format.go");
+    writeFileSync(f, readFileSync(f, "utf8").replace("func Format", "var zone = time.Local\nvar zone2 = time.Now().Location()\n\nfunc Format")
+      .replace("time.UnixMilli(int64(ms)).UTC()", "time.UnixMilli(int64(ms)).In(zone).In(zone2)"));
+    expect(review({ suite: "date", candidate: dir, runsDir, challenge: "review/more.json", input: "-1" })).toMatchObject({ decision: "passed", extra: { actual: ["1969-12-31", "", ""] } });
+  }, 240000);
 
   it("still passes a correct port and keeps t.Local() at call time, which the runner pins to UTC", () => {
     const dir = port({}, "review/date/good");

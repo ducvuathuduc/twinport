@@ -18,6 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	_ "review/aautc" // sets time.Local to UTC before review/port initializes
 	"review/port"
 )
 

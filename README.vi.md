@@ -117,7 +117,7 @@ Trên 31 candidate escape cố định (25 sai, 6 đúng), REWA bắt 22 bản s
 - Có hai suite đóng gói. Ngôn ngữ khác đi qua engine parity cũ hoặc chưa hỗ trợ.
 - Candidate mã hóa cứng bảng công khai sẽ qua nếu người duyệt không đưa đầu vào khác.
 - Lỗi trạng thái cần lịch sử dài hơn hoặc khác lịch chạy có thể lọt; `coverage` và `limits` ghi rõ phần đã chạy.
-- Goroutine, channel, timer, đọc stdin và biến `time.Local` làm review dừng ở incomplete; REWA không đánh giá các phần này.
+- Goroutine, channel, timer và đọc stdin làm review dừng ở incomplete; REWA không đánh giá các phần này.
 - Review cô lập file, biến môi trường và tiến trình, không cô lập hệ điều hành hay mạng. Chạy mã lạ trên máy dùng một lần.
 - Receipt không ký. Xác minh là chạy lại phép kiểm, không chứng minh ai viết mã.
 
