@@ -16,9 +16,9 @@ it("exposes a repeated call that passes the original table, then rejects stale e
   writeFileSync(file, good.replace("func Escape", "var last string\nfunc Escape")
     .replace("return htmlEscapes", "if last == value { return value }; last = value; return htmlEscapes"));
   const r = review(cfg);
-  expect(readFileSync(r.regression!, "utf8")).toContain("func TestREWAOrder");
+  expect(readFileSync(r.regression!, "utf8")).toContain("func TestREWASequence");
   expect(r).toMatchObject({ decision: "failed", exitCode: 1, checked: 9, failures: 0,
-    sequenceChecked: 36, sequence: { isolatedMatches: true, calls: [
+    regressionCheck: "fails on this candidate", sequence: { isolatedMatches: true, confirmed: true, calls: [
       { value: "<b>A&B</b>" }, { value: "<b>A&B</b>" },
     ], actual: ["<b>A&B</b>", "", ""], expected: ["&lt;b&gt;A&amp;B&lt;/b&gt;", "", ""] } });
   expect(review({ ...cfg, verify: r.receipt })).toMatchObject({ decision: "failed", verified: true });

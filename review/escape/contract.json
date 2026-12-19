@@ -3,6 +3,8 @@
   "id": "escape",
   "source": "https://unpkg.com/lodash@4.17.21/escape.js",
   "caller": "lodash/string public escape export (https://unpkg.com/lodash@4.17.21/string.js) -> escape.js -> _escapeHtmlChar.js + toString.js",
+  "effects": {"stdout": "empty", "stderr": "empty"},
+  "sequences": {"mixed": true, "oracle": "stateless", "reset": "fresh process"},
   "cases": [
     {"op":"escape","value":""},
     {"op":"escape","value":"abc"},

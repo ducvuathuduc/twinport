@@ -1,265 +1,585 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canonicalDigest, canonicalJson, sha256Hex } from "./canonical.js";
+import { type Call, PATTERNS, ddmin, planSequences } from "./sequence.js";
 
 const root = fileURLToPath(new URL("../../review/", import.meta.url));
 const assets = ["contract.json", "oracle.cjs", "main.go"];
 // Review source, inputs and runner changes before accepting a new digest.
 const pins = {
   date: [
-    "6a4deaa1f381bd3db41d7b9a03a821a995f01abe6b1545832b8ebe4b5415519b",
+    "d384e5db3af233571e53f8fc73c262acb00e667b2aec6b738c096f870e6c1129",
     "c7a41b5b7f8295c5d990de13ebd4833fd030600879bbf9462f74972da968985f",
-    "6be01c23a8cc301ca47ad50e93e5789ed0d67568b349aada90ebbaa30c0edaf2",
+    "937acb66c91f85fa7eec57fbe263e03659019f43c449638cc5466c7a72f3694f",
   ],
   escape: [
-    "6ffab0a86d668ef85d21d29d9b4d7d58b0feeb501a5442c9fcee3f89d676f166",
+    "db4744898401bd5d7be7460b0f87e21653a20c1029bb61d0b33a330d33265200",
     "daf355fbddc1b9bc55b5e443a61734f4ff9b126b17962ad8176a3b3f73782fcf",
-    "62c3f773920847f3ee4789258ca022cbf1321ea107ece7240598b014c3967b8c",
+    "aacd71e247e97dee9fc94869fac40f6cd3473f0826af8448516758df384dfbb9",
   ],
 };
 export type Suite = keyof typeof pins;
-export interface ReviewOptions { suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string }
+
+/** Machine-readable reason. Exit codes: 0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence. */
+export type FailureKind =
+  | "invalid-input" | "output-inside-candidate" | "unsupported-candidate" | "toolchain-unavailable"
+  | "untrusted-asset" | "build-failure" | "candidate-timeout" | "protocol-violation" | "oracle-failure"
+  | "runner-failure" | "permission-denied" | "candidate-changed" | "stale-evidence"
+  | "behavioral-mismatch" | "side-effect" | "candidate-crash";
+export type Decision = "passed" | "failed" | "usage" | "incomplete" | "invalid";
+export const EXIT_CODES: Record<Decision, number> = { passed: 0, failed: 1, usage: 2, incomplete: 3, invalid: 4 };
+
+export const REVIEW_DEFAULTS = { seed: 20261219, budget: 12000, sessions: 160, randomCalls: 512, shrinkRuns: 300 };
+const LIMITS = { seed: 0xffffffff, budget: 200000, sessions: 1024, randomCalls: 20000, shrinkRuns: 5000 };
+
+export interface ReviewOptions {
+  suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string;
+  /** Seed for partner order and the random tail. */
+  seed?: number;
+  /** Calls across anchor sessions. */
+  budget?: number;
+  /** Fresh processes for anchor and short sessions. Required sequences are extra. */
+  sessions?: number;
+  /** Random calls appended to the warm stream. */
+  randomCalls?: number;
+  /** Candidate runs spent on reduction. */
+  shrinkRuns?: number;
+}
 interface Sample { op: string; value: string; group?: string }
 type Outcome = [string, string, string];
 
+class Stop extends Error {
+  constructor(readonly decision: Exclude<Decision, "passed" | "failed">, readonly kind: FailureKind, message: string) { super(message); }
+}
+
 function loadSuite(suite: Suite) {
-  if (suite !== "date" && suite !== "escape") throw Error("Choose date or escape.");
+  if (suite !== "date" && suite !== "escape") throw new Stop("usage", "invalid-input", "Choose date or escape.");
   const bytes = assets.map((name, i) => {
     const contents = readFileSync(join(root, suite, name));
-    if (sha256Hex(contents) !== pins[suite][i]) throw Error("Untrusted " + name + ". Restore the pinned package.");
+    if (sha256Hex(contents) !== pins[suite][i]) throw new Stop("incomplete", "untrusted-asset", "Untrusted " + name + ". Restore the pinned package.");
     return contents;
   });
-  const contract: { cases: Sample[]; caller: string; source: string } = JSON.parse(bytes[0].toString());
+  const contract: { cases: Sample[]; caller: string; source: string; effects: { stdout: string; stderr: string } } = JSON.parse(bytes[0].toString());
   return { contract, runner: bytes[2], oracle: bytes[1] };
 }
 
 function snapshot(dir: string) {
-  if (!lstatSync(dir).isDirectory()) throw Error("Expected a real candidate directory.");
-  const files = readdirSync(dir).sort();
-  if (!files.length || files.length > 32) throw Error("Supply 1 to 32 Go source files.");
+  let files: string[];
+  try {
+    if (!lstatSync(dir).isDirectory()) throw new Stop("usage", "unsupported-candidate", "Expected a real candidate directory.");
+    files = readdirSync(dir).sort();
+  } catch (e) {
+    if (e instanceof Stop) throw e;
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "EACCES" || code === "EPERM") throw new Stop("incomplete", "permission-denied", "Cannot read the candidate directory.");
+    throw new Stop("usage", "unsupported-candidate", "Candidate directory not found.");
+  }
+  if (!files.length || files.length > 32) throw new Stop("usage", "unsupported-candidate", "Supply 1 to 32 Go source files.");
   return files.map(name => {
     const path = join(dir, name);
     const stat = lstatSync(path);
+    if (stat.isDirectory())
+      throw new Stop("usage", "unsupported-candidate", "Found directory " + name + " in the candidate. Review needs a flat Go package. Older REWA builds wrote runs/ there; move it outside the candidate.");
     if (!stat.isFile() || stat.nlink !== 1 || stat.size > 131072 ||
         !/^[a-zA-Z][a-zA-Z0-9_]*\.go$/.test(name) || name.endsWith("_test.go"))
-      throw Error("Use a flat directory of production .go files only. Check " + name);
+      throw new Stop("usage", "unsupported-candidate", "Use a flat directory of production .go files only. Check " + name);
     const bytes = readFileSync(path);
     const code = bytes.toString();
     if (!Buffer.from(code).equals(bytes) || /\/\/go:|\/\/line |\/\*line |\/\/\s*\+build/.test(code))
-      throw Error("Unsupported directives or encoding in " + name);
+      throw new Stop("usage", "unsupported-candidate", "Unsupported directives or encoding in " + name);
     return { name, code };
   });
 }
 
+/** Resolves links on the longest existing prefix, so a path that does not exist yet can still be compared. */
+function canonical(path: string): string {
+  let head = resolve(path);
+  const tail: string[] = [];
+  while (!existsSync(head)) {
+    const up = dirname(head);
+    if (up === head) break;
+    tail.unshift(basename(head));
+    head = up;
+  }
+  return join(existsSync(head) ? realpathSync.native(head) : head, ...tail);
+}
+
+export function containsPath(base: string, target: string): boolean {
+  const rel = relative(base, target);
+  return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + sep));
+}
+
+/** True when writing under runsDir could change the candidate directory. */
+export function outputInsideCandidate(candidate: string, runsDir: string): boolean {
+  return containsPath(canonical(candidate), canonical(runsDir));
+}
+
+interface Proc { status: number | null; stdout: string; stderr: string; timedOut: boolean; error?: string }
+
 // Disposable copy, no shell, credential environment, module downloads or user Go
 // configuration. The subprocess still has OS permissions of the current user.
-function execute(cwd: string, command: string, args: string[], input = "", timeout = 10000) {
+function spawn(cwd: string, command: string, args: string[], input = "", timeout = 10000, extra: Record<string, string> = {}): Proc {
   const env: NodeJS.ProcessEnv = {
     TZ: "UTC", LANG: "C", CGO_ENABLED: "0", GOPROXY: "off", GOENV: "off", GOWORK: "off",
-    GOTOOLCHAIN: "local", GOMAXPROCS: "2", GOSUMDB: "off",
+    GOTOOLCHAIN: "local", GOMAXPROCS: "2", GOSUMDB: "off", ...extra,
   };
   for (const key of ["PATH","HOME","USERPROFILE","SystemRoot","LOCALAPPDATA","TEMP","TMP","TMPDIR","GOCACHE","GOROOT"])
     if (process.env[key]) env[key] = process.env[key];
   const r = spawnSync(command, args, { cwd, env, input, timeout, killSignal: "SIGKILL",
     windowsHide: true, encoding: "utf8", maxBuffer: 1024 * 1024 });
-  if (r.error || r.status !== 0) {
-    const detail = r.error?.message ?? r.stderr.slice(0, 500);
-    throw Error((command === "go" ? "Go " + args[0] : "Runner") + " failed. " + detail);
+  const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+  return { status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", timedOut, error: r.error?.message };
+}
+
+function rows(text: string, count: number): Outcome[] | undefined {
+  try {
+    const data = JSON.parse(text);
+    if (Array.isArray(data) && data.length === count &&
+        data.every(row => Array.isArray(row) && row.length === 3 && row.every(x => typeof x === "string"))) return data;
+  } catch { /* reported by the caller */ }
+  return undefined;
+}
+
+const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+function validRow(suite: Suite, op: unknown, value: unknown): boolean {
+  if (typeof value !== "string" || value.length > 1024 || /[\uD800-\uDFFF]/u.test(value)) return false;
+  if (suite === "escape") return op === "escape";
+  return op === "string" || (op === "format" && value === "invalid") ||
+    (op === "float" && ["nan","inf","-inf"].includes(value)) ||
+    (typeof op === "string" && ["format","datetime","float"].includes(op) &&
+      NUMBER.test(value) && Number.isFinite(+value) &&
+      (op !== "datetime" || (Number.isSafeInteger(+value) && Math.abs(+value) <= 8640000000000000)));
+}
+
+function row(suite: Suite, data: unknown, where: string): Sample {
+  const r = data as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || Array.isArray(r) || Object.keys(r).length !== 2 || !validRow(suite, r.op, r.value))
+    throw new Stop("usage", "invalid-input", "Unsupported reviewer input at " + where + ". See review/README.md.");
+  return { op: r.op as string, value: r.value as string, group: "reviewer" };
+}
+
+/**
+ * Reviewer-controlled cases and sequences are additive. A file can never remove a
+ * required row. An array is a list of table rows. An object may hold `cases` and
+ * `sequences`; every listed sequence must run in full in a fresh process.
+ */
+function challenges(file: string, suite: Suite): { cases: Sample[]; sequences: Call[][] } {
+  let data: unknown;
+  try {
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.size > 262144) throw Error();
+    data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(file)).replace(/^\uFEFF/, ""));
+  } catch {
+    throw new Stop("usage", "invalid-input", "Expected a JSON file of reviewer inputs under 256 KiB.");
   }
-  return r.stdout;
-}
-
-function observations(text: string, count: number): Outcome[] {
-  const rows = JSON.parse(text);
-  if (!Array.isArray(rows) || rows.length !== count || !count ||
-      !rows.every(row => Array.isArray(row) && row.length === 3 && row.every(x => typeof x === "string")))
-    throw Error("Incomplete observations. Each case needs a return value, error class and message.");
-  return rows;
-}
-
-// Reviewer-controlled cases are additive. A file can never remove a required row.
-function challenges(file: string, suite: Suite): Sample[] {
-  const stat = lstatSync(file);
-  if (!stat.isFile() || stat.size > 65536) throw Error("Expected a small JSON file of reviewer inputs.");
-  const data = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(readFileSync(file)).replace(/^\uFEFF/, ""));
-  if (!Array.isArray(data) || !data.length || data.length > 256) throw Error("Supply 1 to 256 extra inputs.");
-  return data.map((row, i) => {
-    const { op, value } = row ?? {};
-    const valid = typeof value === "string" && value.length <= 1024 && !/[\uD800-\uDFFF]/u.test(value) && Object.keys(row).length === 2 &&
-      (suite === "escape" ? op === "escape" :
-        op === "string" || (op === "format" && value === "invalid") ||
-        (op === "float" && ["nan","inf","-inf"].includes(value)) ||
-        (["format","datetime","float"].includes(op) &&
-          /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(value) && Number.isFinite(+value) &&
-          (op !== "datetime" || (Number.isSafeInteger(+value) && Math.abs(+value) <= 8640000000000000))));
-    if (!valid) throw Error("Unsupported reviewer input at row " + (i+1) + ". See review/README.md.");
-    return {op, value, group:"reviewer"};
+  if (Array.isArray(data)) {
+    if (!data.length || data.length > 256) throw new Stop("usage", "invalid-input", "Supply 1 to 256 extra inputs.");
+    return { cases: data.map((r, i) => row(suite, r, "row " + (i + 1))), sequences: [] };
+  }
+  const obj = data as Record<string, unknown> | null;
+  if (!obj || typeof obj !== "object" || Object.keys(obj).some(k => k !== "cases" && k !== "sequences"))
+    throw new Stop("usage", "invalid-input", "Use an array of rows or an object with cases and sequences only.");
+  const cases = obj.cases ?? [];
+  const sequences = obj.sequences ?? [];
+  if (!Array.isArray(cases) || cases.length > 256 || !Array.isArray(sequences) || sequences.length > 64 ||
+      cases.length + sequences.length === 0)
+    throw new Stop("usage", "invalid-input", "Supply up to 256 cases and up to 64 sequences, at least one in total.");
+  let total = 0;
+  const seqs = sequences.map((s, i) => {
+    if (!Array.isArray(s) || !s.length || s.length > 256) throw new Stop("usage", "invalid-input", "Sequence " + (i + 1) + " needs 1 to 256 calls.");
+    total += s.length;
+    return s.map((c, j) => {
+      const { op, value } = row(suite, c, "sequence " + (i + 1) + " call " + (j + 1));
+      return { op, value };
+    });
   });
+  if (total > 4096) throw new Stop("usage", "invalid-input", "Sequences may hold at most 4096 calls in total.");
+  return { cases: cases.map((r, i) => row(suite, r, "case " + (i + 1))), sequences: seqs };
 }
+
+function option(o: ReviewOptions, name: keyof typeof LIMITS): number {
+  const v = o[name] ?? REVIEW_DEFAULTS[name];
+  if (!Number.isSafeInteger(v) || v < 0 || v > LIMITS[name])
+    throw new Stop("usage", "invalid-input", name + " must be an integer from 0 to " + LIMITS[name] + ".");
+  return v;
+}
+
+const engineFiles = ["review.js", "sequence.js", "canonical.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
+function engineDigest(): string {
+  return sha256Hex(Buffer.concat(engineFiles.map(f => existsSync(f) ? readFileSync(f) :
+    readFileSync(f.replace(/\.js$/, ".ts")))));
+}
+
+// A crashed process has no rows; compare it as null instead of throwing.
+const same = (a: unknown, b: unknown) => canonicalJson([a ?? null]) === canonicalJson([b ?? null]);
+
+interface Effect { process: string; stream: "stdout" | "stderr" | "files"; sample: string }
+interface Crash { process: string; calls: number; detail: string }
 
 function run(o: ReviewOptions, cwd: string) {
   const { suite, input, verify } = o;
   const { contract, runner, oracle } = loadSuite(suite);
+  const settings = {
+    seed: option(o, "seed"), budget: option(o, "budget"), sessions: option(o, "sessions"),
+    randomCalls: option(o, "randomCalls"), shrinkRuns: option(o, "shrinkRuns"),
+  };
   const cases = [...contract.cases];
   if (suite === "escape") cases.push({op:"escape", value:"'", group:"single character"});
-  const privateRows = o.challenge === undefined ? [] : challenges(o.challenge, suite);
-  cases.push(...privateRows);
+  const reviewer = o.challenge === undefined ? { cases: [], sequences: [] } : challenges(o.challenge, suite);
+  cases.push(...reviewer.cases);
+  let extra: Sample | undefined;
   if (input !== undefined) {
     if (input.length > 1024 || /[\uD800-\uDFFF]/u.test(input) || (suite === "date" && input !== "invalid" &&
-        (!/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(input) || !Number.isFinite(+input))))
-      throw Error("Use a finite millisecond timestamp or invalid for date, or up to 1024 characters for escape.");
-    cases.push({ op: suite === "date" ? "format" : "escape", value: input, group: "extra" });
+        (!NUMBER.test(input) || !Number.isFinite(+input))))
+      throw new Stop("usage", "invalid-input", "Use a finite millisecond timestamp or invalid for date, or up to 1024 characters for escape.");
+    extra = { op: suite === "date" ? "format" : "escape", value: input, group: "extra" };
+    cases.push(extra);
   }
   const files = snapshot(o.candidate);
-  const go = execute(cwd,"go",["version"]).trim();
+  if (outputInsideCandidate(o.candidate, o.runsDir))
+    throw new Stop("usage", "output-inside-candidate", "The runs directory is inside the candidate. Choose --runs-dir outside it, so review never changes the code it checks.");
+  const version = spawn(cwd, "go", ["version"]);
+  if (version.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", "Go is not available. Install Go 1.23+ or add it to PATH.");
+  const go = version.stdout.trim();
+
+  // Priority order: reviewer rows, the literal input, then the pinned table.
+  const values = [...reviewer.cases, ...(extra ? [extra] : []), ...contract.cases, ...cases.filter(c => c.group === "single character")]
+    .map(({ op, value }) => ({ op, value }));
+  const plan = planSequences(values, reviewer.cases.length + (extra ? 1 : 0), reviewer.sequences, settings);
+  const warm = [...plan.anchors.flat(), ...plan.required.flat(), ...plan.random];
   const binding = {
-    schema: "rewa.review-receipt/3", suite, source: contract.source, pins: pins[suite], candidate: canonicalDigest(files),
-    cases: canonicalDigest(cases), policy: "exact return, class and message; UTC; table and AABA twice",
-    toolchain: { node: process.version, go, engine: sha256Hex(readFileSync(fileURLToPath(import.meta.url))) },
+    schema: "rewa.review-receipt/4", suite, source: contract.source, pins: pins[suite], candidate: canonicalDigest(files),
+    cases: canonicalDigest(cases), schedule: canonicalDigest({ anchors: plan.anchors, short: plan.short, required: plan.required, random: plan.random }),
+    settings, effects: contract.effects,
+    policy: "exact return, class and message; UTC; table twice; fresh-process anchor, short and required sessions; warm stream twice; stdout and stderr empty",
+    toolchain: { node: process.version, go, engine: engineDigest() },
   };
   let previous: unknown;
   if (verify !== undefined) {
     try {
       if (!lstatSync(verify).isFile() || lstatSync(verify).size > 65536) throw Error();
       previous = JSON.parse(readFileSync(verify,"utf8"));
-      if (canonicalJson((previous as {binding:unknown}).binding) !== canonicalJson(binding)) throw Error();
+      if (!same((previous as {binding:unknown}).binding, binding)) throw Error();
     } catch {
-      return {decision:"invalid", exitCode:4, reason:"Receipt missing or stale. Check candidate, suite, input and toolchain, then run review again."};
+      throw new Stop("invalid", "stale-evidence", "Receipt missing or stale. Check candidate, suite, inputs, settings and toolchain, then run a new review.");
     }
   }
-  mkdirSync(join(cwd,"port"));
-  for (const file of files) writeFileSync(join(cwd,"port",file.name),file.code);
-  writeFileSync(join(cwd,"main.go"), runner);
-  writeFileSync(join(cwd,"go.mod"),"module review\n\ngo 1.23\n");
-  const info = JSON.parse(execute(cwd,"go",["list","-json","./port"],"",30000));
+  const portDir = join(cwd, "port");
+  mkdirSync(portDir);
+  for (const file of files) writeFileSync(join(portDir, file.name), file.code);
+  writeFileSync(join(cwd, "main.go"), runner);
+  writeFileSync(join(cwd, "go.mod"), "module review\n\ngo 1.23\n");
+  const list = spawn(cwd, "go", ["list", "-json", "./port"], "", 30000);
+  if (list.status !== 0) throw new Stop("incomplete", "build-failure", "Go list failed. " + list.stderr.slice(0, 500));
+  const info = JSON.parse(list.stdout);
   const imports: string[] = info.Imports ?? [];
   if (info.Name !== "port" || info.GoFiles?.length !== files.length ||
       imports.some(x => !["time","math","fmt","strings","strconv"].includes(x)))
-    throw Error("Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
+    throw new Stop("usage", "unsupported-candidate", "Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
   const binary = join(cwd, process.platform === "win32" ? "port.exe" : "port-bin");
-  execute(cwd,"go",["build","-o",binary,"."],"",120000);
-  // Keep the original table intact. Probe adjacent repeats and interrupted repeats
-  // in a separate process, only for the two pure public callers.
-  const seeds = cases.filter(c => (c.op === "escape" || c.op === "format") && c.group !== "reviewer");
-  const probes = seeds.flatMap((a,i) => [a,a,seeds[(i+1)%seeds.length],a]);
-  const payload = (rows: Sample[]) => JSON.stringify(rows.map(({op,value}) => ({op,value})));
-  writeFileSync(join(cwd,"oracle.cjs"),oracle);
-  const oracleFor = (rows: Sample[]) =>
-    observations(execute(cwd,process.execPath,["-e",driver],payload(rows)),rows.length);
-  const expected = oracleFor(cases);
-  const ordered = oracleFor(probes);
-  rmSync(join(cwd,"oracle.cjs"));
-  const replay = (rows: Sample[]) => observations(execute(cwd,binary,[],payload(rows)),rows.length);
-  const actual = replay(cases);
-  const repeat = replay(cases);
-  const first = replay(probes);
-  const second = replay(probes);
-  const stable = canonicalJson(actual) === canonicalJson(repeat) && canonicalJson(first) === canonicalJson(second);
-  const misses = ordered.flatMap((want,i) => {
-    const got = [first[i],second[i]].find(row => canonicalJson(row) !== canonicalJson(want));
-    return got ? [{i, want, got}] : [];
+  const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
+  if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
+
+  // Oracle: one Node process, a fresh module instance per session.
+  const oracleDir = join(cwd, "oracle");
+  mkdirSync(oracleDir);
+  writeFileSync(join(oracleDir, "oracle.cjs"), oracle);
+  writeFileSync(join(oracleDir, "driver.cjs"), driver);
+  const expectFor = (sessions: Call[][]): Outcome[][] => {
+    writeFileSync(join(oracleDir, "in.json"), JSON.stringify(sessions));
+    rmSync(join(oracleDir, "out.json"), { force: true });
+    const r = spawn(oracleDir, process.execPath, ["driver.cjs", "in.json", "out.json"], "", 120000);
+    let out: unknown;
+    try { out = JSON.parse(readFileSync(join(oracleDir, "out.json"), "utf8")); } catch { /* checked below */ }
+    if (r.status !== 0 || !Array.isArray(out) || out.length !== sessions.length ||
+        out.some((s, i) => rows(JSON.stringify(s), sessions[i].length) === undefined))
+      throw new Stop("incomplete", "oracle-failure", "The pinned oracle did not return one observation per call. " + r.stderr.slice(0, 300));
+    return out as Outcome[][];
+  };
+  const tableCalls = cases.map(({ op, value }) => ({ op, value }));
+  const fresh = [...plan.anchors, ...plan.short, ...plan.required];
+  const oracleRows = expectFor([tableCalls, ...fresh, warm]);
+  const expected = oracleRows[0];
+  const freshExpected = oracleRows.slice(1, 1 + fresh.length);
+  const warmExpected = oracleRows[1 + fresh.length];
+
+  const exec = join(cwd, "exec");
+  mkdirSync(exec);
+  const effects: Effect[] = [];
+  const crashes: Crash[] = [];
+  let counter = 0;
+  // One fresh process. Undefined rows mean the process crashed before reporting.
+  const replay = (calls: Call[], label: string, record = true): Outcome[] | undefined => {
+    const obs = join(cwd, "obs-" + ++counter + ".json");
+    const r = spawn(exec, binary, [], JSON.stringify(calls), calls.length > 2000 ? 60000 : 10000, { REWA_OBSERVATIONS: obs });
+    if (r.timedOut) throw new Stop("incomplete", "candidate-timeout", "The candidate did not finish " + label + " within the time limit.");
+    if (r.status === 70 && r.stderr.startsWith("rewa runner:"))
+      throw new Stop("incomplete", "runner-failure", "The REWA runner failed. " + r.stderr.slice(0, 300));
+    const left = readdirSync(exec);
+    if (record && left.length) effects.push({ process: label, stream: "files", sample: left.slice(0, 5).join(", ") });
+    for (const name of left) rmSync(join(exec, name), { recursive: true, force: true });
+    if (record && r.stdout) effects.push({ process: label, stream: "stdout", sample: r.stdout.slice(0, 200) });
+    if (r.status !== 0) {
+      // Keep only the leading lines: later stack lines carry heap addresses that
+      // change between runs and would make every crash receipt look stale.
+      const detail = (r.stderr || r.error || "exit " + r.status).split(/\r?\n/).filter(Boolean).slice(0, 2).join(" | ").split(cwd).join("<work>").replace(/0x[0-9a-f]+/gi, "0x?").slice(0, 300);
+      if (record) crashes.push({ process: label, calls: calls.length, detail });
+      return undefined;
+    }
+    if (record && r.stderr) effects.push({ process: label, stream: "stderr", sample: r.stderr.slice(0, 200) });
+    let text = "";
+    try { text = readFileSync(obs, "utf8"); } catch { /* missing file */ }
+    rmSync(obs, { force: true });
+    const got = rows(text, calls.length);
+    if (!got) throw new Stop("incomplete", "protocol-violation", "The candidate process ended without a complete observation file during " + label + ".");
+    return got;
+  };
+
+  const actual = replay(tableCalls, "table run 1");
+  const repeat = replay(tableCalls, "table run 2");
+  const freshActual = fresh.map((s, i) => replay(s, i < plan.anchors.length ? "anchor session " + (i + 1) :
+    i < plan.anchors.length + plan.short.length ? "short session " + (i + 1 - plan.anchors.length) :
+    "required sequence " + (i + 1 - plan.anchors.length - plan.short.length)));
+  const warmFirst = replay(warm, "warm stream run 1");
+  const warmSecond = replay(warm, "warm stream run 2");
+  const stable = same(actual, repeat) && same(warmFirst, warmSecond);
+
+  const differences = cases.flatMap((sample, i) => {
+    const mismatch = [actual?.[i], repeat?.[i]].find(x => x !== undefined && !same(expected[i], x));
+    return mismatch ? [{ op: sample.op, value: sample.value, group: sample.group, expected: expected[i], actual: mismatch }] : [];
   });
-  const sequence = misses.length && stable ? isolate(probes, misses[0], replay) : undefined;
-  const differences = cases.flatMap((sample,i) => {
-    const mismatch = [actual[i],repeat[i]].find(x => canonicalJson(expected[i]) !== canonicalJson(x));
-    return mismatch ? [{...sample,expected:expected[i],actual:mismatch}] : [];
+  interface Miss { session: number; kind: string; index: number; calls: Call[]; want: Outcome; got: Outcome }
+  const misses: Miss[] = [];
+  fresh.forEach((s, si) => {
+    const got = freshActual[si];
+    if (!got) return;
+    const kind = si < plan.anchors.length ? "anchor" : si < plan.anchors.length + plan.short.length ? "short" : "required";
+    s.forEach((_, i) => {
+      if (!same(got[i], freshExpected[si][i])) misses.push({ session: si, kind, index: i, calls: s, want: freshExpected[si][i], got: got[i] });
+    });
   });
-  if (canonicalDigest(snapshot(o.candidate)) !== binding.candidate) throw Error("Candidate changed during the run.");
+  for (const got of [warmFirst, warmSecond]) {
+    if (!got) continue;
+    warm.forEach((_, i) => {
+      if (!same(got[i], warmExpected[i])) misses.push({ session: -1, kind: "warm", index: i, calls: warm, want: warmExpected[i], got: got[i] });
+    });
+  }
+
+  // Witnesses. Reduce the shortest table difference, or else the earliest
+  // sequence miss, while keeping its final call and wrong outcome. A table row
+  // that only fails after earlier rows keeps those rows in its reproduction.
+  const witness = [...differences].sort((a, b) => a.value.length - b.value.length)[0];
+  let sequence: ReturnType<typeof reduce> | undefined;
+  if (witness) {
+    const index = cases.findIndex((c, i) => c.op === witness.op && c.value === witness.value && differences.some(d => d.value === c.value && d.op === c.op) &&
+      [actual?.[i], repeat?.[i]].some(x => x !== undefined && same(x, witness.actual)));
+    if (index >= 0) sequence = reduce({ kind: "table", session: -1, index, calls: tableCalls, want: expected[index], got: witness.actual }, settings.shrinkRuns, values, replay, expectFor);
+  } else if (misses.length) {
+    const target = [...misses].sort((a, b) => a.index - b.index || (a.kind === "warm" ? 1 : 0) - (b.kind === "warm" ? 1 : 0))[0];
+    sequence = reduce(target, settings.shrinkRuns, values, replay, expectFor);
+  }
+  const reproduction = sequence?.confirmed ? { calls: sequence.calls, expected: sequence.expectedAll } : undefined;
+  const regressionText = reproduction ? regressionTest(suite, reproduction.calls, reproduction.expected) : undefined;
+  let regressionCheck: string | undefined;
+  if (regressionText) {
+    const testFile = join(portDir, "rewa_regression_test.go");
+    writeFileSync(testFile, regressionText);
+    const t = spawn(cwd, "go", ["test", "-count=1", "-run", "^TestREWASequence$", "./port"], "", 120000);
+    rmSync(testFile);
+    regressionCheck = t.status !== 0 && /--- FAIL: TestREWASequence/.test(t.stdout) ? "fails on this candidate" :
+      t.status === 0 ? "passed on this candidate, not emitted" : "did not build, not emitted";
+  }
+
+  if (canonicalDigest(snapshot(o.candidate)) !== binding.candidate) throw new Stop("invalid", "candidate-changed", "Candidate changed during the run.");
   loadSuite(suite);
-  if (o.challenge && canonicalDigest(challenges(o.challenge,suite)) !== canonicalDigest(privateRows)) throw Error("Reviewer inputs changed during review.");
-  const decision = differences.length || misses.length ? "failed" : "passed";
-  const record = {binding,decision,observations:canonicalDigest({expected,actual,repeat,probes,ordered,first,second,sequence})};
-  if (verify !== undefined && canonicalJson(previous) !== canonicalJson(record))
-    return {decision:"invalid", exitCode:4, reason:"Receipt disagrees with fresh observations. Review again."};
+  if (o.challenge && canonicalDigest(challenges(o.challenge, suite)) !== canonicalDigest(reviewer))
+    throw new Stop("invalid", "candidate-changed", "Reviewer inputs changed during review.");
+  const failed = differences.length > 0 || misses.length > 0 || crashes.length > 0 || effects.length > 0;
+  const decision: Decision = failed ? "failed" : "passed";
+  const observations = canonicalDigest({ expected, actual: actual ?? null, repeat: repeat ?? null, freshActual: freshActual.map(x => x ?? null),
+    warmFirst: warmFirst ?? null, warmSecond: warmSecond ?? null, sequence: sequence ?? null, effects, crashes,
+    regression: regressionText === undefined ? null : sha256Hex(regressionText), regressionCheck: regressionCheck ?? null });
+  const record = { binding, decision, observations };
+  if (verify !== undefined && !same(previous, record))
+    throw new Stop("invalid", "stale-evidence", "Receipt disagrees with fresh observations. Run a new review.");
   const dir = resolve(o.runsDir);
-  mkdirSync(dir,{recursive:true});
-  const runDir = mkdtempSync(join(dir,"review-"));
-  const receipt = join(runDir,"receipt.json");
-  const regression = sequence?.isolatedMatches ? join(runDir,"order_test.go") : undefined;
-  if (regression && sequence) writeFileSync(regression, regressionTest(suite,sequence.calls,sequence.expected),{flag:"wx"});
-  writeFileSync(receipt,canonicalJson(record)+"\n",{flag:"wx"});
-  const witness = differences.sort((a,b) => a.value.length - b.value.length)[0];
+  mkdirSync(dir, { recursive: true });
+  const runDir = mkdtempSync(join(dir, "review-"));
+  const receipt = join(runDir, "receipt.json");
+  const regression = regressionText && regressionCheck === "fails on this candidate" ? join(runDir, "rewa_regression_test.go") : undefined;
+  if (regression) writeFileSync(regression, regressionText!, { flag: "wx" });
+  writeFileSync(receipt, canonicalJson(record) + "\n", { flag: "wx" });
+  const kind: FailureKind | undefined = !failed ? undefined : differences.length || misses.length ? "behavioral-mismatch" :
+    crashes.length ? "candidate-crash" : "side-effect";
+  const freshCalls = fresh.reduce((n, s) => n + s.length, 0);
   return {
-    decision, exitCode:decision === "passed" ? 0 : 1, verified:verify !== undefined,
-    suite, caller:contract.caller, source:contract.source, candidateSha256:binding.candidate,
-    checked:cases.length, reviewerCases:privateRows.length, failures:differences.length, stable, witness,
-    sequenceChecked:probes.length, sequenceFailures:misses.length, sequence, regression,
-    extra:input === undefined ? undefined : {input, expected:expected.at(-1),actual:actual.at(-1)},
-    receipt, scope:"Only the listed inputs and caller, no whole-project approval.",
+    decision, exitCode: EXIT_CODES[decision], verified: verify !== undefined,
+    failure: kind && { kind, detail: kind === "behavioral-mismatch" ? "Observed results differ from the pinned source." :
+      kind === "candidate-crash" ? "A candidate process crashed: " + crashes[0].detail : "The candidate wrote output the source never writes." },
+    suite, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
+    checked: cases.length, reviewerCases: reviewer.cases.length, reviewerSequences: reviewer.sequences.length,
+    failures: differences.length, stable, witness,
+    sequenceChecked: freshCalls + warm.length * 2, sequenceFailures: misses.length, sequence: sequence && {
+      calls: sequence.calls, expected: sequence.expected, actual: sequence.actual, isolatedMatches: sequence.isolatedMatches,
+      confirmed: sequence.confirmed, origin: sequence.origin, reduction: sequence.reduction,
+    },
+    regression, regressionCheck, crashes, sideEffects: effects,
+    coverage: {
+      ...plan.coverage, patterns: PATTERNS, tableRuns: 2, freshProcesses: fresh.length, freshCalls,
+      requiredSequences: plan.required.length, warmCalls: warm.length, warmRuns: 2, ...settings,
+    },
+    limits: [
+      "Anchor sessions pair each value with " + (plan.coverage.anchorSessions ? Math.round(plan.coverage.pairsCovered / plan.coverage.anchorSessions) : 0) +
+        " partners; " + plan.coverage.pairsCovered + " of " + plan.coverage.orderedPairs + " ordered pairs. Raise --budget for more.",
+      ...(plan.coverage.anchorValuesSkipped ? [plan.coverage.anchorValuesSkipped + " values have no fresh anchor session. Raise --sessions."] : []),
+      ...(plan.coverage.shortPairsSkipped ? [plan.coverage.shortPairsSkipped + " A,A,B pairs did not get a fresh process. Raise --sessions."] : []),
+      "A state bug that needs a longer or different history than this schedule can pass. Add it to a challenge file as a required sequence.",
+    ],
+    extra: extra === undefined ? undefined : { input, expected: expected.at(-1), actual: actual?.at(-1) },
+    receipt, scope: "Only the listed inputs, sequences and caller, no whole-project approval.",
   };
 }
 
-// A suffix is useful only if it reproduces the same wrong tuple in fresh processes.
-// Bound the search. Never claim the last input alone explains a longer failure.
-function isolate(rows: Sample[], miss: {i:number; want:Outcome; got:Outcome}, replay: (rows:Sample[]) => Outcome[]) {
-  const {i, want, got} = miss;
-  let isolatedMatches = false;
-  for (const size of new Set([1,2,3,i+1])) {
-    if (size > i+1) continue;
-    const calls = rows.slice(i+1-size,i+1).map(({op,value}) => ({op,value}));
-    let observed: Outcome;
-    try {
-      observed = replay(calls).at(-1)!;
-      if (canonicalJson(replay(calls).at(-1)) !== canonicalJson(observed)) return undefined;
-    } catch {
-      // Optional reduction must never erase an observed failure in the full run.
-      return undefined;
-    }
-    if (size === 1) isolatedMatches = canonicalJson(observed) === canonicalJson(want);
-    if (canonicalJson(observed) !== canonicalJson(got)) continue;
-    return {calls, expected:want, actual:got, isolatedMatches};
+// Keep the final call and its wrong outcome fixed. Remove earlier calls with
+// ddmin, then try simpler values. Every candidate run starts a fresh process.
+// The contract declares the oracle stateless; the final sequence is still
+// checked against the oracle before a test is emitted.
+function reduce(
+  target: { kind: string; session: number; index: number; calls: Call[]; want: Outcome; got: Outcome },
+  maxRuns: number, values: Call[],
+  replay: (calls: Call[], label: string, record?: boolean) => Outcome[] | undefined,
+  expectFor: (sessions: Call[][]) => Outcome[][],
+) {
+  const last = target.calls[target.index];
+  const prefix = target.calls.slice(0, target.index);
+  const fails = (p: Call[]) => same(replay([...p, last], "reduction", false)?.at(-1), target.got);
+  const reduction = ddmin(prefix, fails, maxRuns);
+  let calls = reduction.items;
+  let runs = reduction.runs;
+  let simplified = 0;
+  for (let i = 0; i < calls.length && runs < maxRuns; i++) {
+    const simpler = values.filter(v => v.op === calls[i].op && v.value.length < calls[i].value.length)
+      .sort((a, b) => a.value.length - b.value.length)[0];
+    if (!simpler) continue;
+    const next = calls.map((c, j) => j === i ? simpler : c);
+    runs++;
+    if (fails(next)) { calls = next; simplified++; }
   }
-  return undefined;
+  const final = [...calls, last];
+  const a = replay(final, "reduction check 1", false);
+  const b = replay(final, "reduction check 2", false);
+  const want = expectFor([final])[0];
+  const confirmed = same(a?.at(-1), target.got) && same(b?.at(-1), target.got) && same(want.at(-1), target.want);
+  const alone = replay([last], "isolation", false);
+  return {
+    calls: confirmed ? final : target.calls.slice(0, target.index + 1), expected: target.want, actual: target.got,
+    expectedAll: want, confirmed, isolatedMatches: same(alone?.at(-1), expectFor([[last]])[0][0]),
+    origin: { kind: target.kind, session: target.session + 1, index: target.index + 1, length: target.index + 1 },
+    reduction: { runs: runs + 4, stop: runs >= maxRuns ? "budget" as const : reduction.stop, from: target.index + 1, to: final.length, simplified },
+  };
 }
 
-function regressionTest(suite: Suite, calls: Sample[], expected: Outcome) {
-  // Emit data as string literals only. Replay against package port in a fresh test process.
-  const date = suite === "date";
-  const values = calls.map(c => JSON.stringify(date && c.value === "invalid" ? "NaN" : c.value));
-  return [
-    "package port", "", 'import "testing"', ...(date ? ['import "strconv"'] : []), "",
-    "func TestREWAOrder(t *testing.T) {",
-    "\tvar got [3]string",
-    "\tfor _, input := range []string{" + values.join(", ") + "} {",
-    ...(date ? [
-      "\t\tms, err := strconv.ParseFloat(input, 64)",
-      "\t\tif err != nil { t.Fatal(err) }",
-      "\t\tgot[0], got[1], got[2] = Format(ms)",
-    ] : ["\t\tgot[0] = Escape(input)"]),
+const go = (s: string) => JSON.stringify(s);
+function regressionTest(suite: Suite, calls: Call[], expected: Outcome[]) {
+  // Data as string literals only. Every call is checked against the pinned oracle.
+  const head = [
+    "package port", "",
+    "// Generated by REWA review from the pinned " + (suite === "date" ? "date-fns" : "lodash") + " oracle.",
+    "// Copy into the Go package and run: go test -count=1 -run '^TestREWASequence$' .",
+  ];
+  if (suite === "escape") return [
+    ...head, "", 'import "testing"', "",
+    "func TestREWASequence(t *testing.T) {",
+    "\tcalls := []struct{ value, want string }{",
+    ...calls.map((c, i) => "\t\t{" + go(c.value) + ", " + go(expected[i][0]) + "},"),
     "\t}",
-    "\twant := [3]string{" + expected.map(x => JSON.stringify(x)).join(", ") + "}",
-    '\tif got != want { t.Fatalf("final call got %q, want %q", got, want) }',
+    "\tfor i, c := range calls {",
+    "\t\tif got := Escape(c.value); got != c.want {",
+    '\t\t\tt.Fatalf("call %d of %d: Escape(%q) = %q, want %q", i+1, len(calls), c.value, got, c.want)',
+    "\t\t}", "\t}", "}", "",
+  ].join("\n");
+  return [
+    ...head, "", "import (", '\t"math"', '\t"strconv"', '\t"testing"', '\t"time"', ")", "",
+    "func TestREWASequence(t *testing.T) {",
+    "\tcalls := []struct {",
+    "\t\top, value string",
+    "\t\twant      [3]string",
+    "\t}{",
+    ...calls.map((c, i) => "\t\t{" + go(c.op) + ", " + go(c.value) + ", [3]string{" + expected[i].map(go).join(", ") + "}},"),
+    "\t}",
+    "\tfor i, c := range calls {",
+    "\t\tvar got [3]string",
+    "\t\tswitch c.op {",
+    '\t\tcase "format":',
+    "\t\t\tgot[0], got[1], got[2] = Format(rewaNumber(t, c.value))",
+    '\t\tcase "datetime":',
+    "\t\t\tgot[0] = strconv.FormatBool(IsValid(time.UnixMilli(int64(rewaNumber(t, c.value))).UTC()))",
+    '\t\tcase "string":',
+    "\t\t\tgot[0] = strconv.FormatBool(IsValid(c.value))",
+    '\t\tcase "float":',
+    "\t\t\tgot[0] = strconv.FormatBool(IsValid(rewaNumber(t, c.value)))",
+    '\t\tcase "null":',
+    "\t\t\tgot[0] = strconv.FormatBool(IsValid(nil))",
+    "\t\t}",
+    "\t\tif got != c.want {",
+    '\t\t\tt.Fatalf("call %d of %d: %s(%q) = %q, want %q", i+1, len(calls), c.op, c.value, got, c.want)',
+    "\t\t}", "\t}", "}", "",
+    "func rewaNumber(t *testing.T, s string) float64 {",
+    "\tswitch s {",
+    '\tcase "nan", "invalid":',
+    "\t\treturn math.NaN()",
+    '\tcase "inf":',
+    "\t\treturn math.Inf(1)",
+    '\tcase "-inf":',
+    "\t\treturn math.Inf(-1)",
+    "\t}",
+    "\tn, err := strconv.ParseFloat(s, 64)",
+    "\tif err != nil && !math.IsInf(n, 0) {",
+    "\t\tt.Fatal(err)",
+    "\t}",
+    "\treturn n",
     "}", "",
   ].join("\n");
 }
 
-export function review(o: ReviewOptions) {
+export type ReviewResult = ReturnType<typeof run> | {
+  decision: Exclude<Decision, "passed" | "failed">; exitCode: number; reason: string; failure: { kind: FailureKind; detail: string };
+  verified?: undefined; receipt?: undefined; checked?: undefined;
+};
+
+export function review(o: ReviewOptions): ReviewResult & Record<string, unknown> {
   let tmp;
   try {
     tmp = mkdtempSync(join(tmpdir(),"rewa-"));
     return run(o,tmp);
   } catch(e) {
-    return {decision:"incomplete",exitCode:3,reason:(e as Error).message};
+    if (e instanceof Stop) return { decision: e.decision, exitCode: EXIT_CODES[e.decision], reason: e.message, failure: { kind: e.kind, detail: e.message } };
+    return { decision: "incomplete", exitCode: 3, reason: (e as Error).message, failure: { kind: "runner-failure", detail: (e as Error).message } };
   } finally {
     if (tmp) rmSync(tmp,{recursive:true,force:true,maxRetries:3});
   }
 }
 
 const driver = String.raw`
-const source = require("./oracle.cjs");
-const cases = JSON.parse(require("node:fs").readFileSync(0,"utf8"));
-const rows = cases.map(({op,value}) => {
-  if (op === "escape") return [source(value),"",""];
-  const ms = value === "inf" ? Infinity : value === "-inf" ? -Infinity : Number(value);
-  if (op === "format") {
-    try { return [source.format(new Date(ms),"yyyy-MM-dd"),"",""]; }
-    catch (e) { return ["",e.name,e.message]; }
-  }
-  const arg = op === "string" ? value : op === "null" ? null : op === "datetime" ? new Date(ms) : ms;
-  return [String(source.isValid(arg)),"",""];
+const fs = require("node:fs");
+const file = require.resolve("./oracle.cjs");
+const sessions = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const out = sessions.map(calls => {
+  delete require.cache[file];
+  const source = require(file);
+  return calls.map(({op, value}) => {
+    if (op === "escape") return [source(value), "", ""];
+    const ms = value === "inf" ? Infinity : value === "-inf" ? -Infinity : value === "nan" || value === "invalid" ? NaN : Number(value);
+    if (op === "format") {
+      try { return [source.format(new Date(ms), "yyyy-MM-dd"), "", ""]; }
+      catch (e) { return ["", e.name, e.message]; }
+    }
+    const arg = op === "string" ? value : op === "null" ? null : op === "datetime" ? new Date(ms) : ms;
+    return [String(source.isValid(arg)), "", ""];
+  });
 });
-process.stdout.write(JSON.stringify(rows));
+fs.writeFileSync(process.argv[3], JSON.stringify(out));
 `;

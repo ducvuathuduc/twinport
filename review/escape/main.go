@@ -1,6 +1,13 @@
 package main
 
+// REWA review runner, protocol 2. Calls arrive as a JSON array on stdin.
+// Observations go to the file named by REWA_OBSERVATIONS, so anything the
+// candidate prints on stdout or stderr is captured as a side effect instead of
+// corrupting the protocol. A recovered panic becomes an observation. Output that
+// is not valid UTF-8 is reported as hex instead of being replaced.
+
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,33 +16,54 @@ import (
 	"review/port"
 )
 
-type observation struct {
+type call struct {
 	Op    string `json:"op"`
 	Value string `json:"value"`
 }
 
-func run() error {
-	var cases []observation
-	if err := json.NewDecoder(os.Stdin).Decode(&cases); err != nil {
-		return err
-	}
-	results := make([][3]string, 0, len(cases))
-	for _, c := range cases {
-		if c.Op != "escape" {
-			return fmt.Errorf("unknown operation %q", c.Op)
+func guard(o [3]string) [3]string {
+	for _, s := range o {
+		if !utf8.ValidString(s) {
+			return [3]string{"0x" + hex.EncodeToString([]byte(o[0])), "rewa:invalid-utf8",
+				"0x" + hex.EncodeToString([]byte(o[1])) + " 0x" + hex.EncodeToString([]byte(o[2]))}
 		}
-		value := port.Escape(c.Value)
-		if !utf8.ValidString(value) {
-			return fmt.Errorf("invalid UTF-8 from Escape")
-		}
-		results = append(results, [3]string{value, "", ""})
 	}
-	return json.NewEncoder(os.Stdout).Encode(results)
+	return o
+}
+
+func one(c call) (out [3]string) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = [3]string{"", "rewa:panic", fmt.Sprint(r)}
+		}
+	}()
+	if c.Op != "escape" {
+		return [3]string{"", "rewa:unknown-op", c.Op}
+	}
+	return [3]string{port.Escape(c.Value), "", ""}
 }
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	var calls []call
+	dec := json.NewDecoder(os.Stdin)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&calls); err != nil {
+		fmt.Fprintln(os.Stderr, "rewa runner:", err)
+		os.Exit(70)
+	}
+	results := make([][3]string, len(calls))
+	for i, c := range calls {
+		results[i] = guard(one(c))
+	}
+	f, err := os.Create(os.Getenv("REWA_OBSERVATIONS"))
+	if err == nil {
+		err = json.NewEncoder(f).Encode(results)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "rewa runner:", err)
+		os.Exit(70)
 	}
 }

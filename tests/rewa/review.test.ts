@@ -39,12 +39,12 @@ describe.skipIf(!go)("caller conformance", () => {
     writeFileSync(dep,readFileSync(dep,"utf8")+" ");
     expect(review({...opts,verify}).exitCode).toBe(4);
   });
-  it("never certifies replacement of invalid UTF-8 in a Go result", () => {
+  it("reports invalid UTF-8 from a Go result as a difference, never as a replacement character", () => {
     const path = join(root,"bytes");
     cpSync("review/escape/good",path,{recursive:true});
     const file = join(path,"escape.go");
     writeFileSync(file,readFileSync(file,"utf8").replace("return htmlEscapes", 'if value == "�" { return string([]byte{255}) }\n return htmlEscapes'));
-    expect(review({...cfg,suite:"escape",candidate:path,input:"�"})).toMatchObject({exitCode:3,decision:"incomplete"});
+    expect(review({...cfg,suite:"escape",candidate:path,input:"�"})).toMatchObject({exitCode:1,decision:"failed",witness:{value:"�",actual:["0xff","rewa:invalid-utf8","0x 0x"]}});
   });
   it("catches a one-character escape difference and accepts a changed input after repair", () => {
     const escape = {...cfg,suite:"escape" as const,input:"Người 'thử' & 👋"};
@@ -53,10 +53,10 @@ describe.skipIf(!go)("caller conformance", () => {
   });
 });
 
-it("rejects missing, empty and unsupported reviewer inputs", () => {
+it("rejects missing, empty and unsupported reviewer inputs as usage errors", () => {
   const challenge = join(root,"inputs.json");
   for(const data of [undefined,[],[{op:"string",value:"\ud800"}],[{op:"float",value:"true"}],[{op:"datetime",value:"1e21"}]]) {
     if(data) writeFileSync(challenge,JSON.stringify(data));
-    expect(review({...cfg,challenge})).toMatchObject({exitCode:3,decision:"incomplete"});
+    expect(review({...cfg,challenge})).toMatchObject({exitCode:2,decision:"usage",failure:{kind:"invalid-input"}});
   }
 });

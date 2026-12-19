@@ -1,6 +1,6 @@
 // One-command local review. The portable folder needs only Node and Go.
 import { existsSync } from "node:fs";
-import { delimiter, dirname, join } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -53,13 +53,13 @@ if (args[0] === "--charge") {
     console.error("Use node try.mjs --help");
     process.exit(2);
   }
-  const result = review({suite,candidate,input,verify,runsDir});
+  const result = review({suite,candidate:resolve(candidate),input,verify:verify && resolve(verify),runsDir});
   console.log(JSON.stringify(result));
   process.exitCode = result.exitCode;
 } else {
   const run = (name,verify) => review({suite:"escape", candidate:join(root,"review","escape",name), runsDir,verify});
   const bad = run("cache");
-  if (!bad.regression || !bad.sequence?.isolatedMatches || bad.failures || bad.exitCode !== 1) {
+  if (!bad.regression || !bad.sequence?.confirmed || !bad.sequence.isolatedMatches || bad.failures || bad.exitCode !== 1) {
     console.error(bad.reason ?? "Could not reproduce the repeated-call sample.");
     process.exit(3);
   }
@@ -68,7 +68,9 @@ if (args[0] === "--charge") {
   console.log("Calls      " + bad.sequence.calls.map(c => JSON.stringify(c.value)).join(" → "));
   console.log("Expected   " + JSON.stringify(bad.sequence.expected[0]));
   console.log("Actual     " + JSON.stringify(bad.sequence.actual[0]));
-  console.log("Go test    " + bad.regression);
+  console.log("Go test    " + bad.regression + "   (" + bad.regressionCheck + ")");
+  console.log("           Copy it into the Go package, then run: go test -count=1 -run '^TestREWASequence$' .");
+  console.log("Schedule   " + bad.coverage.freshProcesses + " fresh processes, a warm stream of " + bad.coverage.warmCalls + " calls run twice, seed " + bad.coverage.seed);
   console.log("\nChecking the bundled repair with the faulty cache removed…");
   const good = run("good");
   if (good.exitCode !== 0) {

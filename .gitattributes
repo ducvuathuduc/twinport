@@ -21,3 +21,6 @@ docs/demo-recording/** -text
 examples/** -text
 
 review/** -text
+
+# Byte-compared with review/brand.svg (tests/site-build-docs.test.ts); keep LF on every checkout.
+site/assets/rewa-review.svg -text

@@ -144,12 +144,18 @@ export const TOOL_SCHEMAS = {
     },
   },
   review: {
-    description: "Review a user-provided migration candidate against the date or escape suite and return the decision and receipt. Requires server startup with --approve.",
+    description: "Review a user-provided migration candidate against the date or escape suite and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
     shape: {
       suite: z.enum(["date", "escape"]).describe("Built-in review suite."),
       candidate: str("Candidate directory inside the server's working directory. Relative paths start there."),
       input: z.string().describe("Optional literal input to the review suite.").optional(),
+      challenge: str("Optional reviewer file inside the server's working directory: an array of {op, value} rows, or an object with cases and required sequences. Same format as the CLI --challenge.").optional(),
       verify: str("Optional receipt file inside the server's runs directory. Use the path returned by review.").optional(),
+      seed: z.number().int().min(0).max(4294967295).describe("Schedule seed. Default 20261219.").optional(),
+      budget: z.number().int().min(0).max(200000).describe("Calls across fresh anchor sessions. Default 12000.").optional(),
+      sessions: z.number().int().min(0).max(1024).describe("Fresh processes for anchor and A,A,B sessions. Default 160.").optional(),
+      randomCalls: z.number().int().min(0).max(20000).describe("Seeded random calls in the warm stream. Default 512.").optional(),
+      shrinkRuns: z.number().int().min(0).max(5000).describe("Candidate runs spent on reduction. Default 300.").optional(),
     },
   },
 } as const satisfies Record<string, { description: string; shape: z.ZodRawShape }>;
@@ -197,8 +203,20 @@ export function approvalFields(args: unknown): string[] {
   return Object.keys(args).filter((k) => APPROVAL_FIELD.test(k));
 }
 
-/** Validates arguments against the tool's schema; unknown fields (an approval field included) are stripped. */
+/**
+ * Validates arguments against the tool's schema. An approval-like field is
+ * stripped and reported (Requirement 13.9). Every other unknown field is an
+ * error: dropping it silently could narrow what a tool checks, as a misspelt or
+ * unsupported review field once did.
+ */
 export function validateArgs<N extends ToolName>(name: N, args: unknown): { ok: true; value: Args<N> } | { ok: false; errors: FieldError[] } {
+  const shape: z.ZodRawShape = TOOL_SCHEMAS[name].shape;
+  if (args !== null && typeof args === "object" && !Array.isArray(args)) {
+    const unknown = Object.keys(args).filter((k) => !Object.hasOwn(shape, k) && !APPROVAL_FIELD.test(k));
+    if (unknown.length) {
+      return { ok: false, errors: unknown.map((k) => ({ field: k, message: `unknown field "${k}" for ${name}. Fields: ${Object.keys(shape).join(", ") || "(none)"}` })) };
+    }
+  }
   const schema = z.object(TOOL_SCHEMAS[name].shape);
   const parsed = schema.safeParse(args ?? {});
   if (parsed.success) return { ok: true, value: parsed.data as Args<N> };
@@ -728,7 +746,7 @@ function denyReviewRead(call: Call, path: string, reason: string): void {
   call.recordAction({ kind: "read", path }, { decision: "denied", ruleId: "MCP-REVIEW-PATH", reason });
 }
 
-function reviewPath(call: Call, field: "candidate" | "verify", value: string, base: string): string {
+function reviewPath(call: Call, field: "candidate" | "verify" | "challenge", value: string, base: string): string {
   const path = call.read(value);
   if (!containsPath(base, path)) denyReviewRead(call, path, `${field} must stay inside ${base}`);
   const correctType = field === "candidate" ? isDir(path) : isFile(path);
@@ -755,9 +773,13 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   call.propose(guard, { kind: "write", path: output });
   const candidate = reviewPath(call, "candidate", args.candidate, resolve(cwd));
   const verify = args.verify === undefined ? undefined : reviewPath(call, "verify", args.verify, output);
+  const challenge = args.challenge === undefined ? undefined : reviewPath(call, "challenge", args.challenge, resolve(cwd));
   guardCandidateTree(call, candidate);
-  const result = await review({ suite: args.suite, candidate, input: args.input, verify, runsDir });
-  return { ...result, status: "ok" };
+  const result = review({ suite: args.suite, candidate, input: args.input, challenge, verify, runsDir,
+    seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns });
+  // Arguments an agent can send back unchanged to recheck this exact receipt.
+  const replay = typeof result.receipt === "string" ? { tool: "review", arguments: { ...args, verify: result.receipt } } : undefined;
+  return { ...result, replay, status: "ok" };
 };
 
 const HANDLERS: { [N in ToolName]: Handler<N> } = {

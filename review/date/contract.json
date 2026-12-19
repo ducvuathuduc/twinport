@@ -3,6 +3,8 @@
   "id": "date",
   "source": "https://github.com/date-fns/date-fns/blob/a9739fb3e5384a810e90d7376446f6d84ecc5029/pkgs/core/src/format/index.ts#L368-L371",
   "caller": "format(date, yyyy-MM-dd) -> toDate -> isValid (UTC)",
+  "effects": {"stdout": "empty", "stderr": "empty"},
+  "sequences": {"mixed": true, "oracle": "stateless", "reset": "fresh process"},
   "cases": [
     {
       "op": "float",

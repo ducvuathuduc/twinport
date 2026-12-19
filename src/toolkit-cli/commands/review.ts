@@ -1,25 +1,41 @@
+import { realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { relative, resolve } from "node:path";
 import type { CommandSpec } from "../command.js";
 import { CliStop } from "../shared.js";
-import { review } from "../../rewa/review.js";
-import { rewaRunsDir } from "./check.js";
+import { REVIEW_DEFAULTS, outputInsideCandidate, review } from "../../rewa/review.js";
 
-const quote = (s: string) => /^[a-zA-Z0-9_./:\\-]+$/.test(s) ? s :
-  "'" + s.replaceAll("'", process.platform === "win32" ? "''" : "'\\''") + "'";
+const posix = (s: string) => /^[a-zA-Z0-9_./:=@%+,-]+$/.test(s) ? s : "'" + s.replaceAll("'", "'\\''") + "'";
+const powershell = (s: string) => /^[a-zA-Z0-9_./:\\=@%+,-]+$/.test(s) ? s : "'" + s.replaceAll("'", "''") + "'";
+
+/** One shell line for people. Agents should run `argv` directly and never parse this string. */
+export function shellLine(argv: string[], platform = process.platform): string {
+  if (platform === "win32") return "& " + argv.map(powershell).join(" ");
+  return argv.map(posix).join(" ");
+}
+
+const SETTINGS = [
+  { flag: "seed", key: "seed", description: "Seed for partner order and the random tail." },
+  { flag: "budget", key: "budget", description: "Calls across fresh anchor sessions." },
+  { flag: "sessions", key: "sessions", description: "Fresh processes for anchor and A,A,B sessions." },
+  { flag: "random-calls", key: "randomCalls", description: "Seeded random calls in the warm stream." },
+  { flag: "shrink-runs", key: "shrinkRuns", description: "Candidate runs spent on reducing a failing sequence." },
+] as const;
 
 export const reviewCommand: CommandSpec = {
   name: "review",
-  summary: "compare a Go caller with a bundled source and verify a receipt by rerunning it",
+  summary: "compare a Go caller with a bundled source, reduce failures to a Go test and verify a receipt by rerunning it",
   usesLlm: false,
   flags: [
     {name:"suite",kind:"string",value:"<id>",description:"date (default) or escape.",example:"--suite date"},
     {name:"example",kind:"string",value:"<port>",description:"Run the bundled bad or good port.",example:"--example bad"},
     {name:"candidate",kind:"dir",value:"<dir>",description:"Your flat Go package port, instead of --example.",example:"--candidate review/date/good"},
-    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, or text for escape.",example:"--input 1e21"},
-    {name:"challenge",kind:"path",value:"<file>",description:"Append reviewer inputs from a local JSON array.",example:"--challenge review/more.json"},
+    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, or text for escape. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
+    {name:"challenge",kind:"path",value:"<file>",description:"Reviewer rows, or an object with cases and required sequences.",example:"--challenge review/more.json"},
     {name:"verify",kind:"path",value:"<file>",description:"Check a receipt and repeat the comparison.",example:"--verify runs/review-ID/receipt.json"},
-    {name:"runs-dir",kind:"path",value:"<dir>",description:"Output parent. Defaults to runs/.",example:"--runs-dir runs"},
+    {name:"runs-dir",kind:"path",value:"<dir>",description:"Output parent, outside the candidate. Defaults to runs/, or ~/.rewa/runs when runs/ would fall inside the candidate.",example:"--runs-dir runs"},
+    ...SETTINGS.map(s => ({ name: s.flag, kind: "int" as const, value: "<n>", description: s.description + " Default " + REVIEW_DEFAULTS[s.key] + ".", example: "--" + s.flag + " " + REVIEW_DEFAULTS[s.key] })),
     {name:"json",kind:"boolean",description:"Print a machine-readable decision."},
   ],
   examples:["review --example bad","review --suite escape --example good","review --candidate review/date/good --input 0 --json"],
@@ -29,42 +45,72 @@ export const reviewCommand: CommandSpec = {
     if ((suite !== "date" && suite !== "escape") || (example !== undefined && example !== "good" && example !== "bad") ||
         (example === undefined) === (flags.candidate === undefined))
       throw new CliStop(2,"Choose --suite date or escape and exactly one of --candidate <dir> or --example good|bad.",true);
-    const candidate = example === undefined ? String(flags.candidate) :
+    const candidate = example === undefined ? resolve(ctx.cwd, String(flags.candidate)) :
       fileURLToPath(new URL("../../../review/" + suite + "/" + example,import.meta.url));
     const input = flags.input as string | undefined;
-    const challenge = flags.challenge as string | undefined;
-    const r = review({suite, candidate, input, challenge, runsDir:rewaRunsDir(flags,ctx), verify:flags.verify as string | undefined});
+    const challenge = flags.challenge === undefined ? undefined : resolve(ctx.cwd, String(flags.challenge));
+    const verify = flags.verify === undefined ? undefined : resolve(ctx.cwd, String(flags.verify));
+    let runsDir = flags["runs-dir"] === undefined ? join(ctx.cwd, "runs") : resolve(ctx.cwd, String(flags["runs-dir"]));
+    let movedRuns = false;
+    if (flags["runs-dir"] === undefined && outputInsideCandidate(candidate, runsDir)) {
+      runsDir = join(homedir(), ".rewa", "runs");
+      movedRuns = true;
+    }
+    const settings: Record<string, number> = {};
+    for (const s of SETTINGS) if (flags[s.flag] !== undefined) settings[s.key] = Number(flags[s.flag]);
+    const r = review({suite, candidate, input, challenge, runsDir, verify, ...settings});
+
+    let script = process.argv[1] ?? "";
+    try { script = realpathSync.native(script); } catch { /* keep the given path */ }
+    const base = [process.execPath, ...process.execArgv, script, "review", "--suite", String(suite),
+      ...(example ? ["--example", String(example)] : ["--candidate", candidate]),
+      ...(challenge ? ["--challenge", challenge] : []),
+      ...(input === undefined ? [] : ["--input=" + input]),
+      "--runs-dir", runsDir,
+      ...SETTINGS.flatMap(s => flags[s.flag] === undefined ? [] : ["--" + s.flag, String(flags[s.flag])])];
+    const receipt = typeof r.receipt === "string" ? r.receipt : undefined;
+    // A replay of the receipt just written, or of the receipt given. Never present a
+    // new review as confirmation of an older receipt.
+    const verifyArgv = receipt ? [...base, "--verify", receipt] : verify ? [...base, "--verify", verify] : undefined;
+    const newArgv = base;
+    const replay = verifyArgv ? shellLine(verifyArgv) : shellLine(newArgv);
+    const next = r.decision === "invalid" ? {
+      verifyAgain: { argv: verifyArgv, command: verifyArgv && shellLine(verifyArgv), meaning: "Checks the same receipt again. It stays invalid until the inputs match." },
+      newReview: { argv: newArgv, command: shellLine(newArgv), meaning: "Creates new evidence for the current files. It does not validate the old receipt." },
+    } : undefined;
     const display = (path:string) => relative(ctx.cwd,path).replaceAll("\\","/") || ".";
-    const executable = resolve(ctx.cwd,"dist/rewa-cli.js") === process.argv[1] ? "node dist/rewa-cli.js" :
-      process.argv[1]?.includes("node_modules") ? "npx --no-install rewa" : "rewa";
-    const command = executable + " review --suite " + suite +
-      (example ? " --example " + example : " --candidate " + quote(display(candidate))) +
-      (flags["runs-dir"] ? " --runs-dir " + quote(display(String(flags["runs-dir"]))) : "") +
-      (challenge ? " --challenge " + quote(display(challenge)) : "") +
-      (input === undefined ? "" : " --input=" + quote(input));
-    const replay = command + (r.receipt ? " --verify " + quote(display(r.receipt)) : "");
-    if (flags.json) ctx.io.out(JSON.stringify({...r,replay}) + "\n");
+    if (flags.json) ctx.io.out(JSON.stringify({...r, runsDir, movedRuns, replay, replayArgv: verifyArgv ?? newArgv, next}) + "\n");
     else {
       const lines = ["REWA   " + r.decision.toUpperCase() + (r.verified ? "   independently replayed" : "")];
-      if (r.reason) lines.push(r.reason);
-      if (r.checked && r.failures !== undefined) {
-        lines.push(r.caller!, (r.checked-r.failures) + "/" + r.checked + " table rows matched   " + r.candidateSha256!.slice(0,12),
-          (r.sequenceChecked!-r.sequenceFailures!) + "/" + r.sequenceChecked + " ordered calls matched");
+      if (r.reason) lines.push(String(r.reason));
+      if (r.failure) lines.push("Reason kind   " + r.failure.kind);
+      if (typeof r.checked === "number" && r.failures !== undefined) {
+        lines.push(String(r.caller), (r.checked - Number(r.failures)) + "/" + r.checked + " table rows matched   " + String(r.candidateSha256).slice(0,12));
+        const cov = r.coverage;
+        lines.push((Number(r.sequenceChecked) - Number(r.sequenceFailures)) + "/" + r.sequenceChecked + " ordered calls matched in " +
+          cov.freshProcesses + " fresh processes and a warm stream of " + cov.warmCalls + " calls, run twice");
+        if (r.reviewerSequences) lines.push(r.reviewerSequences + " required reviewer sequences ran in full");
         if (!r.stable) lines.push("Repeat runs disagreed. Inspect state and nondeterminism.");
-        if (r.sequence && r.sequence.calls.length > 1) {
-          lines.push("Replay in one process   " + JSON.stringify(r.sequence.calls),
-            "Final call alone matched   " + r.sequence.isolatedMatches,
-            "Expected   " + JSON.stringify(r.sequence.expected), "Actual     " + JSON.stringify(r.sequence.actual));
-        } else if (r.sequence && r.failures === 0) lines.push("Call   " + JSON.stringify(r.sequence));
-        else if (!r.sequence && r.sequenceFailures) lines.push("No stable short reproduction. Rerun the full review.");
-        if (r.regression) lines.push("Go regression test   " + display(r.regression));
+        const s = r.sequence;
+        if (s) {
+          lines.push("Failing sequence   " + s.calls.length + " calls" + (s.confirmed ? ", reduced from " + s.reduction.from + " (" + s.reduction.stop + ", " + s.reduction.runs + " runs)" : ", not reduced"),
+            "Calls   " + JSON.stringify(s.calls.map(c => c.value)),
+            "Final call alone matched   " + s.isolatedMatches,
+            "Expected   " + JSON.stringify(s.expected), "Actual     " + JSON.stringify(s.actual));
+        }
+        for (const c of r.crashes ?? []) lines.push("Crash in " + c.process + "   " + c.detail.split("\n")[0]);
+        for (const e of r.sideEffects ?? []) lines.push("Side effect on " + e.stream + " in " + e.process + "   " + JSON.stringify(e.sample));
+        if (r.regression) lines.push("Go regression test   " + display(r.regression) + "   (" + r.regressionCheck + ")");
         const w = r.witness;
         if (w) lines.push("Smallest failing input by text length   " + w.op + " " + JSON.stringify(w.value),
           "Expected   " + JSON.stringify(w.expected), "Actual     " + JSON.stringify(w.actual));
         if (r.extra) lines.push("Extra input   " + JSON.stringify(r.extra));
-        lines.push(r.scope!);
+        for (const l of r.limits ?? []) lines.push("Limit   " + l);
+        lines.push(String(r.scope));
       }
-      lines.push("Run again   " + replay);
+      if (movedRuns) lines.push("Output moved outside the candidate   " + runsDir);
+      if (next) lines.push("Verify the same receipt   " + (next.verifyAgain.command ?? "(no receipt)"), "Or create new evidence   " + next.newReview.command);
+      else lines.push((verifyArgv ? "Verify again   " : "Run again   ") + replay);
       ctx.io.out(lines.join("\n") + "\n");
     }
     return r.exitCode;
