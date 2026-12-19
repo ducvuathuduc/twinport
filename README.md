@@ -92,7 +92,7 @@ Put the port in a flat directory as package `port`, then run
 node dist/rewa-cli.js review --suite date --candidate path/to/port --challenge private.json --json
 ~~~
 
-The challenge file holds inputs the agent never saw, and can list call sequences that must run in full. Exit codes: 0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence. Copy the emitted test into your package and run `go test -count=1 -run '^TestREWASequence$' .` to reproduce without REWA. To check several owner-pinned contracts at once, use [`rewa project`](docs/project.md).
+The challenge file holds inputs the agent never saw, and can list call sequences that must run in full. Exit codes: passed 0, failed 1, usage 2, incomplete 3, invalid evidence 4. Copy the emitted test into your package and run `go test -count=1 -run '^TestREWASequence$' .` to reproduce without REWA. To check several owner-pinned contracts at once, use [`rewa project`](docs/project.md).
 
 ## How REWA works
 
