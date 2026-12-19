@@ -1,0 +1,16 @@
+{
+  "exe": "C:\\Users\\dieut\\rewa-lab\\comparison\\release\\go-anything-v0.4.2-win32-x64\\go-anything.exe",
+  "exeSha256": "37c19d1fd2756780373b8769fbef35e7a21cacfb528ca03e395083b0fbd70a00",
+  "variants": {
+    "ga-table": {
+      "cases": 1,
+      "calls": 9
+    },
+    "ga-schedule": {
+      "cases": 83,
+      "calls": 2177
+    }
+  },
+  "planDigest": "ba3732fd09fc58cff95b5063f3634901d1f06f3159ca841d6acbff968a7f5539",
+  "started": "2026-12-19T18:45:54.435Z"
+}

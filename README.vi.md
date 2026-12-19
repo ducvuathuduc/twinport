@@ -105,7 +105,7 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 
 ## Bằng chứng
 
-Trên một tập candidate escape cố định, REWA hợp nhất, hai bản REWA trước và bốn script đối chứng cùng ngân sách lời gọi chạy trên cùng file và oracle. [Phương pháp, sổ ghi và toàn bộ kết quả](bench/fixed-candidates/README.md). Script ngẫu nhiên với cùng ngân sách cũng bắt được phần lớn lỗi trạng thái. Phần REWA thêm được, đã đo, là chuỗi rút gọn, test Go thất bại trên candidate và receipt chạy lại được. Các case study cũ nằm trong [README tiếng Anh](README.md#evidence).
+Trên 31 candidate escape cố định (25 sai, 6 đúng), REWA bắt 22 bản sai và không đánh trượt bản đúng nào; hai bản trước bắt 11 và 5. Script ngẫu nhiên cùng ngân sách trong tiến trình mới cũng bắt 22; Go Anything v0.4.2 bắt 22 khi nhận lịch chạy của REWA và 7 khi chỉ có bảng. [Phương pháp, sổ ghi và toàn bộ kết quả](bench/fixed-candidates/README.md). Script ngẫu nhiên với cùng ngân sách cũng bắt được phần lớn lỗi trạng thái. Phần REWA thêm được, đã đo, là chuỗi rút gọn, test Go thất bại trên candidate và receipt chạy lại được. Các case study cũ nằm trong [README tiếng Anh](README.md#evidence).
 
 ## Tài liệu
 

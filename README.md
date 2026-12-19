@@ -118,7 +118,7 @@ The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds 
 
 ## Evidence
 
-On a fixed set of escape candidates, REWA unified, two earlier REWA builds and four script baselines with the same call budget ran on identical files and oracle. [Method, ledger and every result](bench/fixed-candidates/README.md). Random scripts with REWA's budget catch most state bugs too; REWA's measured additions are the reduced sequence, the native test that fails on the candidate and the replayable receipt. The earlier contract and graph workflow is in the [original film](https://github.com/ducvuathuduc/twinport/releases/download/rewa-relate-2026/REWA.mp4).
+On 31 fixed escape candidates (25 wrong, 6 correct), REWA caught 22 wrong ones and failed no correct one; the two earlier builds caught 11 and 5. A random script with the same call budget in fresh processes also caught 22, and Go Anything v0.4.2 caught 22 when fed REWA's schedule and 7 with the table alone. [Method, ledger and every result](bench/fixed-candidates/README.md). The schedule finds these bugs; REWA's measured additions are the reduced sequence, the native test that fails on the candidate and the replayable receipt. The earlier contract and graph workflow is in the [original film](https://github.com/ducvuathuduc/twinport/releases/download/rewa-relate-2026/REWA.mp4).
 
 ### date-fns isValid: catch a Go port that passed its own tests
 
