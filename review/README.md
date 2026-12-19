@@ -37,14 +37,16 @@ A state bug that needs a history longer or different from this schedule can stil
 
 For the shortest table difference, or else the earliest sequence miss, REWA keeps the failing final call and its wrong result fixed and removes earlier calls with delta debugging (ddmin). It then tries shorter values for the remaining calls. Every attempt starts a fresh process. The reduced sequence is replayed twice and checked against the pinned oracle. `sequence.reduction.stop` is `1-minimal` when no single call can be removed, or `budget` when the run limit stopped the search. This is a local minimum, never a claim about the shortest possible counterexample.
 
-The Go test `rewa_regression_test.go` is written next to the receipt. REWA compiles it against a copy of the candidate and emits it only if it fails there (`regressionCheck: "fails on this candidate"`). It checks every call of the sequence against the pinned oracle and needs nothing from REWA:
+The Go test `rewa_regression_test.go` is written next to the receipt. REWA compiles it against a copy of the candidate and emits it only if it fails there (`regressionCheck: "fails on this candidate"`). It checks every call of the sequence against the pinned oracle and needs nothing from REWA. Copy it into the package directory inside your Go module; a bare flat directory needs a `go.mod` first:
 
 ~~~sh
 cp runs/review-ID/rewa_regression_test.go path/to/your/port/
-cd path/to/your/port && go test -count=1 -run '^TestREWASequence$' .
+cd path/to/your/port
+go mod init port        # only if the directory is not inside a module yet
+go test -count=1 -run '^TestREWASequence$' .
 ~~~
 
-REWA never writes into the candidate. Copy the test yourself after review.
+Check the output for `--- FAIL: TestREWASequence`: `go test` also exits 1 when it cannot build. REWA never writes into the candidate. Review ignores `*_test.go`, `go.mod` and `go.sum` beside the package, so you can keep the test there and review again. The date test sets `time.Local` to UTC, like the runner.
 
 ## Challenge files
 
@@ -61,7 +63,7 @@ Every row has exactly `op` and `value`, both strings. Date accepts `format` (mil
 
 ## Output, side effects and exit codes
 
-The runner sends observations through a file, so stdout and stderr belong to the candidate. Both suites pin pure functions, so any output on either stream fails the review as `side-effect`. A panic recovered inside a call is compared as `["", "rewa:panic", message]`. Output that is not valid UTF-8 is reported as hex with class `rewa:invalid-utf8` instead of being replaced. A process that crashes outright fails as `candidate-crash`.
+The runner sends observations through a file, so stdout and stderr belong to the candidate. Both suites pin pure functions, so any output on either stream fails the review as `side-effect`, and so does output beyond the 1 MiB capture limit and any goroutine still running after the last call: in a real program that background work would keep running and could print or change state later. The second table run and the second warm run wait 500 ms before exiting to capture delayed output. The runner pins `time.Local` to UTC, because Go on Windows ignores `TZ`. A panic recovered inside a call is compared as `["", "rewa:panic", message]`. Output that is not valid UTF-8 is reported as hex with class `rewa:invalid-utf8` instead of being replaced. A process that crashes outright fails as `candidate-crash`.
 
 | Exit | Decision | `failure.kind` | Next action |
 | --- | --- | --- | --- |
@@ -73,7 +75,7 @@ The runner sends observations through a file, so stdout and stderr belong to the
 
 ## Where output goes
 
-CLI output defaults to `runs/` in the working directory. If that would fall inside the candidate, for example with `--candidate .`, output goes to `~/.rewa/runs` and the result says so. An explicit `--runs-dir` inside the candidate is refused. The JSON result carries `replayArgv`, the exact argument vector to recheck the receipt; agents should run it directly instead of parsing the printed shell line. When a receipt is invalid, `next.verifyAgain` and `next.newReview` are listed separately: a new review creates new evidence and never confirms the old receipt.
+CLI output defaults to `runs/` in the working directory. If that would fall inside the candidate, for example with `--candidate .`, output goes to `~/.rewa/runs` and the result says so. An explicit `--runs-dir` inside the candidate is refused. The JSON result carries `replayArgv`, the exact argument vector to recheck the receipt; agents should run it directly instead of parsing the printed shell line. On Windows, Windows PowerShell 5.1 drops double quotes inside native arguments, so when an argument contains `"` the result adds `replayNote`: use PowerShell 7.3+ or `replayArgv`. When a receipt is invalid, `next.verifyAgain` and `next.newReview` are listed separately: a new review creates new evidence and never confirms the old receipt.
 
 ## Coding agent
 

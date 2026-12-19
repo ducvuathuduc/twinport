@@ -74,12 +74,15 @@ export const reviewCommand: CommandSpec = {
     const verifyArgv = receipt ? [...base, "--verify", receipt] : verify ? [...base, "--verify", verify] : undefined;
     const newArgv = base;
     const replay = verifyArgv ? shellLine(verifyArgv) : shellLine(newArgv);
+    // Windows PowerShell 5.1 drops embedded double quotes when it calls a native program.
+    const replayNote = process.platform === "win32" && (verifyArgv ?? newArgv).some(a => a.includes('"'))
+      ? "An argument contains a double quote. Windows PowerShell 5.1 drops it; run the line in PowerShell 7.3+ or run replayArgv directly." : undefined;
     const next = r.decision === "invalid" ? {
       verifyAgain: { argv: verifyArgv, command: verifyArgv && shellLine(verifyArgv), meaning: "Checks the same receipt again. It stays invalid until the inputs match." },
       newReview: { argv: newArgv, command: shellLine(newArgv), meaning: "Creates new evidence for the current files. It does not validate the old receipt." },
     } : undefined;
     const display = (path:string) => relative(ctx.cwd,path).replaceAll("\\","/") || ".";
-    if (flags.json) ctx.io.out(JSON.stringify({...r, runsDir, movedRuns, replay, replayArgv: verifyArgv ?? newArgv, next}) + "\n");
+    if (flags.json) ctx.io.out(JSON.stringify({...r, runsDir, movedRuns, replay, replayArgv: verifyArgv ?? newArgv, replayNote, next}) + "\n");
     else {
       const lines = ["REWA   " + r.decision.toUpperCase() + (r.verified ? "   independently replayed" : "")];
       if (r.reason) lines.push(String(r.reason));
@@ -112,6 +115,7 @@ export const reviewCommand: CommandSpec = {
       if (movedRuns) lines.push("Output moved outside the candidate   " + runsDir);
       if (next) lines.push("Verify the same receipt   " + (next.verifyAgain.command ?? "(no receipt)"), "Or create new evidence   " + next.newReview.command);
       else lines.push((verifyArgv ? "Verify again   " : "Run again   ") + replay);
+      if (replayNote) lines.push("Note   " + replayNote);
       ctx.io.out(lines.join("\n") + "\n");
     }
     return r.exitCode;

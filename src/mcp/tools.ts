@@ -164,7 +164,7 @@ export const TOOL_SCHEMAS = {
     description: "Check every contract pinned in an owner-reviewed rewa.project/1 manifest and independently rerun each pass. The owner supplies the SHA-256 of the exact manifest bytes. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode.",
     shape: {
       manifest: str("Manifest file inside the server's working directory. Paths in it resolve from that directory."),
-      sha256: z.string().regex(/^[0-9a-f]{64}$/).describe("Trusted SHA-256 of the exact manifest bytes, from the owner, never computed from the candidate's checkout."),
+      sha256: z.string().regex(/^[0-9a-fA-F]{64}$/).describe("Trusted SHA-256 of the exact manifest bytes, from the owner, never computed from the candidate's checkout."),
     },
   },
 } as const satisfies Record<string, { description: string; shape: z.ZodRawShape }>;
@@ -221,6 +221,12 @@ export function approvalFields(args: unknown): string[] {
 export function validateArgs<N extends ToolName>(name: N, args: unknown): { ok: true; value: Args<N> } | { ok: false; errors: FieldError[] } {
   const shape: z.ZodRawShape = TOOL_SCHEMAS[name].shape;
   if (args !== null && typeof args === "object" && !Array.isArray(args)) {
+    // A "__proto__" key can arrive as a prototype instead of an own field; its contents
+    // would then be invisible to the unknown-field check. Accept plain objects only.
+    const proto = Object.getPrototypeOf(args);
+    if ((proto !== Object.prototype && proto !== null) || Object.hasOwn(args, "__proto__")) {
+      return { ok: false, errors: [{ field: "(arguments)", message: "arguments must be a plain JSON object without __proto__" }] };
+    }
     const unknown = Object.keys(args).filter((k) => !Object.hasOwn(shape, k) && !APPROVAL_FIELD.test(k));
     if (unknown.length) {
       return { ok: false, errors: unknown.map((k) => ({ field: k, message: `unknown field "${k}" for ${name}. Fields: ${Object.keys(shape).join(", ") || "(none)"}` })) };
@@ -771,7 +777,7 @@ function guardCandidateTree(call: Call, candidate: string): void {
   if (entries.length > 32) denyReviewRead(call, candidate, "Use a flat directory of at most 32 Go files.");
   for (const entry of entries) {
     const path = call.read(join(candidate, entry.name));
-    if (!entry.isFile()) denyReviewRead(call, path, "Use a flat candidate directory without links.");
+    if (!entry.isFile()) denyReviewRead(call, path, entry.isDirectory() ? "Use a flat candidate directory without subdirectories." : "Use a flat candidate directory without links.");
   }
 }
 

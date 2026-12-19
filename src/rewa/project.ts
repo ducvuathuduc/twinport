@@ -21,7 +21,9 @@ const manifest = z.object({
 export type Pin = z.infer<typeof manifest>["contracts"][number];
 
 export function projectPin(bytes: Buffer, expected: string): Pin[] {
-  if (sha256Hex(bytes) !== expected) throw new Error("Project digest differs from the owner's pin");
+  // Hex is case-insensitive; PowerShell's Get-FileHash prints uppercase.
+  if (!/^[0-9a-fA-F]{64}$/.test(expected)) throw new Error("The pin must be 64 hexadecimal characters");
+  if (sha256Hex(bytes) !== expected.toLowerCase()) throw new Error("Project digest differs from the owner's pin");
   const { contracts } = manifest.parse(JSON.parse(bytes.toString("utf8")));
   if (new Set(contracts.map(c => c.digest)).size !== contracts.length) throw new Error("Duplicate contract digest");
   return contracts;

@@ -104,6 +104,7 @@ describe.skipIf(!go)("replay commands run anywhere without a global install", ()
       expect(r.json.extra.input).toBe(input);
       expect(r.json.replayArgv[0]).toBe(process.execPath);
       expect(r.json.replayArgv).toContain("--input=" + input);
+      if (process.platform === "win32") expect(Boolean(r.json.replayNote)).toBe(input.includes('"'));
       expect(argv(elsewhere, r.json.replayArgv)).toMatchObject({ status: 0, json: { verified: true, extra: { input } } });
     }, 120000);
 

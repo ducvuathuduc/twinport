@@ -13,12 +13,12 @@ const pins = {
   date: [
     "d384e5db3af233571e53f8fc73c262acb00e667b2aec6b738c096f870e6c1129",
     "c7a41b5b7f8295c5d990de13ebd4833fd030600879bbf9462f74972da968985f",
-    "937acb66c91f85fa7eec57fbe263e03659019f43c449638cc5466c7a72f3694f",
+    "c72785af5fc2bbb1f896be7e7c82e97bd2d67e0f46aeb894054bfb9eb356ba03",
   ],
   escape: [
     "db4744898401bd5d7be7460b0f87e21653a20c1029bb61d0b33a330d33265200",
     "daf355fbddc1b9bc55b5e443a61734f4ff9b126b17962ad8176a3b3f73782fcf",
-    "aacd71e247e97dee9fc94869fac40f6cd3473f0826af8448516758df384dfbb9",
+    "c555c6a40751fdd57e2bf1bb86861200ca11b25db9269ea5415000476498bb5a",
   ],
 };
 export type Suite = keyof typeof pins;
@@ -58,7 +58,9 @@ class Stop extends Error {
 function loadSuite(suite: Suite) {
   if (suite !== "date" && suite !== "escape") throw new Stop("usage", "invalid-input", "Choose date or escape.");
   const bytes = assets.map((name, i) => {
-    const contents = readFileSync(join(root, suite, name));
+    let contents: Buffer;
+    try { contents = readFileSync(join(root, suite, name)); }
+    catch { throw new Stop("incomplete", "untrusted-asset", "Missing " + name + ". Restore the pinned package."); }
     if (sha256Hex(contents) !== pins[suite][i]) throw new Stop("incomplete", "untrusted-asset", "Untrusted " + name + ". Restore the pinned package.");
     return contents;
   });
@@ -77,6 +79,8 @@ function snapshot(dir: string) {
     if (code === "EACCES" || code === "EPERM") throw new Stop("incomplete", "permission-denied", "Cannot read the candidate directory.");
     throw new Stop("usage", "unsupported-candidate", "Candidate directory not found.");
   }
+  // Test and module files may sit beside the package; Go never builds them into it.
+  files = files.filter(name => !name.endsWith("_test.go") && name !== "go.mod" && name !== "go.sum");
   if (!files.length || files.length > 32) throw new Stop("usage", "unsupported-candidate", "Supply 1 to 32 Go source files.");
   return files.map(name => {
     const path = join(dir, name);
@@ -84,7 +88,7 @@ function snapshot(dir: string) {
     if (stat.isDirectory())
       throw new Stop("usage", "unsupported-candidate", "Found directory " + name + " in the candidate. Review needs a flat Go package. Older REWA builds wrote runs/ there; move it outside the candidate.");
     if (!stat.isFile() || stat.nlink !== 1 || stat.size > 131072 ||
-        !/^[a-zA-Z][a-zA-Z0-9_]*\.go$/.test(name) || name.endsWith("_test.go"))
+        !/^[a-zA-Z][a-zA-Z0-9_]*\.go$/.test(name))
       throw new Stop("usage", "unsupported-candidate", "Use a flat directory of production .go files only. Check " + name);
     const bytes = readFileSync(path);
     const code = bytes.toString();
@@ -117,7 +121,7 @@ export function outputInsideCandidate(candidate: string, runsDir: string): boole
   return containsPath(canonical(candidate), canonical(runsDir));
 }
 
-interface Proc { status: number | null; stdout: string; stderr: string; timedOut: boolean; error?: string }
+interface Proc { status: number | null; stdout: string; stderr: string; timedOut: boolean; overflow: boolean; error?: string }
 
 // Disposable copy, no shell, credential environment, module downloads or user Go
 // configuration. The subprocess still has OS permissions of the current user.
@@ -130,8 +134,8 @@ function spawn(cwd: string, command: string, args: string[], input = "", timeout
     if (process.env[key]) env[key] = process.env[key];
   const r = spawnSync(command, args, { cwd, env, input, timeout, killSignal: "SIGKILL",
     windowsHide: true, encoding: "utf8", maxBuffer: 1024 * 1024 });
-  const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
-  return { status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", timedOut, error: r.error?.message };
+  const code = (r.error as NodeJS.ErrnoException | undefined)?.code;
+  return { status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", timedOut: code === "ETIMEDOUT", overflow: code === "ENOBUFS", error: r.error?.message };
 }
 
 function rows(text: string, count: number): Outcome[] | undefined {
@@ -182,8 +186,8 @@ function challenges(file: string, suite: Suite): { cases: Sample[]; sequences: C
   const obj = data as Record<string, unknown> | null;
   if (!obj || typeof obj !== "object" || Object.keys(obj).some(k => k !== "cases" && k !== "sequences"))
     throw new Stop("usage", "invalid-input", "Use an array of rows or an object with cases and sequences only.");
-  const cases = obj.cases ?? [];
-  const sequences = obj.sequences ?? [];
+  const cases = obj.cases === undefined ? [] : obj.cases;
+  const sequences = obj.sequences === undefined ? [] : obj.sequences;
   if (!Array.isArray(cases) || cases.length > 256 || !Array.isArray(sequences) || sequences.length > 64 ||
       cases.length + sequences.length === 0)
     throw new Stop("usage", "invalid-input", "Supply up to 256 cases and up to 64 sequences, at least one in total.");
@@ -216,7 +220,7 @@ function engineDigest(): string {
 // A crashed process has no rows; compare it as null instead of throwing.
 const same = (a: unknown, b: unknown) => canonicalJson([a ?? null]) === canonicalJson([b ?? null]);
 
-interface Effect { process: string; stream: "stdout" | "stderr" | "files"; sample: string }
+interface Effect { process: string; stream: "stdout" | "stderr" | "files" | "goroutines"; sample: string }
 interface Crash { process: string; calls: number; detail: string }
 
 function run(o: ReviewOptions, cwd: string) {
@@ -239,6 +243,8 @@ function run(o: ReviewOptions, cwd: string) {
     cases.push(extra);
   }
   const files = snapshot(o.candidate);
+  if (existsSync(o.runsDir) && !lstatSync(o.runsDir).isDirectory())
+    throw new Stop("usage", "invalid-input", "The runs directory is an existing file. Choose a directory for --runs-dir.");
   if (outputInsideCandidate(o.candidate, o.runsDir))
     throw new Stop("usage", "output-inside-candidate", "The runs directory is inside the candidate. Choose --runs-dir outside it, so review never changes the code it checks.");
   const version = spawn(cwd, "go", ["version"]);
@@ -312,17 +318,23 @@ function run(o: ReviewOptions, cwd: string) {
   const crashes: Crash[] = [];
   let counter = 0;
   // One fresh process. Undefined rows mean the process crashed before reporting.
-  const replay = (calls: Call[], label: string, record = true): Outcome[] | undefined => {
+  const replay = (calls: Call[], label: string, record = true, settle = 0): Outcome[] | undefined => {
     const obs = join(cwd, "obs-" + ++counter + ".json");
+    const meta = join(cwd, "meta-" + counter + ".txt");
     // Generous limits: a crash such as a stack overflow can take seconds on a loaded machine,
     // and a timeout is reported as incomplete, never as a pass.
-    const r = spawn(exec, binary, [], JSON.stringify(calls), calls.length > 2000 ? 120000 : 30000, { REWA_OBSERVATIONS: obs });
+    const r = spawn(exec, binary, [], JSON.stringify(calls), calls.length > 2000 ? 120000 : 30000,
+      { REWA_OBSERVATIONS: obs, REWA_META: meta, REWA_SETTLE_MS: String(settle) });
     if (r.timedOut) throw new Stop("incomplete", "candidate-timeout", "The candidate did not finish " + label + " within the time limit.");
     if (r.status === 70 && r.stderr.startsWith("rewa runner:"))
       throw new Stop("incomplete", "runner-failure", "The REWA runner failed. " + r.stderr.slice(0, 300));
     const left = readdirSync(exec);
     if (record && left.length) effects.push({ process: label, stream: "files", sample: left.slice(0, 5).join(", ") });
     for (const name of left) rmSync(join(exec, name), { recursive: true, force: true });
+    if (r.overflow) {
+      if (record) effects.push({ process: label, stream: "stdout", sample: "more than 1 MiB of output; " + r.stdout.slice(0, 120) });
+      return undefined;
+    }
     if (record && r.stdout) effects.push({ process: label, stream: "stdout", sample: r.stdout.slice(0, 200) });
     if (r.status !== 0) {
       // Keep only the leading lines: later stack lines carry heap addresses that
@@ -335,18 +347,25 @@ function run(o: ReviewOptions, cwd: string) {
     let text = "";
     try { text = readFileSync(obs, "utf8"); } catch { /* missing file */ }
     rmSync(obs, { force: true });
+    let left2 = "";
+    try { left2 = readFileSync(meta, "utf8"); } catch { /* checked below */ }
+    rmSync(meta, { force: true });
+    if (!/^-?\d+$/.test(left2)) throw new Stop("incomplete", "protocol-violation", "The runner did not report its goroutines during " + label + ".");
+    // Background work outlives the calls; in a real program it would keep running and could
+    // print or change state after review stopped watching.
+    if (record && +left2 > 0) effects.push({ process: label, stream: "goroutines", sample: left2 + " goroutines still running after the last call" });
     const got = rows(text, calls.length);
     if (!got) throw new Stop("incomplete", "protocol-violation", "The candidate process ended without a complete observation file during " + label + ".");
     return got;
   };
 
   const actual = replay(tableCalls, "table run 1");
-  const repeat = replay(tableCalls, "table run 2");
+  const repeat = replay(tableCalls, "table run 2", true, 500);
   const freshActual = fresh.map((s, i) => replay(s, i < plan.anchors.length ? "anchor session " + (i + 1) :
     i < plan.anchors.length + plan.short.length ? "short session " + (i + 1 - plan.anchors.length) :
     "required sequence " + (i + 1 - plan.anchors.length - plan.short.length)));
   const warmFirst = replay(warm, "warm stream run 1");
-  const warmSecond = replay(warm, "warm stream run 2");
+  const warmSecond = replay(warm, "warm stream run 2", true, 500);
   const stable = same(actual, repeat) && same(warmFirst, warmSecond);
 
   const differences = cases.flatMap((sample, i) => {
@@ -428,7 +447,8 @@ function run(o: ReviewOptions, cwd: string) {
       calls: sequence.calls, expected: sequence.expected, actual: sequence.actual, isolatedMatches: sequence.isolatedMatches,
       confirmed: sequence.confirmed, origin: sequence.origin, reduction: sequence.reduction,
     },
-    regression, regressionCheck, crashes, sideEffects: effects,
+    // The receipt digests every effect and crash; the result lists the first ten of each.
+    regression, regressionCheck, crashes: crashes.slice(0, 10), crashCount: crashes.length, sideEffects: effects.slice(0, 10), sideEffectCount: effects.length,
     coverage: {
       ...plan.coverage, patterns: PATTERNS, tableRuns: 2, freshProcesses: fresh.length, freshCalls,
       requiredSequences: plan.required.length, warmCalls: warm.length, warmRuns: 2, ...settings,
@@ -484,7 +504,8 @@ function reduce(
   };
 }
 
-const go = (s: string) => JSON.stringify(s);
+// JSON escapes are valid Go escapes. U+FEFF is legal in JSON text but illegal in Go source.
+const go = (s: string) => JSON.stringify(s).replace(/\uFEFF/g, "\\ufeff");
 function regressionTest(suite: Suite, calls: Call[], expected: Outcome[]) {
   // Data as string literals only. Every call is checked against the pinned oracle.
   const head = [
@@ -506,6 +527,7 @@ function regressionTest(suite: Suite, calls: Call[], expected: Outcome[]) {
   return [
     ...head, "", "import (", '\t"math"', '\t"strconv"', '\t"testing"', '\t"time"', ")", "",
     "func TestREWASequence(t *testing.T) {",
+    "\ttime.Local = time.UTC // the pinned oracle formats in UTC",
     "\tcalls := []struct {",
     "\t\top, value string",
     "\t\twant      [3]string",

@@ -1,10 +1,12 @@
 package main
 
-// REWA review runner, protocol 2. Calls arrive as a JSON array on stdin.
+// REWA review runner, protocol 3. Calls arrive as a JSON array on stdin.
 // Observations go to the file named by REWA_OBSERVATIONS, so anything the
 // candidate prints on stdout or stderr is captured as a side effect instead of
 // corrupting the protocol. A recovered panic becomes an observation. Output that
-// is not valid UTF-8 is reported as hex instead of being replaced.
+// is not valid UTF-8 is reported as hex instead of being replaced. time.Local is
+// pinned to UTC on every OS. Goroutines the candidate leaves running are reported in
+// REWA_META, and REWA_SETTLE_MS keeps the process alive so their output is captured.
 
 import (
 	"encoding/hex"
@@ -12,6 +14,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"runtime"
 	"strconv"
 	"time"
 	"unicode/utf8"
@@ -76,6 +79,8 @@ func one(c call) (out [3]string) {
 }
 
 func main() {
+	time.Local = time.UTC
+	before := runtime.NumGoroutine()
 	var calls []call
 	dec := json.NewDecoder(os.Stdin)
 	dec.DisallowUnknownFields()
@@ -97,5 +102,15 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "rewa runner:", err)
 		os.Exit(70)
+	}
+	if ms, err := strconv.Atoi(os.Getenv("REWA_SETTLE_MS")); err == nil && ms > 0 {
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+	}
+	if meta := os.Getenv("REWA_META"); meta != "" {
+		extra := runtime.NumGoroutine() - before
+		if err := os.WriteFile(meta, []byte(strconv.Itoa(extra)), 0o600); err != nil {
+			fmt.Fprintln(os.Stderr, "rewa runner:", err)
+			os.Exit(70)
+		}
 	}
 }
