@@ -1,13 +1,13 @@
 # Contributing
 
-REWA ports TypeScript functions from date-fns to Go, one function at a time, and checks each port with `go build` and `go test`. Contributions are welcome. Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+Start at the [project map](docs/README.md) to distinguish the local review, reconstruction fixture and older migration engine. Contributions are welcome. Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## Prerequisites
 
-- Node.js 20 or later, with npm.
+- Node.js 22 or later, with npm.
 - Git.
 - Go 1.23 or later. The test suite compiles and runs generated Go code, and so do `migrate`, `verify`, `ab` and `demo`. The agent uses the `GO_BIN` environment variable if set, then `~/.local/go/bin/go` if it exists, then `go` on `PATH`.
-- A checkout of date-fns at the pinned commit in `vendor/date-fns`. The directory is gitignored, so a fresh clone does not have it. Create it from the repository root:
+- For the historical contract tests only, a checkout of date-fns at the pinned commit in `vendor/date-fns`. The directory is gitignored, so a fresh clone does not have it. Create it from the repository root:
 
 ```sh
 git clone https://github.com/date-fns/date-fns.git vendor/date-fns
@@ -39,7 +39,7 @@ npm run checks
 
 `npm run checks` runs the typecheck, compiles the scripts in `scripts/`, runs the tests with a JSON report, then runs the secret scan, the README check and the evidence check. Each step must exit 0. The README check follows external links, so it needs network access.
 
-No command here needs an API key. Live runs need `SIE_API_KEY` and `FIREWORKS_API_KEY` (or `LEBREL_API_KEY`). Set them in your shell or in a local `.env` file, which git ignores. `.env.example` lists every variable name the agent reads. Never put a key value in a tracked file, a commit message, an issue or a log you paste.
+Local review needs no model key. The full secret scan needs the configured key values for exact matching. Live runs need `SIE_API_KEY` and `FIREWORKS_API_KEY` (or `LEBREL_API_KEY`). Set them in your shell or in a local `.env` file, which git ignores. `.env.example` lists every variable name the agent reads. Never put a key value in a tracked file, a commit message, an issue or a log you paste.
 
 ## Scan for secrets before you commit
 

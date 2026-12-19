@@ -47,7 +47,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as ts from "typescript";
+import type * as ts from "typescript";
+import { compiler } from "../../compiler.js";
 import { CANONICAL_TAGS, type Canonical, type CanonicalTag, floatText, parseFloatText } from "../../engine/canonical.js";
 import { childEnv, runCaseInChild, runChild } from "../../engine/child-runner.js";
 import type { Case, CanonicalType, ObservationView, ParamSignature, UnitRef, UnitSignature } from "../../engine/types.js";
@@ -183,16 +184,19 @@ export function resolveRelative(fromFile: string, spec: string): string | undefi
 // ---------------------------------------------------------------------------
 // Types: TypeScript -> CanonicalType
 
-const PROGRAM_OPTIONS: ts.CompilerOptions = {
-  allowJs: true,
-  strict: true,
-  noEmit: true,
-  target: ts.ScriptTarget.ES2022,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  allowImportingTsExtensions: true,
-  skipLibCheck: true,
-};
+function programOptions(): ts.CompilerOptions {
+  const ts = compiler();
+  return {
+    allowJs: true,
+    strict: true,
+    noEmit: true,
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowImportingTsExtensions: true,
+    skipLibCheck: true,
+  };
+}
 
 /**
  * Compiler host whose parsed source files are shared by every Program of the
@@ -200,7 +204,8 @@ const PROGRAM_OPTIONS: ts.CompilerOptions = {
  * lib files and shared imports are parsed once instead of once per Unit file.
  */
 function sharedHost(): ts.CompilerHost {
-  const host = ts.createCompilerHost(PROGRAM_OPTIONS, true);
+  const ts = compiler();
+  const host = ts.createCompilerHost(programOptions(), true);
   const base = host.getSourceFile.bind(host);
   host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) => {
     let stamp = "";
@@ -250,6 +255,7 @@ function unionOf(members: CanonicalType[]): CanonicalType {
 
 /** The Canonical_Value type of a checker type; throws SignatureError naming `where` when there is none. */
 export function canonicalTypeOf(checker: ts.TypeChecker, type: ts.Type, where: string, depth = 0): CanonicalType {
+  const ts = compiler();
   const fail = (why: string): never => {
     throw new SignatureError(`${where}: type ${checker.typeToString(type)} ${why}`);
   };
@@ -297,6 +303,7 @@ export function canonicalTypeOf(checker: ts.TypeChecker, type: ts.Type, where: s
 
 /** The function-typed export named `symbol` of a source file, or undefined. */
 function exportedFunction(checker: ts.TypeChecker, sf: ts.SourceFile, symbol: string): { sym: ts.Symbol; decl: ts.Declaration } | undefined {
+  const ts = compiler();
   const mod = checker.getSymbolAtLocation(sf);
   if (mod === undefined) return undefined;
   const exp = checker.getExportsOfModule(mod).find((s) => s.getName() === symbol);
@@ -321,6 +328,7 @@ interface ResolvedUnit {
 
 /** The function declaration a symbol names, when it has one. */
 function signatureDeclOf(decl: ts.Declaration | undefined): ts.SignatureDeclaration | undefined {
+  const ts = compiler();
   if (decl === undefined) return undefined;
   // CommonJS `exports.x = function ...`: the export's declaration is the assignment target.
   if ((ts.isPropertyAccessExpression(decl) || ts.isElementAccessExpression(decl)) && ts.isBinaryExpression(decl.parent) && decl.parent.left === decl) {
@@ -340,11 +348,13 @@ function signatureDeclOf(decl: ts.Declaration | undefined): ts.SignatureDeclarat
 
 /** True for `module.exports` on the left of `=`. */
 function isModuleExports(e: ts.Expression): boolean {
+  const ts = compiler();
   return ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === "module" && e.name.text === "exports";
 }
 
 /** True for an assignment target `module.exports`, `module.exports.x` or `exports.x`. */
 function isCjsAssignTarget(e: ts.Expression): boolean {
+  const ts = compiler();
   if (!ts.isPropertyAccessExpression(e)) return false;
   if (ts.isIdentifier(e.expression) && (e.expression.text === "exports" || (e.expression.text === "module" && e.name.text === "exports"))) return true;
   return isCjsAssignTarget(e.expression);
@@ -352,6 +362,7 @@ function isCjsAssignTarget(e: ts.Expression): boolean {
 
 /** The `<identifier>` of a top-level `module.exports = <identifier>` or `export = <identifier>`, or undefined. */
 function moduleExportsIdentifier(sf: ts.SourceFile): string | undefined {
+  const ts = compiler();
   for (const stmt of sf.statements) {
     if (ts.isExportAssignment(stmt) && stmt.isExportEquals) {
       const e = unwrap(stmt.expression);
@@ -368,12 +379,14 @@ function moduleExportsIdentifier(sf: ts.SourceFile): string | undefined {
 
 /** A top-level `function name` declaration of the file. */
 function topLevelFunctionDeclaration(sf: ts.SourceFile, name: string): ts.FunctionDeclaration | undefined {
+  const ts = compiler();
   for (const stmt of sf.statements) if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === name) return stmt;
   return undefined;
 }
 
 /** A top-level function declaration, or `const/let/var name = function/arrow`, of the file. */
 function topLevelFunction(sf: ts.SourceFile, name: string): ts.SignatureDeclaration | undefined {
+  const ts = compiler();
   const decl = topLevelFunctionDeclaration(sf, name);
   if (decl !== undefined) return decl;
   for (const stmt of sf.statements) {
@@ -393,6 +406,7 @@ function topLevelFunction(sf: ts.SourceFile, name: string): ts.SignatureDeclarat
  * top-level function, or an anonymous default export.
  */
 function resolveUnit(checker: ts.TypeChecker, sf: ts.SourceFile, symbol: string): ResolvedUnit | undefined {
+  const ts = compiler();
   const mod = checker.getSymbolAtLocation(sf);
   const exports = mod === undefined ? [] : checker.getExportsOfModule(mod);
   const alias = (s: ts.Symbol): ts.Symbol => (s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s);
@@ -510,6 +524,7 @@ function evidenceTypes(absFile: string, unit: UnitRef, access: UnitAccess, ctx: 
 
 /** Reads a Unit_Signature from a program; `absFile` must be one of its root files. */
 export function signatureFromProgram(program: ts.Program, absFile: string, unit: UnitRef, ctx: SignatureContext = {}): UnitSignature {
+  const ts = compiler();
   const checker = program.getTypeChecker();
   const sf = program.getSourceFile(absFile);
   if (sf === undefined) throw new SignatureError(`${unit.file}: file not found`);
@@ -655,6 +670,7 @@ const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]
 const MAX_DATE_MS = 8.64e15;
 
 function unwrap(e: ts.Expression): ts.Expression {
+  const ts = compiler();
   while (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e) || ts.isNonNullExpression(e) || ts.isTypeAssertionExpression(e)) {
     e = e.expression;
   }
@@ -662,6 +678,7 @@ function unwrap(e: ts.Expression): ts.Expression {
 }
 
 function numberLiteral(e: ts.Expression): number | bigint | undefined {
+  const ts = compiler();
   e = unwrap(e);
   if (ts.isNumericLiteral(e)) return Number(e.text.replace(/_/g, ""));
   if (ts.isBigIntLiteral(e)) return BigInt(e.text.slice(0, -1).replace(/_/g, ""));
@@ -684,6 +701,7 @@ function numberCanonical(n: number | bigint, expected: CanonicalType | undefined
 
 /** The Canonical_Value of a literal expression, or undefined when it is not all literal. */
 export function literalCanonical(expr: ts.Expression, expected?: CanonicalType): Canonical | undefined {
+  const ts = compiler();
   const e = unwrap(expr);
   const n = numberLiteral(e);
   if (n !== undefined) return numberCanonical(n, expected);
@@ -776,6 +794,7 @@ interface CallBindings {
 
 /** The bindings in one test file that reach the Unit. */
 function unitCallBindings(sf: ts.SourceFile, testFile: string, unitAbsFile: string, access: UnitAccess): CallBindings {
+  const ts = compiler();
   const direct = new Set<string>();
   const namespaces = new Set<string>();
   const named = access.kind === "named" ? access.name : undefined;
@@ -824,6 +843,7 @@ function unitCallBindings(sf: ts.SourceFile, testFile: string, unitAbsFile: stri
 
 /** True when a call expression reaches the Unit through `bindings`. */
 function isUnitCall(node: ts.CallExpression, bindings: CallBindings): boolean {
+  const ts = compiler();
   const callee = unwrap(node.expression);
   return (
     (ts.isIdentifier(callee) && bindings.direct.has(callee.text)) ||
@@ -833,6 +853,7 @@ function isUnitCall(node: ts.CallExpression, bindings: CallBindings): boolean {
 
 /** A `new Date(...)` argument with any arguments is datetime evidence; its value need not be literal. */
 function dateTypeHint(expr: ts.Expression): { t: "datetime" } | undefined {
+  const ts = compiler();
   const e = unwrap(expr);
   return ts.isNewExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === "Date" ? { t: "datetime" } : undefined;
 }
@@ -848,6 +869,7 @@ function callArguments(
   unitAbsFile: string,
   access: UnitAccess,
 ): Array<Array<Canonical | { t: "datetime" } | undefined>> {
+  const ts = compiler();
   const sf = ts.createSourceFile(testFile, text, ts.ScriptTarget.Latest, true);
   const bindings = unitCallBindings(sf, testFile, unitAbsFile, access);
   const out: Array<Array<Canonical | { t: "datetime" } | undefined>> = [];
@@ -864,6 +886,7 @@ function callArguments(
 
 /** Real_Inputs from the calls to the Unit in one test file. */
 export function harvestFile(testFile: string, text: string, unitAbsFile: string, signature: UnitSignature, access?: UnitAccess): HarvestResult {
+  const ts = compiler();
   const sf = ts.createSourceFile(testFile, text, ts.ScriptTarget.Latest, true);
   const symbol = signature.unit.symbol;
   const acc: UnitAccess = access ?? (symbol === "default" ? { kind: "default" } : { kind: "named", name: symbol });
@@ -923,6 +946,7 @@ function relSpec(fromRel: string, toRel: string): string {
 
 /** True for a JavaScript file Node runs as CommonJS: `.cjs`, or no ESM syntax and a require/exports assignment. */
 function isCommonJsFile(abs: string, sf: ts.SourceFile): boolean {
+  const ts = compiler();
   if (extname(abs) === ".cjs") return true;
   if (!CJS_EXTS.has(extname(abs))) return false;
   let esm = false;
@@ -972,6 +996,7 @@ function exposeHidden(tree: EmitTree, abs: string, name: string): void {
 
 /** Emits `abs` and every relative import it reaches into the tree; returns its emitted path. */
 function emitClosure(tree: EmitTree, abs: string): string {
+  const ts = compiler();
   const done = tree.emitted.get(abs);
   if (done !== undefined) return done;
   const text = readFileSync(abs, "utf-8");
@@ -1112,9 +1137,10 @@ class SignatureCache {
    * Program per file and ran out of heap.
    */
   program(abs: string): ts.Program {
+    const ts = compiler();
     let p = this.programs.get(abs);
     if (p === undefined) {
-      p = ts.createProgram([abs], PROGRAM_OPTIONS, programHost(), this.last);
+      p = ts.createProgram([abs], programOptions(), programHost(), this.last);
       if (this.programs.size >= PROGRAM_CACHE_SIZE) this.programs.delete(this.programs.keys().next().value!);
     } else {
       this.programs.delete(abs);
@@ -1316,9 +1342,10 @@ export class NodeSourceAdapter implements SourceAdapter {
   }
 
   async discoverUnits(repoRoot: string): Promise<UnitRef[]> {
+    const ts = compiler();
     const root = resolve(repoRoot);
     const files = walk(root).filter((f) => !isTestPath(relative(root, f)));
-    const program = ts.createProgram(files, PROGRAM_OPTIONS);
+    const program = ts.createProgram(files, programOptions());
     const checker = program.getTypeChecker();
     const units: UnitRef[] = [];
     for (const file of files) {

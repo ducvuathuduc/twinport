@@ -40,8 +40,19 @@
 <div class="page">
   <main id="main" class="main" data-twinport-home>
     <h1>REWA · Rewrite Anything</h1>
-    <p class="lede">Check a code migration against the original behavior. REWA shows the failing input before you merge.</p>
-    <p>From a REWA beta checkout, use Node.js <span data-ev="rewa-npm-node">22</span><!--@rewa-npm-node-->+ and Go 1.23+. Run these commands from the repository root.</p>
+    <p class="lede">Find the call that breaks a rewrite. Keep the test that proves it.</p>
+    <img class="review-wide" src="assets/rewa-review.svg" width="960" height="320" alt="Two calls to the same Go function. The cache returns raw HTML on the second call.">
+    <div class="review-narrow">
+      <strong>Escape("&lt;b&gt;A&amp;B&lt;/b&gt;")</strong>
+      <span>First call · matches</span><code>&amp;lt;b&amp;gt;A&amp;amp;B&amp;lt;/b&amp;gt;</code>
+      <span>Second call · raw HTML</span><code>&lt;b&gt;A&amp;B&lt;/b&gt;</code>
+    </div>
+    <p>In the portable folder or a built checkout, use Node.js <span data-ev="rewa-npm-node">22</span><!--@rewa-npm-node-->+ and Go 1.23+. Run the faulty cache and its repair locally.</p>
+    <div class="install">
+      <code id="quick-review" data-command>node try.mjs</code>
+      <button class="copy" type="button" data-copy="quick-review" hidden>Copy</button>
+    </div>
+    <details><summary>Build from source and try a date port</summary>
     <div class="install">
       <code id="review-date" data-command>npm ci
 npm run build
@@ -49,6 +60,7 @@ node dist/rewa-cli.js review --suite date --candidate review/date/bad</code>
       <button class="copy" type="button" data-copy="review-date" hidden>Copy</button>
     </div>
     <p class="install-note">The example prints <code>FAILED</code> and shows the input that differs. The public <code>rewa-mcp@0.1.0</code> release does not include <code>review</code>.</p>
+    </details>
     <div class="actions hero-actions">
       <a class="btn btn-primary" href="docs/getting-started/#review-a-migration">Review a migration</a>
       <a class="btn" href="docs/install/">Connect agent</a>

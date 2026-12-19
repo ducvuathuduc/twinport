@@ -21,6 +21,9 @@ describe("REWA homepage", () => {
     expect(home).toContain('href="docs/getting-started/#review-a-migration"');
     expect(home).toMatch(/npm ci\r?\nnpm run build\r?\nnode dist\/rewa-cli\.js review/);
     expect(home).toContain(review);
+    expect(home).toContain('id="quick-review" data-command>node try.mjs</code>');
+    expect(load("site/assets/rewa-review.svg")).toBe(load("review/brand.svg"));
+    expect(readme).toContain("node try.mjs");
     expect(load("site/docs-src/getting-started.md")).toContain(review);
     for (const agent of ["claude", "codex"]) {
       const command = agent + " mcp add rewa -- npx -y rewa-mcp@0.1.0";

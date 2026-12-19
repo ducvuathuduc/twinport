@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..", "..");
-const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff"];
 
 interface CodexEntry {
   command: string;
@@ -63,7 +63,7 @@ describe("Codex_Plugin .mcp.json entry (Req 15.5)", () => {
     for (const v of entry.env_vars ?? []) expect(v).toMatch(/^[A-Z][A-Z0-9_]*$/);
   });
 
-  it("starts the MCP_Server from the entry and lists the ten tools within 10 s", async () => {
+  it("starts the MCP_Server from the entry and lists the eleven tools within 10 s", async () => {
     const { entry } = readEntry();
     const bin = resolveBin(entry.command);
     const home = mkdtempSync(join(tmpdir(), "twinport-codex-home-"));

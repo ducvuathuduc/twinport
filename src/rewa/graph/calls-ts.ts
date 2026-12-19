@@ -8,10 +8,12 @@
 // the call-site file and 1-based line. Provenance is `static`.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, posix, relative, sep } from "node:path";
-import ts from "typescript";
+import type * as ts from "typescript";
+import { compiler } from "../../compiler.js";
 
-export const CALLS_EXTRACTOR = `rewa-calls-ts/1 typescript@${ts.version}`;
+export const CALLS_EXTRACTOR = `rewa-calls-ts/1 typescript@${createRequire(import.meta.url)("typescript/package.json").version}`;
 
 export interface CallEdge {
   from: string;
@@ -37,6 +39,7 @@ function listTs(root: string, dir: string, out: string[]): void {
 
 /** Enclosing exported function (or variable) name of a node. */
 function enclosingExport(node: ts.Node): string | undefined {
+  const ts = compiler();
   let cur: ts.Node | undefined = node;
   let name: string | undefined;
   while (cur !== undefined) {
@@ -52,6 +55,7 @@ function enclosingExport(node: ts.Node): string | undefined {
  * modules of the same source directory tree.
  */
 export function extractCalls(repoRoot: string, entries: readonly string[], commit: string): CallEdge[] {
+  const ts = compiler();
   const edges: CallEdge[] = [];
   for (const entry of entries) {
     const i = entry.lastIndexOf("#");

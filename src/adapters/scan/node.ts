@@ -43,7 +43,8 @@
 //   `undefined`); a read or write of process.env LANG, LANGUAGE or LC_*; a write
 //   or delete of process.env.TZ.
 
-import * as ts from "typescript";
+import type * as ts from "typescript";
+import { compiler } from "../../compiler.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { UnitRef } from "../../engine/types.js";
@@ -175,6 +176,7 @@ interface ImportBinding {
  * missing. Never runs the scanned code.
  */
 export function scanNodeUnit(repoRoot: string, unit: UnitRef, opts: NodeScanOptions = {}): NondeterminismSignal[] {
+  const ts = compiler();
   const root = resolve(repoRoot);
   const entry = resolve(root, unit.file);
   if (!existsSync(entry)) throw new ScanError(`unit file not found: ${unit.file}`);
@@ -405,12 +407,14 @@ function classifyProcess(path: string[], top: ts.Expression, label: string): [Si
 }
 
 function isWriteTarget(e: ts.Expression): boolean {
+  const ts = compiler();
   const p = e.parent;
   if (ts.isDeleteExpression(p)) return true;
   return ts.isBinaryExpression(p) && p.left === e && p.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && p.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
 }
 
 function opensForWrite(flags: ts.Expression | undefined): boolean {
+  const ts = compiler();
   if (flags === undefined) return false;
   const e = skipParens(flags);
   if (ts.isStringLiteralLike(e)) return /[wa+]/.test(e.text);
@@ -424,6 +428,7 @@ function globalPath(path: string[]): Qualified {
 }
 
 function skipParens(e: ts.Expression): ts.Expression {
+  const ts = compiler();
   let x = e;
   while (ts.isParenthesizedExpression(x) || ts.isAsExpression(x) || ts.isNonNullExpression(x) || ts.isSatisfiesExpression(x)) {
     x = x.expression;
@@ -432,12 +437,14 @@ function skipParens(e: ts.Expression): ts.Expression {
 }
 
 function callOf(top: ts.Expression): ts.CallExpression | ts.NewExpression | undefined {
+  const ts = compiler();
   const p = top.parent;
   if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && p.expression === top) return p;
   return undefined;
 }
 
 function isAsyncFunction(e: ts.Expression): boolean {
+  const ts = compiler();
   const x = skipParens(e);
   return (
     (ts.isArrowFunction(x) || ts.isFunctionExpression(x)) &&
@@ -446,6 +453,7 @@ function isAsyncFunction(e: ts.Expression): boolean {
 }
 
 function isThenable(checker: ts.TypeChecker, t: ts.Type): boolean {
+  const ts = compiler();
   if (t.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return false;
   if (t.isUnion()) return t.types.some((u) => isThenable(checker, u));
   const then = t.getProperty("then");
@@ -457,6 +465,7 @@ function isThenable(checker: ts.TypeChecker, t: ts.Type): boolean {
 
 /** True for an identifier that starts a value expression (not a declared name or a member name). */
 function isChainRoot(id: ts.Identifier): boolean {
+  const ts = compiler();
   const p = id.parent;
   if (ts.isPropertyAccessExpression(p) && p.name === id) return false;
   if (ts.isQualifiedName(p)) return false;
@@ -472,6 +481,7 @@ function isChainRoot(id: ts.Identifier): boolean {
 }
 
 function isFollowable(d: ts.Declaration): boolean {
+  const ts = compiler();
   return (
     ts.isFunctionDeclaration(d) ||
     ts.isMethodDeclaration(d) ||
@@ -489,6 +499,7 @@ function isFollowable(d: ts.Declaration): boolean {
 
 /** The parts of a followed declaration that run when it is used. */
 function scanRoots(d: ts.Node): ts.Node[] {
+  const ts = compiler();
   if (ts.isClassDeclaration(d) || ts.isClassExpression(d)) {
     const out: ts.Node[] = [...(d.heritageClauses ?? [])];
     for (const m of d.members) {
@@ -510,6 +521,7 @@ function scanRoots(d: ts.Node): ts.Node[] {
 
 /** Finds a top-level function, variable, class, `Class.member` or `default` export. */
 function findUnitDeclaration(sf: ts.SourceFile, symbol: string): ts.Node | undefined {
+  const ts = compiler();
   const [head, member] = symbol.split(".", 2) as [string, string | undefined];
   for (const st of sf.statements) {
     if (member === undefined) {
@@ -545,6 +557,7 @@ function findUnitDeclaration(sf: ts.SourceFile, symbol: string): ts.Node | undef
 
 /** `exports.x` / `module.exports.x` -> "x". */
 function cjsExportName(e: ts.Expression): string | undefined {
+  const ts = compiler();
   if (!ts.isPropertyAccessExpression(e)) return undefined;
   const o = e.expression;
   if (ts.isIdentifier(o) && o.text === "exports") return e.name.text;
@@ -560,6 +573,7 @@ function normalizeModule(spec: string): string {
 
 /** `require("m")` or `require("m").x` -> binding parts. */
 function requireOf(e: ts.Expression | undefined): ImportBinding | undefined {
+  const ts = compiler();
   if (e === undefined) return undefined;
   let x = skipParens(e);
   if (ts.isAwaitExpression(x)) x = skipParens(x.expression);
@@ -577,6 +591,7 @@ function requireOf(e: ts.Expression | undefined): ImportBinding | undefined {
 
 /** Maps each import-like declaration node of a file to its module binding. */
 function collectImports(sf: ts.SourceFile): Map<ts.Node, ImportBinding> {
+  const ts = compiler();
   const m = new Map<ts.Node, ImportBinding>();
   const walk = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.importClause) {

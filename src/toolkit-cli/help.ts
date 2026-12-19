@@ -120,7 +120,7 @@ export function renderUsageLine(product: Product): string {
 export function renderHelp(product: Product, commands: readonly CommandSpec[]): string {
   const width = Math.max(0, ...commands.map((c) => c.name.length));
   return [
-    `${product.displayName}: check that a port behaves like the original.`,
+    `${product.displayName}${product.cliName === "rewa" ? " · Rewrite Anything" : ""}: check that a port behaves like the original.`,
     "",
     renderUsageLine(product),
     "",

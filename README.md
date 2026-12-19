@@ -4,9 +4,9 @@
 
 # REWA: Rewrite Anything
 
-**REWA shows which input breaks a Go port before you merge it.**
+**Find the call that breaks a rewrite and keep the test that proves it.**
 
-The port throws the right error with the wrong message. REWA runs both versions, shows the difference and checks the repair on the exact files you plan to merge.
+Your coding agent writes the port. REWA compares the original and the new behavior, then replays the fix on the files you want to merge.
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
 [![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#setup-and-run)
@@ -19,64 +19,47 @@ The port throws the right error with the wrong message. REWA runs both versions,
 
 <br />
 
-<img src="review/date/result.svg" alt="Go returned Invalid date. The original date-fns caller returned Invalid time value. Changing the message fixed the three differences." width="900" />
+<img src="review/brand.svg" alt="REWA · Rewrite Anything. A repeated call returned raw HTML instead of escaped text." width="900" />
 
-<sub>UTC date formatting in the local beta. Run the example below with Node 22+ and Go 1.23+.</sub>
+<sub>Local preview · Node 22+ and Go 1.23+ · <code>node try.mjs</code> in the portable folder</sub>
 
 </div>
 
 ## Use case
 
-Your coding agent ported a date formatter. A consumer expects `RangeError("Invalid time value")` and receives `RangeError("Invalid date")`. The beta finds three mismatches in 153 observations. Fixing the message makes all 153 match. Inputs overlap.
+A Go port of Lodash escape passes the table. Call it twice with the same HTML and its cache hands back the raw input. REWA shows the two calls and writes a Go regression test beside the receipt.
 
 ## How it uses Relate
 
-The original graph links callers to checks and recorded failures. The beta runs the caller separately from that historical snapshot.
+The [historical example](examples/review-history.md) links callers to missing checks. The portable review runs locally without a database.
 
 <a id="get-started"></a>
 
 ## Setup and run
 
-Use Node.js 22+ and Go 1.23+ on PATH. From a beta source checkout, run
+In the **portable folder** or a built checkout, run
 
-```sh
-npm ci
-npm run build
-node dist/rewa-cli.js review --example bad
-node dist/rewa-cli.js review --example good --input 1e21
-```
+~~~sh
+node try.mjs
+~~~
 
-The first review exits 1 on purpose. The second adds your input and exits 0. Copy the printed command to verify the receipt by rebuilding the port.
+The demo checks a faulty sample and a supplied repair. It writes under `runs/` and leaves your files alone. For a source checkout with dependencies installed, build with `npm run build` first.
 
-With the local beta tarball, use an empty directory and run these commands. Windows PowerShell users can use npm.cmd and npx.cmd.
+[Review your Go files](review/README.md) · [Reconstructed C# to Go](examples/recovered/README.md) · [Agent setup](docs/README.md) · [Tiếng Việt](README.vi.md)
 
-```sh
-npm install ./rewa-mcp-0.2.0-beta.1.tgz
-node -e "require('node:fs').cpSync('node_modules/rewa-mcp/review/date/bad','port',{recursive:true,errorOnExist:true,force:false})"
-npx --no-install rewa review --candidate port
-```
+<details>
+<summary>Published MCP package · earlier tools only</summary>
 
-On Windows PowerShell, use the following steps after the expected failure. Edit only the error text in the new copy and run the check again.
+Choose one registration command for your host. This registers a server without execution approval. It does not run a review.
 
-```powershell
-(Get-Content -Raw port/format.go).Replace('"Invalid date"', '"Invalid time value"') | Set-Content -Encoding ascii -NoNewline port/format.go
-$result = npx.cmd --no-install rewa review --candidate port --input 1e21 --json | ConvertFrom-Json
-$result.decision
-npx.cmd --no-install rewa review --candidate port --input 1e21 --verify $result.receipt
-```
-
-On macOS or Linux, make the same single-line edit in `port/format.go` and repeat the command. Try `--suite escape --example bad` for a second caller.
-
-[Review your own files and connect an agent](review/README.md) · [Tiếng Việt](README.vi.md)
-
-The public package still supplies the earlier tools. These commands register that version without write approval. Choose one.
-
-```sh
+~~~sh
 codex mcp add rewa -- npx -y rewa-mcp@0.1.0
 claude mcp add rewa -- npx -y rewa-mcp@0.1.0
-```
+~~~
 
-The new `review` tool requires the beta. Add `--approve` at server startup to permit gated writes and execution in a trusted checkout.
+The local preview adds review and handoff. These names are absent from the published package.
+
+</details>
 
 ## Where the data lives
 
@@ -117,7 +100,7 @@ In a historical study, Codex ported 12<!--@benchmark.toolkit.total.n--> function
 
 1. **Select** a public call and a pinned source bundle.
 2. **Build** the candidate in a temporary directory.
-3. **Compare** the return value, error class and message across two runs.
+3. **Compare** the return value, error class and message on the table and in repeated calls.
 4. **Verify** the files and repeat the comparison before merge.
 
 ## Explore the graph
@@ -130,7 +113,7 @@ The beta checks two bounded Go ports. See [inputs and limits](review/README.md).
 
 ## Also in the box
 
-The public release listed 9<!--@mcp-tools-count--> MCP tools. The beta adds `review`. The older catalog includes 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
+The public release listed 9<!--@mcp-tools-count--> MCP tools. The local preview adds `review` and `handoff`. The older catalog includes 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
 
 ## Roadmap
 

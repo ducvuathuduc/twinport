@@ -414,6 +414,25 @@ a {
   text-wrap: balance;
 }
 
+.review-wide { display: block; width: 100%; height: auto; }
+.review-narrow { display: none; }
+@media (max-width: 700px) {
+  .review-wide { display: none; }
+  .review-narrow {
+    display: grid;
+    gap: .35rem;
+    padding: 1rem;
+    border-radius: 1rem;
+    color: #f6f4ff;
+    background: #171525;
+    border-left: .25rem solid #ef8ede;
+    font: .875rem/1.45 Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+  .review-narrow span { margin-top: .35rem; color: #86e9c4; }
+  .review-narrow span:last-of-type { color: #ff95ab; }
+  .review-narrow code { color: inherit; background: none; padding: 0; }
+}
 .lede {
   max-width: var(--lede-max);
   margin: 0 0 var(--space-4);

@@ -5,6 +5,8 @@ summary: Review a migration with the beta CLI, port a function with your agent, 
 
 # Getting started
 
+In the portable folder, run `node try.mjs` to reproduce a repeated-call bug and verify the supplied repair. On Windows with the .NET Framework C# compiler, `node try.mjs --charge 1751 --bench` tests a reconstructed billing rule. Both are local examples.
+
 ## Review a migration
 
 [Build the beta CLI](../install/#beta-cli), then run this from the checkout root. Review runs the candidate as a local Go process under your account. Use candidate code you trust.

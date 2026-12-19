@@ -3,18 +3,18 @@
  *
  * Starts `src/mcp/main.ts` as a child process over stdio with the SDK's own
  * client, which fails on any stdout line that is not an MCP message. Checks
- * the ten tool names and their schemas, a denied `.env` read, and the
+ * the eleven tool names and their schemas, a denied `.env` read, and the
  * session Audit_Log chain through `audit_verify`.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..", "..");
-const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff"];
 
 let runsDir: string;
 let client: Client;
@@ -43,7 +43,7 @@ afterAll(async () => {
 const body = (r: Awaited<ReturnType<Client["callTool"]>>) => r.structuredContent as Record<string, unknown>;
 
 describe("rewa-mcp over stdio", () => {
-  it("lists exactly the ten tools, each with an object schema naming its fields and required list", async () => {
+  it("lists exactly the eleven tools, each with an object schema naming its fields and required list", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(TOOLS);
     for (const t of tools) {
@@ -75,5 +75,14 @@ describe("rewa-mcp over stdio", () => {
     expect(r.isError).toBe(true);
     expect(body(r)).toMatchObject({ status: "approval required", ruleId: "G-GATE-7", ignoredApprovalFields: ["approve"] });
     expect(readdirSync(runsDir)).toHaveLength(1);
+  });
+
+  it("previews a reconstruction over stdio without granting execution", async () => {
+    const source = readFileSync(join(ROOT,"examples/recovered/Recovered.cs"),"utf8");
+    const result = body(await client.callTool({name:"handoff",arguments:{source}}));
+    expect(result).toMatchObject({status:"ok", decision:"unverified",sourceKind:"reconstruction"});
+    expect(result.go).toContain("func Charge");
+    const bad = await client.callTool({name:"handoff",arguments:{source:"unrecognized"}});
+    expect(bad.isError).toBe(true);
   });
 });

@@ -48,7 +48,16 @@ export const reviewCommand: CommandSpec = {
       const lines = ["REWA   " + r.decision.toUpperCase() + (r.verified ? "   independently replayed" : "")];
       if (r.reason) lines.push(r.reason);
       if (r.checked && r.failures !== undefined) {
-        lines.push(r.caller!, (r.checked-r.failures) + "/" + r.checked + " matched   " + r.candidateSha256!.slice(0,12));
+        lines.push(r.caller!, (r.checked-r.failures) + "/" + r.checked + " table rows matched   " + r.candidateSha256!.slice(0,12),
+          (r.sequenceChecked!-r.sequenceFailures!) + "/" + r.sequenceChecked + " ordered calls matched");
+        if (!r.stable) lines.push("Repeat runs disagreed. Inspect state and nondeterminism.");
+        if (r.sequence && r.sequence.calls.length > 1) {
+          lines.push("Replay in one process   " + JSON.stringify(r.sequence.calls),
+            "Final call alone matched   " + r.sequence.isolatedMatches,
+            "Expected   " + JSON.stringify(r.sequence.expected), "Actual     " + JSON.stringify(r.sequence.actual));
+        } else if (r.sequence && r.failures === 0) lines.push("Call   " + JSON.stringify(r.sequence));
+        else if (!r.sequence && r.sequenceFailures) lines.push("No stable short reproduction. Rerun the full review.");
+        if (r.regression) lines.push("Go regression test   " + display(r.regression));
         const w = r.witness;
         if (w) lines.push("Smallest failing input by text length   " + w.op + " " + JSON.stringify(w.value),
           "Expected   " + JSON.stringify(w.expected), "Actual     " + JSON.stringify(w.actual));

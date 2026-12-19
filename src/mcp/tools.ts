@@ -47,6 +47,7 @@ import type { Case, UnitRef, UnitSignature } from "../engine/types.js";
 import { runEvidenceCheck, toOptions } from "../evidence/check.js";
 import { Guard } from "../guard.js";
 import { review } from "../rewa/review.js";
+import { handoff } from "../rewa/handoff.js";
 import type { GuardAction, GuardDecision } from "../types.js";
 import type { ProposedAction, ToolStatus } from "./session-log.js";
 
@@ -135,6 +136,13 @@ export const TOOL_SCHEMAS = {
       root: str("Repository root holding README.md and docs/evidence. Default: the server's working directory.").optional(),
     },
   },
+  handoff: {
+    description: "Preview a Go tier rule from a reconstructed C# Charge method. Optional analysis provenance. No execution or verification.",
+    shape: {
+      source: z.string().max(4096).describe("C# text in the Recovered.Charge template."),
+      evidence: z.string().max(65536).optional().describe("One analysis record as JSON text."),
+    },
+  },
   review: {
     description: "Review a user-provided migration candidate against the date or escape suite and return the decision and receipt. Requires server startup with --approve.",
     shape: {
@@ -148,7 +156,7 @@ export const TOOL_SCHEMAS = {
 
 export type ToolName = keyof typeof TOOL_SCHEMAS;
 
-export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review"];
+export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff"];
 
 export function isToolName(name: string): name is ToolName {
   return (TOOL_NAMES as readonly string[]).includes(name);
@@ -763,6 +771,13 @@ const HANDLERS: { [N in ToolName]: Handler<N> } = {
   audit_verify: auditVerify,
   evidence_check: evidenceCheck,
   review: reviewTool,
+  handoff: async (_call, args) => {
+    try {
+      return {status:"ok", ...handoff(args.source, args.evidence === undefined ? undefined : JSON.parse(args.evidence))};
+    } catch {
+      throw invalid([{ field:"handoff", message:"Use the supported C# template and one optional Evidence record." }]);
+    }
+  },
 };
 
 /** Validates and runs one tool call. Never throws: every failure is a result. */

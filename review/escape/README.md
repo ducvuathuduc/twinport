@@ -16,7 +16,7 @@ Giá trị SHA-256 của hợp đồng trước khi sửa mã là `6ffab0a86d668
 Từ thư mục gốc của REWA, sau khi cài dependencies qua `npm ci`:
 
 ```sh
-node scripts/rebuild-escape.mjs --check
+node scripts/review/rebuild-escape.mjs --check
 npx --no-install vitest run tests/rewa/escape.test.ts
 ```
 

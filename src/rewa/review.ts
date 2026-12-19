@@ -116,8 +116,8 @@ function run(o: ReviewOptions, cwd: string) {
   const files = snapshot(o.candidate);
   const go = execute(cwd,"go",["version"]).trim();
   const binding = {
-    schema: "rewa.review-receipt/2", suite, source: contract.source, pins: pins[suite], candidate: canonicalDigest(files),
-    cases: canonicalDigest(cases), policy: "exact return, class and message; UTC; two runs",
+    schema: "rewa.review-receipt/3", suite, source: contract.source, pins: pins[suite], candidate: canonicalDigest(files),
+    cases: canonicalDigest(cases), policy: "exact return, class and message; UTC; table and AABA twice",
     toolchain: { node: process.version, go, engine: sha256Hex(readFileSync(fileURLToPath(import.meta.url))) },
   };
   let previous: unknown;
@@ -141,14 +141,28 @@ function run(o: ReviewOptions, cwd: string) {
     throw Error("Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
   const binary = join(cwd, process.platform === "win32" ? "port.exe" : "port-bin");
   execute(cwd,"go",["build","-o",binary,"."],"",120000);
-  const payload = JSON.stringify(cases.map(({op,value}) => ({op,value})));
+  // Keep the original table intact. Probe adjacent repeats and interrupted repeats
+  // in a separate process, only for the two pure public callers.
+  const seeds = cases.filter(c => (c.op === "escape" || c.op === "format") && c.group !== "reviewer");
+  const probes = seeds.flatMap((a,i) => [a,a,seeds[(i+1)%seeds.length],a]);
+  const payload = (rows: Sample[]) => JSON.stringify(rows.map(({op,value}) => ({op,value})));
   writeFileSync(join(cwd,"oracle.cjs"),oracle);
-  const expected = observations(execute(cwd,process.execPath,["-e",driver],payload),cases.length);
+  const oracleFor = (rows: Sample[]) =>
+    observations(execute(cwd,process.execPath,["-e",driver],payload(rows)),rows.length);
+  const expected = oracleFor(cases);
+  const ordered = oracleFor(probes);
   rmSync(join(cwd,"oracle.cjs"));
-  const replay = () => observations(execute(cwd,binary,[],payload),cases.length);
-  const actual = replay();
-  const repeat = replay();
-  const stable = canonicalJson(actual) === canonicalJson(repeat);
+  const replay = (rows: Sample[]) => observations(execute(cwd,binary,[],payload(rows)),rows.length);
+  const actual = replay(cases);
+  const repeat = replay(cases);
+  const first = replay(probes);
+  const second = replay(probes);
+  const stable = canonicalJson(actual) === canonicalJson(repeat) && canonicalJson(first) === canonicalJson(second);
+  const misses = ordered.flatMap((want,i) => {
+    const got = [first[i],second[i]].find(row => canonicalJson(row) !== canonicalJson(want));
+    return got ? [{i, want, got}] : [];
+  });
+  const sequence = misses.length && stable ? isolate(probes, misses[0], replay) : undefined;
   const differences = cases.flatMap((sample,i) => {
     const mismatch = [actual[i],repeat[i]].find(x => canonicalJson(expected[i]) !== canonicalJson(x));
     return mismatch ? [{...sample,expected:expected[i],actual:mismatch}] : [];
@@ -156,22 +170,70 @@ function run(o: ReviewOptions, cwd: string) {
   if (canonicalDigest(snapshot(o.candidate)) !== binding.candidate) throw Error("Candidate changed during the run.");
   loadSuite(suite);
   if (o.challenge && canonicalDigest(challenges(o.challenge,suite)) !== canonicalDigest(privateRows)) throw Error("Reviewer inputs changed during review.");
-  const decision = differences.length ? "failed" : "passed";
-  const record = {binding,decision,observations:canonicalDigest({expected,actual,repeat})};
+  const decision = differences.length || misses.length ? "failed" : "passed";
+  const record = {binding,decision,observations:canonicalDigest({expected,actual,repeat,probes,ordered,first,second,sequence})};
   if (verify !== undefined && canonicalJson(previous) !== canonicalJson(record))
     return {decision:"invalid", exitCode:4, reason:"Receipt disagrees with fresh observations. Review again."};
   const dir = resolve(o.runsDir);
   mkdirSync(dir,{recursive:true});
-  const receipt = join(mkdtempSync(join(dir,"review-")),"receipt.json");
+  const runDir = mkdtempSync(join(dir,"review-"));
+  const receipt = join(runDir,"receipt.json");
+  const regression = sequence?.isolatedMatches ? join(runDir,"order_test.go") : undefined;
+  if (regression && sequence) writeFileSync(regression, regressionTest(suite,sequence.calls,sequence.expected),{flag:"wx"});
   writeFileSync(receipt,canonicalJson(record)+"\n",{flag:"wx"});
   const witness = differences.sort((a,b) => a.value.length - b.value.length)[0];
   return {
     decision, exitCode:decision === "passed" ? 0 : 1, verified:verify !== undefined,
     suite, caller:contract.caller, source:contract.source, candidateSha256:binding.candidate,
     checked:cases.length, reviewerCases:privateRows.length, failures:differences.length, stable, witness,
+    sequenceChecked:probes.length, sequenceFailures:misses.length, sequence, regression,
     extra:input === undefined ? undefined : {input, expected:expected.at(-1),actual:actual.at(-1)},
     receipt, scope:"Only the listed inputs and caller, no whole-project approval.",
   };
+}
+
+// A suffix is useful only if it reproduces the same wrong tuple in fresh processes.
+// Bound the search. Never claim the last input alone explains a longer failure.
+function isolate(rows: Sample[], miss: {i:number; want:Outcome; got:Outcome}, replay: (rows:Sample[]) => Outcome[]) {
+  const {i, want, got} = miss;
+  let isolatedMatches = false;
+  for (const size of new Set([1,2,3,i+1])) {
+    if (size > i+1) continue;
+    const calls = rows.slice(i+1-size,i+1).map(({op,value}) => ({op,value}));
+    let observed: Outcome;
+    try {
+      observed = replay(calls).at(-1)!;
+      if (canonicalJson(replay(calls).at(-1)) !== canonicalJson(observed)) return undefined;
+    } catch {
+      // Optional reduction must never erase an observed failure in the full run.
+      return undefined;
+    }
+    if (size === 1) isolatedMatches = canonicalJson(observed) === canonicalJson(want);
+    if (canonicalJson(observed) !== canonicalJson(got)) continue;
+    return {calls, expected:want, actual:got, isolatedMatches};
+  }
+  return undefined;
+}
+
+function regressionTest(suite: Suite, calls: Sample[], expected: Outcome) {
+  // Emit data as string literals only. Replay against package port in a fresh test process.
+  const date = suite === "date";
+  const values = calls.map(c => JSON.stringify(date && c.value === "invalid" ? "NaN" : c.value));
+  return [
+    "package port", "", 'import "testing"', ...(date ? ['import "strconv"'] : []), "",
+    "func TestREWAOrder(t *testing.T) {",
+    "\tvar got [3]string",
+    "\tfor _, input := range []string{" + values.join(", ") + "} {",
+    ...(date ? [
+      "\t\tms, err := strconv.ParseFloat(input, 64)",
+      "\t\tif err != nil { t.Fatal(err) }",
+      "\t\tgot[0], got[1], got[2] = Format(ms)",
+    ] : ["\t\tgot[0] = Escape(input)"]),
+    "\t}",
+    "\twant := [3]string{" + expected.map(x => JSON.stringify(x)).join(", ") + "}",
+    '\tif got != want { t.Fatalf("final call got %q, want %q", got, want) }',
+    "}", "",
+  ].join("\n");
 }
 
 export function review(o: ReviewOptions) {

@@ -5,7 +5,7 @@ summary: Connect an agent to the public REWA MCP release or build the beta revie
 
 # Install
 
-REWA supports two entry points. Use the public MCP package to connect your agent, or build a beta checkout to run the migration review.
+For a local demo with Node 22+ and Go 1.23+, run `node try.mjs` in the portable folder. In a built checkout, `node try.mjs --setup` prints a local MCP configuration without changing your agent. The preview adds review and handoff. The published package contains earlier tools.
 
 ## Beta CLI
 
