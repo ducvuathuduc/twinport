@@ -19,7 +19,8 @@ design-reference/
 # Demo_Tools (Requirement 29.8): cloned tools, installed skill files, downloaded browsers and binaries
 tools/
 # Local specs, agent notes and release handoffs
-/.kiro/
+/.kiro/*
+!/.kiro/specs/
 /docs/rewe-research/
 /docs/evidence/bench/transcripts/
 /docs/evidence/demo-review/

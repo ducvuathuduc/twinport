@@ -6,11 +6,11 @@ import { htmlVisibleText, runReadmeCheck } from "../scripts/readme-check.js";
 
 const shield = (path: string, alt: string, link: string): string => `[![${alt}](https://img.shields.io/${path}${path.includes("?") ? "&" : "?"}style=flat-square)](${link})`;
 const button = (label: string): string =>
-  `<a href="#setup-and-run"><img alt="${label}" src="https://img.shields.io/badge/${encodeURIComponent(label)}-ff80d9?style=for-the-badge" height="40"></a>`;
+  `<a href="#quickstart"><img alt="${label}" src="https://img.shields.io/badge/${encodeURIComponent(label)}-ff80d9?style=for-the-badge" height="40"></a>`;
 
 const H2 = [
-  "Use case", "How it uses Relate", "Setup and run", "Where the data lives", "Showcases", "How REWA works", "Explore the graph", "What you can rewrite", "Also in the box",
-  "Roadmap", "Questions", "Documentation", "Community", "Contributing", "License",
+  "What REWA catches", "Quickstart", "Use with your agent", "Review your own Go port", "How REWA works", "What is supported", "Evidence",
+  "Documentation", "Limitations", "Contributing", "License",
 ];
 
 /** A README that passes every structure, style and offline link rule (same shape as readme-structure tests). */
@@ -19,7 +19,7 @@ function goodReadme(contributing = "See the [notes](docs/notes.md)."): string {
     [`### ${title}`, "", '<a href="docs/evidence/x/README.md"><img src="docs/assets/readme/x.png" alt="A card" width="800" /></a>', "",
       "One line. [Read the case study](docs/evidence/x/README.md)"].join("\n");
   const sections: Record<string, string> = {
-    Showcases: [card("A: one"), card("B: two"), card("C: three"), card("D: four")].join("\n\n"),
+    Evidence: [card("A: one"), card("B: two"), card("C: three"), card("D: four")].join("\n\n"),
     "How REWA works": ["1. **Records** it.", "2. **Ports** it.", "3. **Replays** it.", "4. **Gates** it."].join("\n"),
     Contributing: `The suite has 120 tests and all pass. ${contributing}`,
   };
@@ -35,7 +35,7 @@ function goodReadme(contributing = "See the [notes](docs/notes.md)."): string {
     "It records the original and replays the cases. Every number links to a committed run.",
     "",
     shield("github/stars/owner/repo", "GitHub stars", "https://github.com/owner/repo"),
-    shield("badge/node-22%2B-417346", "Node runtime", "#setup-and-run"),
+    shield("badge/node-22%2B-417346", "Node runtime", "#quickstart"),
     shield("badge/license-MIT-bb9cff", "MIT license", "LICENSE"),
     shield("badge/X-vtech_studio-202020", "X profile", "CONTRIBUTING.md"),
     "",

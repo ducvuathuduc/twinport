@@ -43,6 +43,14 @@ describe("npm package contents", () => {
       "harness/node/runner.mjs",
       "harness/python/twinport_scan.py",
       "harness/go/go.mod",
+      "try.mjs",
+      "skills/rewa-review/SKILL.md",
+      "dist/rewa/review.js",
+      "dist/rewa/sequence.js",
+      "review/escape/main.go",
+      "review/date/oracle.cjs",
+      "examples/recovered/Recovered.cs",
+      "examples/second/rewa.contract.json",
     ]) {
       expect(files, required).toContain(required);
     }
@@ -54,5 +62,6 @@ describe("npm package contents", () => {
   it("leaves out tests, docs, site, specs, benchmark data and local files", () => {
     const forbidden = /^(tests|docs|site|\.kiro|bench|src|scripts|demo|vendor|dist-scripts|node_modules)\/|^\.env|\.test\.js$|\.map$/;
     expect(files.filter((f) => forbidden.test(f))).toEqual([]);
+    expect(files.filter((f) => f.includes("/.cache/") || f.startsWith("runs/"))).toEqual([]);
   });
 });

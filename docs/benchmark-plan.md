@@ -1,0 +1,48 @@
+# Benchmark plan
+
+Four questions, four experiments. One experiment never answers more than one question.
+
+| Question | Experiment | Status |
+| --- | --- | --- |
+| A. Does REWA catch wrong candidates better? | Benchmark 1, fixed candidates | Run offline, [results](../bench/fixed-candidates/README.md) |
+| B. Does REWA help an agent fix code correctly? | Benchmark 2, agent arms | Designed, needs a model budget |
+| C. Does REWA save time, tokens or money? | Benchmark 2 and 3 secondary metrics | Designed |
+| D. Does the rewritten software run better? | Benchmark 4, runtime performance on passed candidates only | Designed |
+
+## Benchmark 1 · fixed candidates (offline)
+
+Same candidates, oracle, toolchain, seed and timeout for every arm. Script baselines get the call and process budget the unified review spent on each candidate. Arms: REWA unified, REWA 6d2d1fe, REWA 378150a, table once, table twice, random calls in one process, random sessions in fresh processes. Metrics: true positives, false PASS, true negatives, false FAIL, incomplete, witness length, calls, time. Candidates seen during development are Dev data, not a holdout. Run with `node bench/fixed-candidates/run.mjs OUT`.
+
+## Benchmark 2 · agent effectiveness (needs approval)
+
+Arms: A agent with ordinary test tools, B agent with Twinport at af24bfb, C agent with REWA unified pinned by commit and binary hash. Optional D, a later REWA release. Identical model, reasoning effort, prompt, task, starting code, runtime, permissions, wall limit, token budget, cost cap, repair attempts and stop rule. User-level instructions isolated per arm and recorded. Arm order randomized per block with a stored seed. Requested and returned model names recorded. The scorer runs separately, network off, on an immutable copy, with hidden checks the agent never sees.
+
+Reported separately: agent claimed done; candidate builds; passes public tests; passes hidden checks; passes every required obligation. The agent's exit code is never the score.
+
+## Benchmark 3 · does a reduced test help repair (needs approval)
+
+Matched pairs: arm A gets the ordinary failure message, arm B the same failure plus the reduced sequence and native Go test. Everything else equal. Metrics: correct on first attempt, correct at the end, repair rounds, tokens, time to a verified fix, new regressions, whether the test is kept, fixes that overfit the public data.
+
+## Benchmark 4 · runtime performance
+
+Only candidates that passed the correctness gate. Original vs candidate (vs optimized candidate). Same inputs, warm-up, sample count, alternating order and output checksum. Report p50/p95/p99 latency, throughput, CPU time, peak memory, allocations, startup, binary size and build time separately from process start, serialization and I/O. No language-level conclusion from one fixture.
+
+## Pilot, Dev and Final (Requirements 18–21)
+
+- The 27 Twinport tasks are regression and Dev data only.
+- Pilot: the first 6 Dev repositories. Dev grows to 24. Final: 100 repositories disjoint by upstream, fork and dataset family.
+- Before any Final run, commit a preregistration: sampling frame, strata, inclusion and exclusion rules, seeds, run order, primary metrics, scoring policy, budget, stop rules, contract and oracle digests.
+- Every project passes a source-against-source control and catches its seeded regressions before it enters a split.
+- Append-only ledger: one record per planned cell and per attempt, including failures, timeouts, refusals, retries, missing cells and infrastructure errors. Missing cells count as non-passes.
+- Pilot → Dev gate: complete ledgers, at least 95% valid direct-check responses on supported probes, every seeded critical regression caught, every stale receipt rejected.
+- Dev → Final gate: at least three more qualified Dev projects than arm B, no new critical failure, total cost and restricted mean time-to-pass no worse than arm A.
+- Analysis: exact McNemar on paired pass/fail, paired bootstrap by stratum for cost and time, Holm correction across the three primary metrics, confidence intervals and effect sizes.
+- Targets, not results: +10 percentage points project pass rate, −15% total cost, −15% time. "90/100" is stated only with at least 90 passes on exactly 100 eligible Final projects.
+
+## Relate vs flat retrieval pilot (Requirement 18.7)
+
+Twelve blind paired Dev tasks, equal facts, 2,000 retrieval tokens, at most three retrieval calls, identical agent budgets, expected caller and witness hidden, with clean, stale-edge and multiple-caller controls. Measure confirmed catches, false alerts, critical misses, index cost, context use and time to a qualifying fix. Continue graph investment only on two more confirmed catches, or equal detection with at least 20% improvement on the preregistered context or time metric and no new critical miss. Otherwise keep the flat backend and simplify the graph path.
+
+## Budget
+
+Default is offline and free. The stage caps in Requirement 21 (offline 0, smoke 12, ablation 48, Pilot 180, Dev 1,080, Final 7,500 USD, compute excluded) are design limits, not approvals. A paid run needs an approval file naming the stage, cells, USD cap, per-run cap, expiry and bundle digest. The earlier 120-request Archil budget is spent.

@@ -28,7 +28,7 @@ const STEPS = ["1. **REWA records** the original.", "2. **Your agent writes the 
 
 function readme(o: { badges?: string[]; buttons?: string[]; h1?: string; h2?: string[]; cards?: string[]; steps?: string[]; extra?: string } = {}): string {
   const sections: Record<string, string> = {
-    Showcases: (o.cards ?? [card("A: one"), card("B: two"), card("C: three"), card("D: four")]).join("\n\n"),
+    Evidence: (o.cards ?? [card("A: one"), card("B: two"), card("C: three"), card("D: four")]).join("\n\n"),
     "How REWA works": (o.steps ?? STEPS).join("\n"),
     Contributing: "The suite has 120 tests and all pass.",
   };
@@ -74,7 +74,7 @@ describe("checkReadmeStructure", () => {
     const h2 = [...EXPECTED_H2];
     [h2[0], h2[1]] = [h2[1], h2[0]];
     expect(rules(readme({ h2 }))).toContain("h2");
-    expect(problems(readme({ h2: EXPECTED_H2.filter((h) => h !== "Questions") })).map((p) => p.detail)).toContain('missing H2 "Questions"');
+    expect(problems(readme({ h2: EXPECTED_H2.filter((h) => h !== "Limitations") })).map((p) => p.detail)).toContain('missing H2 "Limitations"');
   });
 
   it("flags an H1 without the REWA: tagline form", () => {
@@ -113,7 +113,7 @@ describe("checkReadmeStructure", () => {
       expect.stringContaining('"B: two" has no linked image'),
       expect.stringContaining('"C: three" has no "Read the case study"'),
     ]);
-    expect(problems(readme({ cards: [card("A: one")] })).map((p) => p.detail)).toContain("Showcases has 1 cards, expected at least 4");
+    expect(problems(readme({ cards: [card("A: one")] })).map((p) => p.detail)).toContain("Evidence has 1 cards, expected at least 4");
   });
 
   it("wants four numbered How REWA works steps with bold leads", () => {

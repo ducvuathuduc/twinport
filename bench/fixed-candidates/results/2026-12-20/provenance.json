@@ -1,0 +1,18 @@
+{
+  "head": "39c8658b2ac7c953a2a7f238b9380f072b32cc9b",
+  "go": "go version go1.27.4 windows/amd64",
+  "node": "v22.23.5",
+  "runner": "aacd71e247e97dee9fc94869fac40f6cd3473f0826af8448516758df384dfbb9",
+  "oracle": "daf355fbddc1b9bc55b5e443a61734f4ff9b126b17962ad8176a3b3f73782fcf",
+  "candidates": "a8bc3cc16c679ef19479d19803da6c978ce4edc64dd915a6cdfdd05c6e737688",
+  "arms": [
+    "unified",
+    "old-6d2d1fe",
+    "beta-378150a",
+    "flat-table",
+    "table-twice",
+    "random-warm",
+    "random-fresh"
+  ],
+  "started": "2026-12-19T18:03:31.353Z"
+}

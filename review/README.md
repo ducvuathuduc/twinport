@@ -1,10 +1,10 @@
-# Reviewing a Go change
+# Reviewing a Go port
 
-Start with a trusted Go package. The beta builds and runs it locally. It makes no model calls. Give your coding agent only the source and the public examples. Keep the reviewer's extra cases separate until the candidate is frozen.
+REWA review builds a Go package that an agent or a person wrote, runs it against a pinned copy of the original JavaScript, and reports any call or sequence of calls whose return value, error class, error message or output differs. It makes no model calls. Give your coding agent only the source and the public examples. Keep the reviewer's challenge file separate until the candidate is frozen.
 
 ## Run locally
 
-From the portable folder or built checkout, run the following against a trusted package. Replace PORT with the path to your own folder.
+From the portable folder or a built checkout, with Node 22+ and Go 1.23+:
 
 ~~~sh
 node try.mjs
@@ -12,75 +12,118 @@ node try.mjs escape review/escape/cache
 node try.mjs date PORT 1e21
 ~~~
 
-The demo exits successfully only after the supplied repair verifies. The second command exits 1 on purpose. Append `--verify PATH` with the receipt path from its JSON output.
+The first command reproduces a cache bug, writes a Go regression test and verifies the bundled repair. The second exits 1 on purpose. From a source checkout the CLI gives the full output:
 
-The table runs twice. A separate process exercises the public formatter or escaper with A, A, B, A for each adjacent pair, wrapping around. It repeats the schedule once. Only the pinned caller inputs and the optional literal participate in this extra pass. Private challenge rows stay in the table. Read `decision` and both failure counts.
+~~~sh
+node dist/rewa-cli.js review --suite escape --candidate review/escape/cache
+node dist/rewa-cli.js review --suite date --candidate PORT --challenge private.json --json
+~~~
 
-REWA tries suffixes of one, two and three calls and the full failing prefix, each in two fresh processes. A reproduced sequence whose last call matches alone yields `order_test.go` next to the receipt. Inspect it before copying it to a disposable copy of the Go package with its own module. Run `go test -count=1 -run ^TestREWAOrder$ .` there. Keep the original candidate folder free of test files. Use synthetic values.
+## What one review runs
 
-The v3 receipt covers the schedule and observations. Recheck older receipts with the build that issued them or run a fresh review. Reduction does not prove a global minimum.
+| Phase | Processes | What it catches |
+| --- | --- | --- |
+| Table | 2, each with every pinned row and reviewer row | Wrong value, class or message on one input |
+| Anchor sessions | 1 fresh process per value | A,A,A,A from the first call, then A,B,A, A,A,B, A,A,B,A, A,B,B,A, A,B,C,A and A,B,C,A,B,C windows around that value |
+| Short sessions | 1 fresh process per A,A,B pair, while the session budget lasts | A wrong third call after a repeated pair at process start |
+| Required sequences | 1 fresh process each, never truncated | Any history the reviewer lists in the challenge file |
+| Warm stream | 2, each running all anchor and required sessions back to back plus seeded random calls | State that leaks across sessions, counters that fire after many calls, order effects |
+
+Defaults: seed 20261219, 12000 calls across anchor sessions, 160 fresh processes, 512 random calls, 300 reduction runs. Change them with `--seed`, `--budget`, `--sessions`, `--random-calls` and `--shrink-runs` (MCP: `seed`, `budget`, `sessions`, `randomCalls`, `shrinkRuns`). The result lists `coverage` and `limits`, including how many ordered value pairs the anchor sessions reached. On the escape suite every pair is reached. On the date suite, with 87 distinct values, the defaults reach 1305 of 7482 ordered pairs.
+
+A state bug that needs a history longer or different from this schedule can still pass. Put that history in the challenge file as a required sequence.
+
+## Failing sequences and regression tests
+
+For the shortest table difference, or else the earliest sequence miss, REWA keeps the failing final call and its wrong result fixed and removes earlier calls with delta debugging (ddmin). It then tries shorter values for the remaining calls. Every attempt starts a fresh process. The reduced sequence is replayed twice and checked against the pinned oracle. `sequence.reduction.stop` is `1-minimal` when no single call can be removed, or `budget` when the run limit stopped the search. This is a local minimum, never a claim about the shortest possible counterexample.
+
+The Go test `rewa_regression_test.go` is written next to the receipt. REWA compiles it against a copy of the candidate and emits it only if it fails there (`regressionCheck: "fails on this candidate"`). It checks every call of the sequence against the pinned oracle and needs nothing from REWA:
+
+~~~sh
+cp runs/review-ID/rewa_regression_test.go path/to/your/port/
+cd path/to/your/port && go test -count=1 -run '^TestREWASequence$' .
+~~~
+
+REWA never writes into the candidate. Copy the test yourself after review.
+
+## Challenge files
+
+A challenge file is either an array of rows or an object with `cases` and `sequences`.
+
+~~~json
+{
+  "cases": [{"op": "escape", "value": "ZZ<&"}],
+  "sequences": [[{"op": "escape", "value": "abc"}, {"op": "escape", "value": "abc"}, {"op": "escape", "value": ""}]]
+}
+~~~
+
+Every row has exactly `op` and `value`, both strings. Date accepts `format` (milliseconds or `invalid`), `float` (number, `nan`, `inf`, `-inf`), `datetime` (integer milliseconds within ±8.64e15) and `string`. Escape accepts `escape` with up to 1024 UTF-16 code units and no lone surrogates. Limits: 256 cases, 64 sequences of 1 to 256 calls, 4096 sequence calls, 256 KiB. Any other field, row or operation is a usage error (exit 2). Reviewer rows join the table and the sequence plan; required sequences always run in full. A witness may reveal a private input, so use synthetic data.
+
+## Output, side effects and exit codes
+
+The runner sends observations through a file, so stdout and stderr belong to the candidate. Both suites pin pure functions, so any output on either stream fails the review as `side-effect`. A panic recovered inside a call is compared as `["", "rewa:panic", message]`. Output that is not valid UTF-8 is reported as hex with class `rewa:invalid-utf8` instead of being replaced. A process that crashes outright fails as `candidate-crash`.
+
+| Exit | Decision | `failure.kind` | Next action |
+| --- | --- | --- | --- |
+| 0 | passed | none | Inspect `coverage` and `limits`. Re-run with the printed verify command before merge. |
+| 1 | failed | behavioral-mismatch, side-effect, candidate-crash | Read `witness` or `sequence`, run the Go test, fix, review again. |
+| 2 | usage | invalid-input, unsupported-candidate, output-inside-candidate | Fix the arguments, the challenge file or the candidate layout. |
+| 3 | incomplete | toolchain-unavailable, build-failure, candidate-timeout, oracle-failure, runner-failure, protocol-violation, untrusted-asset, permission-denied | Restore the toolchain or pinned package, or fix the build. Nothing was certified. |
+| 4 | invalid | stale-evidence, candidate-changed | The receipt does not match the current files, inputs, settings or toolchain. Create new evidence. |
+
+## Where output goes
+
+CLI output defaults to `runs/` in the working directory. If that would fall inside the candidate, for example with `--candidate .`, output goes to `~/.rewa/runs` and the result says so. An explicit `--runs-dir` inside the candidate is refused. The JSON result carries `replayArgv`, the exact argument vector to recheck the receipt; agents should run it directly instead of parsing the printed shell line. When a receipt is invalid, `next.verifyAgain` and `next.newReview` are listed separately: a new review creates new evidence and never confirms the old receipt.
 
 ## Coding agent
 
-Run one of these commands **from the built checkout** with a temporary host profile. It registers a local Node process and enables gated writes and execution for this server. Keep the install separate from an existing server registration.
+Run one of these commands **from the built checkout** with a temporary host profile. It registers a local Node process and enables gated writes and execution for this server.
 
 ```sh
 codex mcp add rewa-beta -- node dist/mcp/main.js --approve
 claude mcp add rewa-beta -- node dist/mcp/main.js --approve
 ```
 
-For Windows PowerShell use the corresponding `.cmd` launcher. If the host starts elsewhere, set its working directory to this project and use the absolute entry path. Restart the host. Without `--approve`, the MCP server refuses review. It still maintains a session audit. The beta uses the existing per-user `.twinport/runs` directory for MCP receipts. CLI output defaults to `runs/` in your working directory.
+For Windows PowerShell use the corresponding `.cmd` launcher. If the host starts elsewhere, set its working directory to the project and use the absolute entry path. Without `--approve` the server refuses review. MCP receipts go under the per-user `.twinport/runs` directory. Unknown argument fields are rejected, so a misspelt `challenge` cannot silently narrow a review. `status: "ok"` only means the tool ran; read `decision` and `exitCode`. The result includes `replay`, the arguments that recheck the same receipt.
 
-> Port the UTC calendar date caller to Go in port/. Check its public behavior against date-fns. Use review with suite date and candidate port. Show me the input and both outcomes. Fix the smallest mismatch and call review again with the returned receipt as verify. Explain which callers are still outside scope.
-
-To check the MCP exchange, start in the project with the unmodified bad port. Ask for the tool by name with these arguments. Each step uses the actual files in the same directory.
+> Port the UTC calendar date caller to Go in port/. Check its public behavior against date-fns. Use review with suite date and candidate port. Show me the input and both outcomes. Fix the smallest mismatch and call review again with the returned replay arguments. Explain which callers are still outside scope.
 
 | Step | Tool arguments or action | Expected decision |
 | --- | --- | --- |
-| 1 | `{"suite":"date","candidate":"port","input":"invalid"}` | failed, four differences in 154 observations |
-| 2 | Ask the agent to edit the message and repeat step 1 | passed |
-| 3 | Repeat step 1 with `verify` set to the absolute receipt path returned in step 2 | passed, `verified` is true |
+| 1 | `{"suite":"date","candidate":"port","input":"invalid"}` on the bundled bad port | failed, four differences |
+| 2 | Ask the agent to fix the message and repeat step 1 | passed |
+| 3 | Send the `replay.arguments` from step 2 | passed, `verified` is true |
 | 4 | Change `input` to `-86400001` and omit `verify` | passed, 1969-12-30 |
 | 5 | Append a space to the candidate and repeat step 3 | invalid |
 
-The agent edits code. The tool builds and compares it. A successful tool call can report a failed decision. To remove the registration, use `codex mcp remove rewa-beta` or `claude mcp remove rewa-beta`, then restart the host. Retain any receipts you need. Host inference and billing depend on your account.
+To remove the registration, use `codex mcp remove rewa-beta` or `claude mcp remove rewa-beta`, then restart the host. Host inference and billing depend on your account.
 
 ## Reviewer's check
 
-Use an independent trusted installation in CI. Keep this command outside the candidate's control. From a source checkout, run
+Use an independent trusted installation in CI, outside the candidate's control:
 
 ```sh
 node dist/rewa-cli.js review --suite date --candidate review/date/good --challenge review/more.json --json
 ```
 
-Replace the challenge file with a private array of 1 to 256 objects. Each object has exactly two string fields, `op` and `value`. Date accepts `format` (milliseconds or `invalid`), `float` (number, `nan`, `inf`, `-inf`), `datetime` (valid integer milliseconds), or `string`. Escape accepts `escape` and Unicode text. See [more.json](more.json). Keep the file for verification. The CLI appends the extra rows and binds the receipt to them. A witness may reveal a failing input. Use synthetic data.
-
-| Exit | Decision | Next action |
-| --- | --- | --- |
-| 0 | Passed on these rows | Rebuild and rerun with the printed `--verify` command. Inspect the diff. |
-| 1 | Behavior differs | Check table and sequence failures, fix and rerun. |
-| 2 | Usage error | Check `review --help` and paths. |
-| 3 | Incomplete | Restore the toolchain, pinned assets or buildable entry point. |
-| 4 | Invalid receipt | Check file changes, extra inputs, Node and Go versions. Generate fresh evidence. |
-
-The receipt records digests of input rows, observations, source bundle, runner, contract, tool implementation and candidate. It is unsigned. Verification recomputes the result from trusted package bytes. It cannot establish authorship or detect every hardcoded answer. Keep a trusted copy of the reviewer inputs and package. The caller paths describe the pinned source. They do not prove which internal calls an arbitrary candidate makes.
+The v4 receipt binds the candidate files, pinned contract, oracle and runner, the reviewer rows and sequences, the full schedule and its settings, the effects policy, Node, Go and the engine files, plus a digest of every observation. It is unsigned. Verification recomputes everything from trusted package bytes and the current candidate. Older receipts need the build that issued them. A receipt cannot establish authorship or detect every hardcoded answer: a candidate that hardcodes the public table and fails elsewhere passes unless the reviewer supplies other inputs.
 
 ## Scope
 
 | Suite | Source | Go API | Observations |
 | --- | --- | --- | --- |
-| date | [date-fns](https://github.com/date-fns/date-fns/blob/a9739fb3e5384a810e90d7376446f6d84ecc5029/pkgs/core/src/format/index.ts#L368-L371) | IsValid(any) bool, Format(float64) (string, string, string) | 118 range and 27 year rows overlap. Eight UTC calendar checks use yyyy-MM-dd. Invalid Date crosses as NaN. Compare return value, error class and message exactly. |
+| date | [date-fns](https://github.com/date-fns/date-fns/blob/a9739fb3e5384a810e90d7376446f6d84ecc5029/pkgs/core/src/format/index.ts#L368-L371) | IsValid(any) bool, Format(float64) (string, string, string) | 118 range and 27 year rows overlap. Eight UTC calendar checks use yyyy-MM-dd. Invalid Date crosses as NaN. Return value, error class and message compared exactly. |
 | escape | [Lodash](escape/README.md) | Escape(string) string | Eight fixed string cases and a single apostrophe. No JavaScript coercion. |
 
-Each candidate consists of a flat directory containing production `.go` files only, package `port`. Allowed direct imports are time, math, fmt, strings and strconv. The runner copies files to a temporary directory, disables Go downloads and cgo, limits child output and runtime, and runs twice. It does not isolate the operating system, network or filesystem. Use a disposable sandbox for untrusted changes. Cancellation during a synchronous build may wait for timeout. No evidence covers other formats, locales, concurrency, I/O, transactions or side effects.
+A candidate is a flat directory of production `.go` files in package `port`. Allowed direct imports are time, math, fmt, strings and strconv, which leaves stdout, stderr and timing as the only side channels the candidate can use; REWA captures the first two. The runner copies files to a temporary directory, disables Go downloads and cgo, and limits child runtime. It does not isolate the operating system, network or filesystem. Use a disposable machine for untrusted changes. No evidence covers other formats, locales, concurrency, I/O, transactions or services.
 
-The earlier `check`, `verify` and Relate graph use their original contract and traces. The legacy replay adapters cover TypeScript or Python to Go, and JavaScript or Python to TypeScript. Those modes carry separate evidence. A beta receipt cannot close an older graph obligation.
+The earlier `check`, `verify`, `project` and Relate graph use their contract and traces. A review receipt cannot close an older graph obligation.
 
 ## Add an adapter
 
-1. Start from the [escape contract](escape/contract.json). Pin source provenance, license, caller, required observations and controls before writing the port.
-2. Build a self-contained oracle and compare it to upstream tests. From source, run `node scripts/review/rebuild-escape.mjs --check` or, after the historical demo, `node scripts/review/rebuild-date.mjs`. Check hashes and inspect the diff. Preserve license notices.
-3. Add a runner like [main.go](escape/main.go) and both a matching candidate and a one-change negative control. Each observation is a three-string array of return value, error class and error message.
-4. Extend the suite selector, reviewed hashes and input validation in `src/rewa/review.ts`, the CLI and MCP schemas. Run `npm run build` and `npm test -- tests/rewa tests/mcp`. Test a wrong class, missing oracle, stale receipt and a fresh input. Require another reviewer to approve any changed expectation.
+1. Start from the [escape contract](escape/contract.json). Pin source provenance, license, caller, required observations, effects and sequence policy before writing the port.
+2. Build a self-contained oracle and compare it to upstream tests. From source, run `node scripts/review/rebuild-escape.mjs --check` or `node scripts/review/rebuild-date.mjs`. Check hashes and inspect the diff. Preserve license notices.
+3. Add a runner like [main.go](escape/main.go) that reads calls from stdin, recovers panics per call and writes observations to `REWA_OBSERVATIONS`. Add a matching candidate and a one-change negative control.
+4. Extend the suite selector, reviewed hashes, input validation and regression test generator in `src/rewa/review.ts`, the CLI and the MCP schema. Run `npm run build` and `npm test -- tests/rewa tests/mcp`. Test a wrong class, a missing oracle, a stale receipt, a state bug and a fresh input. Require another reviewer to approve any changed expectation.
 
 Adapters are compiled into the trusted package. No arbitrary plugin is loaded during review.

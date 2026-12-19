@@ -38,7 +38,8 @@ if (spawnSync("go", ["version"], {env:{...process.env,GOTOOLCHAIN:"local",GOPROX
   process.env.PATH = bin + delimiter + process.env.PATH;
 }
 const { review } = await import("./dist/rewa/review.js");
-const runsDir = join(root, "runs");
+// Inside an installed package, keep receipts out of node_modules.
+const runsDir = root.split(/[\\/]/).includes("node_modules") ? join(homedir(), ".rewa", "runs") : join(root, "runs");
 if (args[0] === "--charge") {
   process.argv.splice(2,1);
   await import("./examples/recovered/run.mjs");

@@ -28,7 +28,7 @@
  *   test-count  see `findTestCounts`: one value everywhere, equal to
  *               `opts.vitest.numPassedTests`; no badge says "passing" when
  *               `opts.vitest.numFailedTests > 0`.
- *   showcase    "Showcases" holds at least `MIN_SHOWCASES` H3 cards, each
+ *   showcase    "Evidence" holds at least `MIN_SHOWCASES` H3 cards, each
  *               titled `<Subject>: <what happened>`, with a linked image and a
  *               "Read the case study" link into docs/evidence/ or examples/.
  *   how-it-works `How ${REWA.displayName} works` holds one numbered list of exactly 4
@@ -56,20 +56,18 @@ export interface ReadmeStructureOptions {
   vitest?: VitestCounts;
 }
 
+// Product README order. The Relate contest template (Use case, How it uses
+// Relate, Setup and run, ...) stays with the submitted snapshot at 5f15ae9.
 export const EXPECTED_H2 = [
-  "Use case",
-  "How it uses Relate",
-  "Setup and run",
-  "Where the data lives",
-  "Showcases",
+  "What REWA catches",
+  "Quickstart",
+  "Use with your agent",
+  "Review your own Go port",
   `How ${REWA.displayName} works`,
-  "Explore the graph",
-  "What you can rewrite",
-  "Also in the box",
-  "Roadmap",
-  "Questions",
+  "What is supported",
+  "Evidence",
   "Documentation",
-  "Community",
+  "Limitations",
   "Contributing",
   "License",
 ] as const;
@@ -98,6 +96,8 @@ export const BADGE_STYLE = "flat-square";
 export const BUTTON_STYLE = "for-the-badge";
 export const EXPECTED_BUTTONS = ["get started", "docs", "benchmark"] as const;
 export const MIN_SHOWCASES = 4;
+/** The H2 that holds the case-study cards. */
+export const SHOWCASE_H2 = "Evidence";
 
 /** Mentions of the hackathon; `inferathon-migration-agent` (the repository name) is not one. */
 const EVENT_RE = /infer-a-thon|inferathon(?!-migration-agent)|geek\s?room|hackathon|\btrack\s+2\b/gi;
@@ -486,11 +486,11 @@ function sectionRange(h2: Heading[], name: string, total: number): [number, numb
 }
 
 function checkShowcases(lines: string[], all: Heading[], h2: Heading[], problems: StructureProblem[]): void {
-  const r = sectionRange(h2, "Showcases", lines.length);
+  const r = sectionRange(h2, SHOWCASE_H2, lines.length);
   if (!r) return; // the h2 rule already reports the missing section
   const cards = all.filter((h) => h.level === 3 && h.line >= r[0] && h.line < r[1]);
   if (cards.length < MIN_SHOWCASES) {
-    problems.push({ line: r[0], rule: "showcase", detail: `Showcases has ${cards.length} cards, expected at least ${MIN_SHOWCASES}` });
+    problems.push({ line: r[0], rule: "showcase", detail: `${SHOWCASE_H2} has ${cards.length} cards, expected at least ${MIN_SHOWCASES}` });
   }
   cards.forEach((card, i) => {
     const end = i + 1 < cards.length ? cards[i + 1].line : r[1];
