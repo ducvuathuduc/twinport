@@ -1,0 +1,14 @@
+{
+  "schema": "rewa.project/1",
+  "contracts": [
+    {
+      "contract": "examples/date-fns-isvalid/rewa.contract.json",
+      "digest": "2e085fd531dff8944fde1ffc631258b14337276cb6459158dd45f72e710a23ff",
+      "candidate": "examples/date-fns-isvalid/ports/fixed-year1",
+      "entries": [
+        "pkgs/core/src/isValid/index.ts#isValid",
+        "pkgs/core/src/format/index.ts#format"
+      ]
+    }
+  ]
+}

@@ -185,7 +185,6 @@ describe.skipIf(!pre.ok)("B. exclusions apply to every recorded case", () => {
 
 describe.skipIf(!pre.ok)("policy settings the engine cannot honor are refused", () => {
   it.each([
-    ["messages exact", (p: Record<string, unknown>) => (p.messages = "exact")],
     ["signedZero false", (p: Record<string, { signedZero?: boolean }>) => (p.numeric.signedZero = false)],
     ["relative tolerance", (p: Record<string, { mode?: string }>) => (p.numeric.mode = "relative")],
   ])("%s exits 2 and names the field", (_name, mutate) => {

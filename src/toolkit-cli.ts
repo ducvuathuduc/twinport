@@ -42,6 +42,7 @@ import { handoffCommand } from "./toolkit-cli/commands/handoff.js";
 import { checkCommand } from "./toolkit-cli/commands/check.js";
 import { evidenceCommand } from "./toolkit-cli/commands/evidence.js";
 import { verifyCommand } from "./toolkit-cli/commands/verify.js";
+import { projectCommand } from "./toolkit-cli/commands/project.js";
 import { graphBuildCommand, graphNextCommand, graphQueryCommand } from "./toolkit-cli/commands/graph.js";
 
 export { EXIT_USAGE, type CommandContext, type CommandSpec, type Io };
@@ -70,7 +71,7 @@ export const COMMANDS: readonly CommandSpec[] = [
  * command unchanged. The `twinport` bin keeps COMMANDS, so its output stays
  * byte-identical (task 1.1).
  */
-export const REWA_COMMANDS: readonly CommandSpec[] = [reviewCommand, handoffCommand, checkCommand, verifyCommand, evidenceCommand, graphNextCommand, graphQueryCommand, graphBuildCommand, ...COMMANDS];
+export const REWA_COMMANDS: readonly CommandSpec[] = [reviewCommand, projectCommand, handoffCommand, checkCommand, verifyCommand, evidenceCommand, graphNextCommand, graphQueryCommand, graphBuildCommand, ...COMMANDS];
 
 export function usageLine(product: Product = PRODUCT): string {
   return renderUsageLine(product);

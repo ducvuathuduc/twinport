@@ -1,0 +1,89 @@
+{
+  "$schema": "../../schemas/rewa.contract-1.json",
+  "schema": "rewa.contract/1",
+  "id": "es-toolkit.mean-sum.ts-go",
+  "version": 1,
+  "job": "port",
+  "owner": {
+    "name": "ducvuathuduc",
+    "may": [
+      "approve-delta",
+      "waive"
+    ]
+  },
+  "source": {
+    "repo": "examples/second/.cache/es-toolkit",
+    "commit": "628fc0dae414cfe49792d02005988c470ba4b7a2",
+    "language": "typescript"
+  },
+  "target": {
+    "language": "go",
+    "toolchain": {
+      "name": "go",
+      "min": "1.23"
+    }
+  },
+  "replaceSource": true,
+  "policy": {
+    "id": "ts-go",
+    "version": 2,
+    "setOn": "2026-12-10",
+    "numeric": {
+      "mode": "exact",
+      "nanEqualsNan": true,
+      "signedZero": true,
+      "typeTagObservable": false
+    },
+    "errorMap": "pair-default",
+    "messages": "ignore",
+    "rationale": "Compare numeric return values, with NaN equal to NaN and signed zero observable."
+  },
+  "env": {
+    "zones": [
+      "UTC"
+    ],
+    "locales": [
+      "en-US"
+    ],
+    "clock": "fixed:2026-01-15T12:00:00.000Z",
+    "seed": 1
+  },
+  "obligations": [
+    {
+      "id": "ESTOOLKIT-SUM-001",
+      "criticality": "required",
+      "surface": "function",
+      "entry": "src/math/sum.ts#sum",
+      "public": true,
+      "observe": [
+        "outcome",
+        "return.value"
+      ],
+      "oracle": {
+        "kind": "trace",
+        "path": "examples/second/sum.trace",
+        "sha256": "8dc762ffd20e7bb0d75a3468f2d696717da9e8ebb35dcb466cde381b347bd556"
+      },
+      "check": "replay"
+    },
+    {
+      "id": "ESTOOLKIT-MEAN-001",
+      "criticality": "required",
+      "surface": "function",
+      "entry": "src/math/mean.ts#mean",
+      "public": true,
+      "observe": [
+        "outcome",
+        "return.value"
+      ],
+      "oracle": {
+        "kind": "trace",
+        "path": "examples/second/mean.trace",
+        "sha256": "658ad4e2aeeab759519eb723bbf69a0e3bfe86e0b92bfa6dabf4c9cea0e5c636"
+      },
+      "check": "replay"
+    }
+  ],
+  "exclude": [],
+  "deltas": []
+}
