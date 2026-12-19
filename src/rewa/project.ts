@@ -143,7 +143,7 @@ export async function reviewProject(o: Options) {
   recheck.forEach(check => check());
   const decision = projectDecision(reviews.map(r => r.decision));
   const output = join(dir, "project.json");
-  const result = { schema: "rewa.review/1", sha256: o.sha256, decision, exitCode: EXIT[decision],
+  const result = { schema: "rewa.review/1", sha256: o.sha256.toLowerCase(), decision, exitCode: EXIT[decision],
     report: relative(root, output).split(sep).join("/"), contracts: reviews };
   writeFileSync(output, JSON.stringify(result, null, 2) + "\n");
   return result;

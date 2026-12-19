@@ -154,6 +154,7 @@ In an earlier study, Codex ported 12<!--@benchmark.toolkit.total.n--> functions.
 - Two bundled suites. Other languages run through the earlier parity engine or not at all.
 - A candidate that hardcodes the public table passes unless the reviewer supplies other inputs.
 - State bugs that need a longer or different history than the schedule can pass; `coverage` and `limits` say what ran.
+- Concurrency, timers, stdin reads and the `time.Local` variable make a review incomplete; they are not evaluated.
 - Review isolates files, environment and processes, not the operating system or network. Run untrusted code on a disposable machine.
 - Receipts are unsigned. Verification reruns the check; it does not prove who wrote the code.
 

@@ -104,6 +104,8 @@ export const reviewCommand: CommandSpec = {
         }
         for (const c of r.crashes ?? []) lines.push("Crash in " + c.process + "   " + c.detail.split("\n")[0]);
         for (const e of r.sideEffects ?? []) lines.push("Side effect on " + e.stream + " in " + e.process + "   " + JSON.stringify(e.sample));
+        if ((r.sideEffectCount ?? 0) > (r.sideEffects?.length ?? 0)) lines.push("… " + (r.sideEffectCount - r.sideEffects.length) + " more side effects in the JSON receipt digest (" + r.sideEffectCount + " in total)");
+        if ((r.crashCount ?? 0) > (r.crashes?.length ?? 0)) lines.push("… " + (r.crashCount - r.crashes.length) + " more crashed processes (" + r.crashCount + " in total)");
         if (r.regression) lines.push("Go regression test   " + display(r.regression) + "   (" + r.regressionCheck + ")");
         const w = r.witness;
         if (w) lines.push("Smallest failing input by text length   " + w.op + " " + JSON.stringify(w.value),

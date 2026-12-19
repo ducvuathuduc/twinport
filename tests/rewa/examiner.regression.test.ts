@@ -29,15 +29,13 @@ function port(source: string, from = "review/escape/good"): string {
 }
 
 describe.skipIf(!go)("examiner findings on review", () => {
-  it("F5: fails a candidate whose goroutine prints after the calls, and its receipt stays failed", () => {
+  it("F5: never passes a candidate whose goroutine prints after the calls", () => {
     const dir = port(good.replace('import "strings"', 'import (\n\t"fmt"\n\t"strings"\n\t"time"\n)')
       .replace("func Escape", "var started bool\n\nfunc Escape")
       .replace("return htmlEscapes", 'if !started { started = true; go func() { time.Sleep(300 * time.Millisecond); fmt.Println("escape called") }() }\n\treturn htmlEscapes'));
-    const r = review({ suite: "escape", candidate: dir, runsDir });
-    expect(r).toMatchObject({ decision: "failed", exitCode: 1, failure: { kind: "side-effect" }, failures: 0 });
-    expect((r.sideEffects as { stream: string }[]).map(e => e.stream)).toContain("goroutines");
-    expect(r.sideEffectCount as number).toBeGreaterThanOrEqual((r.sideEffects as unknown[]).length);
-    expect(review({ suite: "escape", candidate: dir, runsDir, verify: r.receipt })).toMatchObject({ decision: "failed", verified: true });
+    // Second round (N1, N2, N6): goroutine counting missed timers, init workers and swaps,
+    // and raced with goroutines that exit late. Concurrency is now refused before the build.
+    expect(review({ suite: "escape", candidate: dir, runsDir })).toMatchObject({ decision: "incomplete", exitCode: 3, failure: { kind: "unsupported-construct" } });
   }, 240000);
 
   it("F1: emits a compiling Go test for an input that contains U+FEFF", () => {
@@ -57,7 +55,9 @@ describe.skipIf(!go)("examiner findings on review", () => {
     const t = spawnSync("go", ["test", "-count=1", "-run", "^TestREWASequence$", "."], { cwd: dir, encoding: "utf8", env: { ...process.env, GOPROXY: "off", GOTOOLCHAIN: "local" } });
     expect(t.stdout).toContain("--- FAIL: TestREWASequence");
     const again = review({ suite: "escape", candidate: dir, runsDir });
-    expect(again).toMatchObject({ decision: "failed", candidateSha256: first.candidateSha256 });
+    // go.mod is part of the candidate: its go line sets the language version (N4).
+    expect(again).toMatchObject({ decision: "failed" });
+    expect(again.candidateSha256).not.toBe(first.candidateSha256);
   }, 240000);
 
   it("F3: reports more than 1 MiB of output as a side effect, not a crash", () => {

@@ -26,7 +26,7 @@ export type Suite = keyof typeof pins;
 /** Machine-readable reason. Exit codes: 0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence. */
 export type FailureKind =
   | "invalid-input" | "output-inside-candidate" | "unsupported-candidate" | "toolchain-unavailable"
-  | "untrusted-asset" | "build-failure" | "candidate-timeout" | "protocol-violation" | "oracle-failure"
+  | "untrusted-asset" | "build-failure" | "candidate-timeout" | "protocol-violation" | "oracle-failure" | "unsupported-construct"
   | "runner-failure" | "permission-denied" | "candidate-changed" | "stale-evidence"
   | "behavioral-mismatch" | "side-effect" | "candidate-crash";
 export type Decision = "passed" | "failed" | "usage" | "incomplete" | "invalid";
@@ -96,6 +96,29 @@ function snapshot(dir: string) {
       throw new Stop("usage", "unsupported-candidate", "Unsupported directives or encoding in " + name);
     return { name, code };
   });
+}
+
+/**
+ * A go.mod beside the package sets the language version the package compiles with
+ * (for example loop variable scope before and after 1.22), so review builds with that
+ * version and binds the file into the candidate digest. Dependencies, replacements and
+ * godebug settings are outside what review can pin, so they are refused.
+ */
+function moduleOf(dir: string): { goVersion: string; text: string } | undefined {
+  const path = join(dir, "go.mod");
+  if (!existsSync(path)) return undefined;
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.size > 4096) throw new Stop("usage", "unsupported-candidate", "go.mod must be a small regular file.");
+  const text = readFileSync(path, "utf8");
+  let goVersion = "1.23";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\/\/.*$/, "").trim();
+    if (!line || /^module\s+\S+$/.test(line) || /^toolchain\s+\S+$/.test(line)) continue;
+    const m = /^go\s+(1\.(\d+)(?:\.\d+)?)$/.exec(line);
+    if (m && +m[2] >= 18) { goVersion = m[1]; continue; }
+    throw new Stop("usage", "unsupported-candidate", "go.mod may hold only module, go (1.18 or later) and toolchain lines. Found: " + line.slice(0, 60));
+  }
+  return { goVersion, text };
 }
 
 /** Resolves links on the longest existing prefix, so a path that does not exist yet can still be compared. */
@@ -243,8 +266,15 @@ function run(o: ReviewOptions, cwd: string) {
     cases.push(extra);
   }
   const files = snapshot(o.candidate);
-  if (existsSync(o.runsDir) && !lstatSync(o.runsDir).isDirectory())
-    throw new Stop("usage", "invalid-input", "The runs directory is an existing file. Choose a directory for --runs-dir.");
+  const mod = moduleOf(o.candidate);
+  const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
+  for (let p = resolve(o.runsDir); ; p = dirname(p)) {
+    if (existsSync(p)) {
+      if (!lstatSync(p).isDirectory()) throw new Stop("usage", "invalid-input", "The runs directory is, or lies below, an existing file. Choose a directory for --runs-dir.");
+      break;
+    }
+    if (dirname(p) === p) break;
+  }
   if (outputInsideCandidate(o.candidate, o.runsDir))
     throw new Stop("usage", "output-inside-candidate", "The runs directory is inside the candidate. Choose --runs-dir outside it, so review never changes the code it checks.");
   const version = spawn(cwd, "go", ["version"]);
@@ -257,7 +287,7 @@ function run(o: ReviewOptions, cwd: string) {
   const plan = planSequences(values, reviewer.cases.length + (extra ? 1 : 0), reviewer.sequences, settings);
   const warm = [...plan.anchors.flat(), ...plan.required.flat(), ...plan.random];
   const binding = {
-    schema: "rewa.review-receipt/4", suite, source: contract.source, pins: pins[suite], candidate: canonicalDigest(files),
+    schema: "rewa.review-receipt/5", suite, source: contract.source, pins: pins[suite], candidate: candidateDigest,
     cases: canonicalDigest(cases), schedule: canonicalDigest({ anchors: plan.anchors, short: plan.short, required: plan.required, random: plan.random }),
     settings, effects: contract.effects,
     policy: "exact return, class and message; UTC; table twice; fresh-process anchor, short and required sessions; warm stream twice; stdout and stderr empty",
@@ -277,7 +307,7 @@ function run(o: ReviewOptions, cwd: string) {
   mkdirSync(portDir);
   for (const file of files) writeFileSync(join(portDir, file.name), file.code);
   writeFileSync(join(cwd, "main.go"), runner);
-  writeFileSync(join(cwd, "go.mod"), "module review\n\ngo 1.23\n");
+  writeFileSync(join(cwd, "go.mod"), "module review\n\ngo " + (mod?.goVersion ?? "1.23") + "\n");
   const list = spawn(cwd, "go", ["list", "-json", "./port"], "", 30000);
   if (list.status !== 0) throw new Stop("incomplete", "build-failure", "Go list failed. " + list.stderr.slice(0, 500));
   const info = JSON.parse(list.stdout);
@@ -285,6 +315,7 @@ function run(o: ReviewOptions, cwd: string) {
   if (info.Name !== "port" || info.GoFiles?.length !== files.length ||
       imports.some(x => !["time","math","fmt","strings","strconv"].includes(x)))
     throw new Stop("usage", "unsupported-candidate", "Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
+  checkConstructs(cwd, files.map(f => join(portDir, f.name)));
   const binary = join(cwd, process.platform === "win32" ? "port.exe" : "port-bin");
   const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
   if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
@@ -332,7 +363,8 @@ function run(o: ReviewOptions, cwd: string) {
     if (record && left.length) effects.push({ process: label, stream: "files", sample: left.slice(0, 5).join(", ") });
     for (const name of left) rmSync(join(exec, name), { recursive: true, force: true });
     if (r.overflow) {
-      if (record) effects.push({ process: label, stream: "stdout", sample: "more than 1 MiB of output; " + r.stdout.slice(0, 120) });
+      const stream = r.stderr.length > r.stdout.length ? "stderr" : "stdout";
+      if (record) effects.push({ process: label, stream, sample: "more than 1 MiB of output; " + (stream === "stderr" ? r.stderr : r.stdout).slice(0, 120) });
       return undefined;
     }
     if (record && r.stdout) effects.push({ process: label, stream: "stdout", sample: r.stdout.slice(0, 200) });
@@ -414,7 +446,8 @@ function run(o: ReviewOptions, cwd: string) {
       t.status === 0 ? "passed on this candidate, not emitted" : "did not build, not emitted";
   }
 
-  if (canonicalDigest(snapshot(o.candidate)) !== binding.candidate) throw new Stop("invalid", "candidate-changed", "Candidate changed during the run.");
+  const after = snapshot(o.candidate), afterMod = moduleOf(o.candidate);
+  if (canonicalDigest(afterMod ? { files: after, goMod: afterMod.text } : after) !== binding.candidate) throw new Stop("invalid", "candidate-changed", "Candidate changed during the run.");
   loadSuite(suite);
   if (o.challenge && canonicalDigest(challenges(o.challenge, suite)) !== canonicalDigest(reviewer))
     throw new Stop("invalid", "candidate-changed", "Reviewer inputs changed during review.");
@@ -505,6 +538,104 @@ function reduce(
 }
 
 // JSON escapes are valid Go escapes. U+FEFF is legal in JSON text but illegal in Go source.
+/**
+ * Static checks before the build. Goroutines, channels, timers and select make results
+ * depend on scheduling and can outlive the calls; stdin reads take input from the host
+ * program; the time.Local variable can be captured before the runner pins it to UTC.
+ * Review cannot certify any of these, so the decision is incomplete, never passed.
+ */
+function checkConstructs(cwd: string, paths: string[]) {
+  const dir = join(cwd, "checker");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "go.mod"), "module checker\n\ngo 1.23\n");
+  writeFileSync(join(dir, "main.go"), checker);
+  const exe = join(dir, process.platform === "win32" ? "checker.exe" : "checker-bin");
+  const b = spawn(dir, "go", ["build", "-o", exe, "."], "", 120000);
+  if (b.status !== 0) throw new Stop("incomplete", "runner-failure", "The construct checker did not build. " + b.stderr.slice(0, 300));
+  const r = spawn(dir, exe, paths, "", 30000);
+  let found: { file: string; line: number; construct: string }[];
+  try { found = JSON.parse(r.stdout); } catch { throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300)); }
+  if (r.status !== 0 || !Array.isArray(found)) throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300));
+  if (found.length) {
+    const list = found.slice(0, 5).map(f => basename(f.file) + ":" + f.line + " " + f.construct).join("; ");
+    throw new Stop("incomplete", "unsupported-construct", "Review cannot certify " + (found.length === 1 ? "this construct" : found.length + " constructs") + ": " + list + ". Concurrency, timers, stdin and the time.Local variable are outside both suites.");
+  }
+}
+
+const checker = String.raw`package main
+
+import (
+	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strconv"
+)
+
+type finding struct {
+	File      string "json:\"file\""
+	Line      int "json:\"line\""
+	Construct string "json:\"construct\""
+}
+
+func main() {
+	fset := token.NewFileSet()
+	out := []finding{}
+	for _, path := range os.Args[1:] {
+		f, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			os.Stderr.WriteString(err.Error())
+			os.Exit(2)
+		}
+		names := map[string]string{}
+		add := func(n ast.Node, what string) {
+			out = append(out, finding{path, fset.Position(n.Pos()).Line, what})
+		}
+		for _, imp := range f.Imports {
+			p, _ := strconv.Unquote(imp.Path.Value)
+			name := p
+			if imp.Name != nil {
+				name = imp.Name.Name
+			}
+			if name == "." {
+				add(imp, "dot import of "+p)
+			}
+			names[name] = p
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.GoStmt:
+				add(x, "go statement")
+			case *ast.SelectStmt:
+				add(x, "select")
+			case *ast.ChanType:
+				add(x, "channel type")
+			case *ast.SendStmt:
+				add(x, "channel send")
+			case *ast.UnaryExpr:
+				if x.Op == token.ARROW {
+					add(x, "channel receive")
+				}
+			case *ast.SelectorExpr:
+				if id, ok := x.X.(*ast.Ident); ok {
+					switch names[id.Name] + "." + x.Sel.Name {
+					case "time.AfterFunc", "time.NewTimer", "time.NewTicker", "time.Tick", "time.After":
+						add(x, "timer "+x.Sel.Name)
+					case "time.Local":
+						add(x, "time.Local variable")
+					case "fmt.Scan", "fmt.Scanln", "fmt.Scanf":
+						add(x, "stdin read "+x.Sel.Name)
+					}
+				}
+			}
+			return true
+		})
+	}
+	json.NewEncoder(os.Stdout).Encode(out)
+}
+`;
+
 const go = (s: string) => JSON.stringify(s).replace(/\uFEFF/g, "\\ufeff");
 function regressionTest(suite: Suite, calls: Call[], expected: Outcome[]) {
   // Data as string literals only. Every call is checked against the pinned oracle.

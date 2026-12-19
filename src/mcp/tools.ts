@@ -164,7 +164,7 @@ export const TOOL_SCHEMAS = {
     description: "Check every contract pinned in an owner-reviewed rewa.project/1 manifest and independently rerun each pass. The owner supplies the SHA-256 of the exact manifest bytes. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode.",
     shape: {
       manifest: str("Manifest file inside the server's working directory. Paths in it resolve from that directory."),
-      sha256: z.string().regex(/^[0-9a-fA-F]{64}$/).describe("Trusted SHA-256 of the exact manifest bytes, from the owner, never computed from the candidate's checkout."),
+      sha256: z.string().regex(/^[0-9a-fA-F]{64}$/, "Use the 64 hexadecimal characters of the SHA-256").describe("Trusted SHA-256 of the exact manifest bytes, from the owner, never computed from the candidate's checkout."),
     },
   },
 } as const satisfies Record<string, { description: string; shape: z.ZodRawShape }>;
@@ -773,7 +773,8 @@ function reviewPath(call: Call, field: "candidate" | "verify" | "challenge" | "m
 }
 
 function guardCandidateTree(call: Call, candidate: string): void {
-  const entries = readdirSync(candidate, { withFileTypes: true });
+  const entries = readdirSync(candidate, { withFileTypes: true })
+    .filter((e) => !e.name.endsWith("_test.go") && e.name !== "go.mod" && e.name !== "go.sum");
   if (entries.length > 32) denyReviewRead(call, candidate, "Use a flat directory of at most 32 Go files.");
   for (const entry of entries) {
     const path = call.read(join(candidate, entry.name));

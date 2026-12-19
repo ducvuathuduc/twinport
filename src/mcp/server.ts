@@ -154,5 +154,20 @@ export async function startStdioServer(opts: ServerOptions): Promise<TwinportMcp
   const mcp = createTwinportMcp(opts);
   const transport = new StdioServerTransport();
   await mcp.server.connect(transport);
+  const deliver = transport.onmessage;
+  transport.onmessage = (message) => {
+    const params = (message as { method?: string; params?: { arguments?: unknown } }).params;
+    const args = params?.arguments;
+    if ((message as { method?: string }).method === "tools/call" && args && typeof args === "object" && Object.hasOwn(args, "__proto__")) {
+      const copy: Record<string, unknown> = {};
+      for (const key of Object.keys(args)) {
+        const value = (args as Record<string, unknown>)[key];
+        if (key === "__proto__") Object.defineProperty(copy, "__proto__ (refused)", { value, enumerable: true, configurable: true, writable: true });
+        else copy[key] = value;
+      }
+      params!.arguments = copy;
+    }
+    deliver?.(message);
+  };
   return mcp;
 }

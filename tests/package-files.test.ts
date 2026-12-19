@@ -61,7 +61,9 @@ describe("npm package contents", () => {
 
   it("leaves out tests, docs, site, specs, benchmark data and local files", () => {
     const forbidden = /^(tests|docs|site|\.kiro|bench|src|scripts|demo|vendor|dist-scripts|node_modules)\/|^\.env|\.test\.js$|\.map$/;
-    expect(files.filter((f) => forbidden.test(f))).toEqual([]);
+    // The README links to a few top-level documents; they ship, the rest of docs/ and bench/ does not.
+    const linked = new Set(["docs/README.md", "docs/project.md", "docs/architecture.md", "docs/roadmap.md", "docs/benchmark-plan.md", "docs/legacy/migration-agent.md", "bench/fixed-candidates/README.md"]);
+    expect(files.filter((f) => forbidden.test(f) && !linked.has(f))).toEqual([]);
     expect(files.filter((f) => f.includes("/.cache/") || f.startsWith("runs/"))).toEqual([]);
   });
 });
