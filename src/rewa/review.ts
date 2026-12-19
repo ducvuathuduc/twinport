@@ -314,7 +314,9 @@ function run(o: ReviewOptions, cwd: string) {
   // One fresh process. Undefined rows mean the process crashed before reporting.
   const replay = (calls: Call[], label: string, record = true): Outcome[] | undefined => {
     const obs = join(cwd, "obs-" + ++counter + ".json");
-    const r = spawn(exec, binary, [], JSON.stringify(calls), calls.length > 2000 ? 60000 : 10000, { REWA_OBSERVATIONS: obs });
+    // Generous limits: a crash such as a stack overflow can take seconds on a loaded machine,
+    // and a timeout is reported as incomplete, never as a pass.
+    const r = spawn(exec, binary, [], JSON.stringify(calls), calls.length > 2000 ? 120000 : 30000, { REWA_OBSERVATIONS: obs });
     if (r.timedOut) throw new Stop("incomplete", "candidate-timeout", "The candidate did not finish " + label + " within the time limit.");
     if (r.status === 70 && r.stderr.startsWith("rewa runner:"))
       throw new Stop("incomplete", "runner-failure", "The REWA runner failed. " + r.stderr.slice(0, 300));
