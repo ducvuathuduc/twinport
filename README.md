@@ -15,7 +15,7 @@ REWA replays recorded inputs from the original on the port and hands your agent 
 
 <p>English · <a href="README.vi.md">Tiếng Việt</a> · <a href="https://x.com/vtech_studio">@vtech_studio</a></p>
 
-<a href="#get-started"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="https://preview.twinport.pages.dev/"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="docs/evidence/bench/benchmark-table.md"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
+<a href="#setup-and-run"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="https://preview.twinport.pages.dev/"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="docs/evidence/bench/benchmark-table.md"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
 
 <br />
 
@@ -37,7 +37,21 @@ REWA answers three questions about a TypeScript to Go port: which caller still n
 
 The bug REWA exists for: a port that passes the tests written with it and still answers differently. A Go port of date-fns `isValid` passed 5<!--@gif-run-mxendsfx-d594f5-tests-passed-->/5<!--@gif-run-mxendsfx-d594f5-tests-total--> of its own tests and failed 10 of 118 cases of `range.trace`. The corrected port matched 118 of 118 on `range.trace` and 26 of 27 on `year-0001.trace`: it rejects the valid date 0001-01-01. The two traces overlap. A hand edit of that port matches 118 of 118 and 27 of 27, and the contract is still incomplete, because the public caller `format` throws an exception no trace records yet.
 
-Today REWA checks one TypeScript to Go function contract, the date-fns example in [`examples/date-fns-isvalid`](examples/date-fns-isvalid/README.md). Whole projects, other language pairs under the contract and platform upgrades are on the [Roadmap](#roadmap). REWA reuses the Twinport record, replay and gate engine in this repository.
+The published release demonstrates a [TypeScript-to-Go function contract](examples/date-fns-isvalid/README.md). The local beta checks the contracts and entry points named in a project manifest.
+
+### Try the beta locally
+
+**Installed the beta tarball?** Run `rewa project --help`. In a trusted workspace with your own manifest, run `rewa project --manifest project.json --sha256 <reviewer-approved-digest> --json`. Get the digest from the owner. A project returns 0 only after all required checks pass independent replay. Exit 1 means a mismatch, 2 an input error, 3 incomplete coverage and 4 invalid evidence.
+
+**Trying the examples?** Use the matching beta source archive or checkout. The npm package includes the CLI and MCP server. The example files and scripts below live in the source tree. Use Node.js 22+, Git and Go 1.23+. If Go is installed outside PATH, set `GO_BIN` to its executable and make it available to your MCP host.
+
+~~~bash
+npm ci
+npm run rewa:demo
+npm run rewa:project
+~~~
+
+The project example checks the required behavior in a pinned date-fns manifest. The repaired port passes the two recorded `isValid` checks. Expect exit 3 (`INCOMPLETE`) because `FORMAT-THROW-001` lacks a trace from the source. To compare a broken caller with its repair, run `node examples/second/smoke.mjs` after building. [Project verification](docs/project.md)
 
 ## How it uses Relate
 
@@ -73,7 +87,7 @@ Every answer prints the Cypher it ran, and reopening the store and answering tak
 
 ### Connect your coding agent
 
-Use Node.js 22+ and your agent CLI. Run **one** command in your project. npx loads `rewa-mcp` from npm. No clone or global install is needed.
+Use Node.js 22+ and your agent CLI. Run **one** command in your project to load `rewa-mcp` from npm. To pin the release documented here, use `rewa-mcp@0.1.0` in the same command.
 
 **Claude Code** on macOS / Linux
 
@@ -142,7 +156,7 @@ node dist/rewa-cli.js graph next --caller format
 2. FORMAT-THROW-001 incomplete (missing-oracle) required public · covers the caller itself
 ```
 
-**3. Full walkthrough: 8 steps with exit codes checked** (about 25 s; clones the pinned date-fns source into `vendor/`):
+**3. Full walkthrough: 8 steps with exit codes checked** (clones the pinned date-fns source into `vendor/`):
 
 ```bash
 npm run rewa:demo
@@ -273,7 +287,7 @@ In the historical Twinport runs with StepFun step-5, the engine recorded parity 
 
 ## Also in the box
 
-- **The Twinport commands.** `rewa record`, `replay`, `fuzz`, `gate`, `port` and `audit verify` run each engine step on its own.
+- **Engine commands.** `rewa record`, `replay`, `fuzz`, `gate`, `port` and `audit verify` run each engine step on its own.
 - **An MCP server.** `rewa-mcp` gives any MCP client the engine steps as 9<!--@mcp-tools-count--> tools ([tool list](docs/evidence/mcp/tools-list-2026-12-09.json)). The REWA commands are not MCP tools yet.
 - **Plugins for Claude Code, Codex and Cursor.** They ship 37<!--@homepage-catalog-skills--> Skills and 6<!--@homepage-catalog-subagents--> Subagents for the engine steps.
 - **A benchmark harness.** It runs an agent on a [task set](bench/task-set.json) with and without the toolkit and scores the final ports on held-out cases.

@@ -195,9 +195,8 @@ function zeroClasses(): Record<DivergenceClass, number> {
 }
 
 /**
- * Policy settings the engine cannot honor. The Differ compares floats exactly
- * (NaN equals NaN, -0 differs from +0) and does not compare messages under the
- * check's run configuration, so any other setting is refused, never ignored.
+ * Numeric policies the Differ cannot honor. It compares floats exactly,
+ * treats NaN as equal to NaN, and distinguishes -0 from +0.
  */
 export function unsupportedPolicy(contract: Pick<Contract, "policy">): string[] {
   const p = contract.policy;
@@ -205,7 +204,6 @@ export function unsupportedPolicy(contract: Pick<Contract, "policy">): string[] 
   if (p.numeric.mode !== "exact" || p.numeric.tolerance !== undefined) out.push(`/policy/numeric/mode "${p.numeric.mode}" (only "exact" without tolerance)`);
   if (!p.numeric.nanEqualsNan) out.push("/policy/numeric/nanEqualsNan false (the engine treats NaN as equal to NaN)");
   if (!p.numeric.signedZero) out.push("/policy/numeric/signedZero false (the engine keeps -0 and +0 apart)");
-  if (p.messages !== "ignore") out.push(`/policy/messages "${p.messages}" (only "ignore")`);
   return out;
 }
 
@@ -223,10 +221,13 @@ export async function runCheck(o: CheckOptions): Promise<CheckOutcome> {
   if (contract.obligations.length === 0) log("contract has no Obligations: Status is incomplete");
 
   const repoRoot = resolve(root, contract.source.repo);
-  const sourceFix = `git clone https://github.com/date-fns/date-fns.git ${contract.source.repo}; git -C ${contract.source.repo} checkout --detach ${contract.source.commit}`;
-  if (!existsSync(repoRoot)) throw new CheckUsageError(`source checkout ${contract.source.repo} is missing. Fix: ${sourceFix}`);
+  if (!existsSync(repoRoot)) {
+    throw new CheckUsageError(`source checkout ${contract.source.repo} is missing. Use git clone with the original repository URL and this destination, then check out the pinned commit ${contract.source.commit}.`);
+  }
   const head = readGitCommit(repoRoot);
-  if (head !== contract.source.commit) throw new CheckUsageError(`source checkout ${contract.source.repo} is at ${head}, the Contract pins ${contract.source.commit}. Fix: git -C ${contract.source.repo} checkout --detach ${contract.source.commit}`);
+  if (head !== contract.source.commit) {
+    throw new CheckUsageError(`source checkout ${contract.source.repo} is at ${head}. Check out the pinned commit ${contract.source.commit} in that checkout.`);
+  }
   const sourceFiles: Record<string, string> = {};
   for (const ob of contract.obligations) {
     const u = parseEntry(ob.entry);
@@ -287,6 +288,10 @@ export async function runCheck(o: CheckOptions): Promise<CheckOutcome> {
       finish({ oracle: false }, { detail: ob.note === undefined ? "no Oracle in the Contract" : "no Oracle in the Contract; see the Contract note" });
       continue;
     }
+    if (contract.policy.messages === "ignore" && ob.observe.includes("throw.message")) {
+      finish({ stopped: "refused" }, { detail: 'This Obligation observes throw.message. Set policy.messages to "exact" to compare it.' });
+      continue;
+    }
     const tracePath = resolve(root, ob.oracle.path);
     if (!existsSync(tracePath)) {
       finish({ stopped: "oracle" }, { detail: `Oracle file ${ob.oracle.path} is missing` });
@@ -317,7 +322,11 @@ export async function runCheck(o: CheckOptions): Promise<CheckOutcome> {
 
     const unit = parseEntry(ob.entry);
     const keyValues = currentKeyValues();
-    const cfg = resolveRunConfig(undefined, { support: envSupport(undefined), secret: createSecretTest([...keyValues]), units: [unitId(unit)] });
+    const messageMatching = contract.policy.messages === "exact" ? [unitId(unit)] : [];
+    const cfg = resolveRunConfig(
+      { messageMatching },
+      { support: envSupport(undefined), secret: createSecretTest([...keyValues]), units: [unitId(unit)] },
+    );
     if (!cfg.ok) throw new CheckUsageError(`run configuration: ${cfg.issues.map((i) => JSON.stringify(i)).join("; ")}`);
     let sandbox: Sandbox;
     try {
@@ -392,7 +401,16 @@ export async function runCheck(o: CheckOptions): Promise<CheckOutcome> {
     let openClass: "invocation" | "oracle" | undefined;
     const obGroups = new Map<string, { cls: DivergenceClass; cases: Divergence[] }>();
     for (const d of report.divergences) {
-      const c = classify(d, contract, ob);
+      let c = classify(d, contract, ob);
+      // The Differ compares messages after the adapter's error kinds agree.
+      // A custom mapping can also make those kinds equivalent at this stage.
+      if (
+        c.disposition === "match" && (d.kind === "error kind" || d.kind === "unmapped error") &&
+        contract.policy.messages === "exact" &&
+        d.source.kind === "throw" && d.target.kind === "throw" && d.source.error.message !== d.target.error.message
+      ) {
+        c = { cls: "port-behavior", disposition: "fail" };
+      }
       byClass[c.cls]++;
       if (c.disposition === "excluded") continue;
       if (c.disposition === "match") continue;

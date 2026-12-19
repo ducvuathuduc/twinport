@@ -4,9 +4,23 @@
 
 REWA giúp bạn kiểm một bản port trước khi đưa vào sử dụng. Nó chạy lại đầu vào đã ghi từ chương trình gốc, chỉ ra câu trả lời bị lệch và đưa cho coding agent lệnh để tái hiện lỗi.
 
+## Thử beta trên máy
+
+Nếu đã cài gói npm beta, chạy `rewa project --help`. Với manifest của nhóm, dùng `rewa project --manifest project.json --sha256 <mã-băm-đã-duyệt> --json`. Lấy mã băm từ người duyệt. Mã thoát 0 là đạt, 1 là có sai lệch, 2 là lỗi đầu vào, 3 là thiếu bằng chứng và 4 là bằng chứng không còn hợp lệ.
+
+Để chạy ví dụ dưới đây, mở thư mục **mã nguồn beta**. Gói npm chỉ chứa công cụ, không kèm kịch bản và ví dụ. Dùng Node.js 22 trở lên, Git và Go 1.23 trở lên. Nếu Go nằm ngoài PATH, hãy truyền đường dẫn tệp thực thi qua `GO_BIN` cho cả máy chủ MCP.
+
+~~~bash
+npm ci
+npm run rewa:demo
+npm run rewa:project
+~~~
+
+Bản port đã sửa vượt qua hai phép kiểm của `isValid` trên dữ liệu đã ghi. Kết quả cấp dự án vẫn là `INCOMPLETE` vì `FORMAT-THROW-001` thiếu dữ liệu đối chiếu từ mã gốc. [Cách kiểm tra cấp dự án](docs/project.md)
+
 ## Dùng với coding agent
 
-Chọn [một lệnh cho Codex hoặc Claude Code](README.md#setup-and-run). npx tự tải `rewa-mcp` từ npm. Không cần clone repo hay cài toàn cục. Cần Node.js 22 trở lên và CLI của agent. Sau khi đăng ký, mở phiên chat mới rồi yêu cầu: **“Dùng REWA liệt kê các cặp ngôn ngữ được hỗ trợ.”**
+Chọn [một lệnh cho Codex hoặc Claude Code](README.md#setup-and-run) để tải `rewa-mcp` từ npm. Dùng `rewa-mcp@0.1.0` trong lệnh nếu muốn ghim phiên bản trong tài liệu này. Cần Node.js 22 trở lên và CLI của agent. Sau khi đăng ký, mở phiên chat mới và yêu cầu agent dùng REWA để liệt kê các cặp ngôn ngữ được hỗ trợ.
 
 Engine hỗ trợ TypeScript → Go, Python → Go, JavaScript → TypeScript và Python → TypeScript ở cấp hàm. Bộ ví dụ có đầy đủ contract, receipt và graph dùng TypeScript → Go.
 

@@ -1,0 +1,14 @@
+{
+  "schema": "rewa.project/1",
+  "contracts": [
+    {
+      "contract": "examples/second/rewa.contract.json",
+      "digest": "a80ae297c1090be22ff2de3c084913ea702da3aa423f7be3e7eb3c35b6f4c4c3",
+      "candidate": "examples/second/ports/correct",
+      "entries": [
+        "src/math/sum.ts#sum",
+        "src/math/mean.ts#mean"
+      ]
+    }
+  ]
+}
