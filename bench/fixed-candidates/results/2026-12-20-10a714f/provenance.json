@@ -1,0 +1,12 @@
+{
+  "head": "10a714fc5389b0da44311529c5f23faecafd9015",
+  "go": "go version go1.27.4 windows/amd64",
+  "node": "v22.23.5",
+  "runner": "c555c6a40751fdd57e2bf1bb86861200ca11b25db9269ea5415000476498bb5a",
+  "oracle": "daf355fbddc1b9bc55b5e443a61734f4ff9b126b17962ad8176a3b3f73782fcf",
+  "candidates": "a8bc3cc16c679ef19479d19803da6c978ce4edc64dd915a6cdfdd05c6e737688",
+  "arms": [
+    "unified"
+  ],
+  "started": "2026-12-19T19:11:34.857Z"
+}

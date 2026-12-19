@@ -36,6 +36,8 @@ Script baselines also fail a candidate that writes anything to stdout or stderr.
 
 Seconds for review arms include build, oracle runs, reduction and compiling the regression test. Seconds for script arms exclude the one Go build per candidate; the first run of a new binary includes Windows Defender's scan, which is why flat-table is slower than table-twice.
 
+Rerun of the unified arm on 10a714f, after the fixes from the independent examination (goroutine check, 500 ms settle, UTC pin): 22 caught, 3 false PASS, 6 correct passed, 0 false FAIL, 0 incomplete, 243 s, while a second examiner ran on the same machine. [Results](results/2026-12-20-10a714f/summary.json).
+
 ## What this shows
 
 - **Against earlier REWA builds:** unified catches 22 of 25 wrong candidates, 6d2d1fe 11 and 378150a 5. None fails a correct candidate. MEASURED.
