@@ -14,15 +14,18 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { utcPin } from "../../dist/rewa/review.js";
 import { CANDIDATES } from "./candidates.mjs";
 
 const args = process.argv.slice(2);
 const out = resolve(args[0] ?? "bench-out");
 const flag = (name, fallback) => { const i = args.indexOf("--" + name); return i < 0 ? fallback : args[i + 1]; };
 const root = resolve(".");
-const ARMS = (flag("arms", "unified,old-6d2d1fe,beta-378150a,flat-table,table-twice,random-warm,random-fresh")).split(",");
-const oldDist = flag("old-dist", "C:/Users/dieut/rewa-unified-1219/repo/dist");
-const betaDist = flag("beta-dist", "C:/Users/dieut/rewa-lab/beta/dist");
+const ARMS = (flag("arms", "unified,flat-table,table-twice,random-warm,random-fresh")).split(",");
+const oldDist = flag("old-dist");
+const betaDist = flag("beta-dist");
+if (new Set(ARMS).size !== ARMS.length || ARMS.some(a => !["unified","flat-table","table-twice","random-warm","random-fresh","old-6d2d1fe","beta-378150a"].includes(a))) throw Error("Unknown or duplicate benchmark arm.");
+if (existsSync(join(out, "ledger.jsonl"))) throw Error("Choose a fresh output directory. An existing ledger cannot be reused.");
 mkdirSync(out, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), "rewa-bench-"));
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -49,9 +52,12 @@ function build(dir, code) {
   mkdirSync(join(dir, "port"), { recursive: true });
   writeFileSync(join(dir, "port", "escape.go"), code);
   writeFileSync(join(dir, "main.go"), runner);
+  mkdirSync(join(dir, "aautc"));
+  writeFileSync(join(dir, "aautc", "pin.go"), utcPin);
   writeFileSync(join(dir, "go.mod"), "module review\n\ngo 1.23\n");
   const bin = join(dir, process.platform === "win32" ? "port.exe" : "port-bin");
   const r = spawnSync("go", ["build", "-o", bin, "."], { cwd: dir, env, encoding: "utf8" });
+  if (r.status !== 0) console.error("Baseline build failed", r.error?.message ?? r.stderr?.slice(0,500));
   return r.status === 0 ? bin : undefined;
 }
 let obsN = 0;
@@ -68,8 +74,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** A baseline session: wrong if any row differs, any output appears or the process fails. */
 function check(bin, calls) {
   const r = run(bin, calls);
-  if (r.timedOut) return { verdict: "incomplete", witness: undefined };
-  if (!r.rows || r.status !== 0 || r.stdout || r.stderr) return { verdict: "failed", witness: calls.length };
+  if (r.timedOut || r.status == null || r.status === 70) return { verdict: "incomplete", witness: undefined };
+  if (r.status !== 0 || r.stdout || r.stderr) return { verdict: "failed", witness: calls.length };
+  if (!Array.isArray(r.rows) || r.rows.length !== calls.length) return { verdict: "incomplete" };
   const want = oracle(calls);
   const i = want.findIndex((w, k) => !same(w, r.rows[k]));
   return i < 0 ? { verdict: "passed" } : { verdict: "failed", witness: i + 1 };
@@ -95,17 +102,18 @@ const arms = {
     const per = Math.max(1, Math.floor(budget.calls / budget.processes));
     let first;
     for (let p = 0; p < budget.processes; p++) {
-      const calls = Array.from({ length: per }, () => table[Math.floor(rand() * table.length)]);
+      const calls = Array.from({ length: per + Number(p < budget.calls % budget.processes) }, () => table[Math.floor(rand() * table.length)]);
       const r = check(bin, calls);
-      if (r.verdict !== "passed") { first = r; break; }
+      if (r.verdict !== "passed" && (!first || first.verdict !== "failed")) first = r;
     }
-    return { ...(first ?? { verdict: "passed" }), calls: per * budget.processes, processes: budget.processes };
+    return { ...(first ?? { verdict: "passed" }), calls: budget.calls, processes: budget.processes };
   },
 };
 
 async function engine(dist) {
+  if (!dist) throw Error("Historical arms require an explicit path to a pinned build.");
   const file = join(dist, "rewa", "review.js");
-  if (!existsSync(file)) return undefined;
+  if (!existsSync(file)) throw Error("Missing engine: " + file);
   return (await import(pathToFileURL(file).href)).review;
 }
 const unified = await engine(join(root, "dist"));
@@ -116,7 +124,7 @@ const ledger = join(out, "ledger.jsonl");
 const provenance = {
   head: spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim(),
   go: spawnSync("go", ["version"], { encoding: "utf8" }).stdout.trim(), node: process.version,
-  runner: sha(runner), oracle: sha(readFileSync(oracleFile)), candidates: sha(JSON.stringify(CANDIDATES)),
+  engine: sha(readFileSync(join(root,"dist/rewa/review.js"))), utcPin: sha(utcPin), runner: sha(runner), oracle: sha(readFileSync(oracleFile)), candidates: sha(JSON.stringify(CANDIDATES)),
   arms: ARMS, started: new Date().toISOString(),
 };
 writeFileSync(join(out, "provenance.json"), JSON.stringify(provenance, null, 2) + "\n");
@@ -140,10 +148,14 @@ for (const c of CANDIDATES) {
   results.unified = engineArm(unified, "unified", dir);
   if (ARMS.includes("old-6d2d1fe")) results["old-6d2d1fe"] = engineArm(old, "old", dir);
   if (ARMS.includes("beta-378150a")) results["beta-378150a"] = engineArm(beta, "beta", dir);
-  const budget = { calls: Math.max(results.unified.calls ?? 0, table.length), processes: Math.max(results.unified.processes ?? 1, 1) };
-  const bin = build(join(work, "b-" + c.id), c.code);
+  const budget = { calls: results.unified.calls, processes: results.unified.processes };
+  const bin = ARMS.some(a => a in arms) && build(join(work, "b-" + c.id), c.code);
   for (const name of Object.keys(arms).filter(a => ARMS.includes(a))) {
     const t = Date.now();
+    if (name.startsWith("random-") && (!budget.calls || !budget.processes || budget.calls < budget.processes)) {
+      results[name] = { verdict: "incomplete", reason: "unmatched-budget" };
+      continue;
+    }
     results[name] = bin ? { ...arms[name](bin, budget), ms: Date.now() - t } : { verdict: "incomplete", reason: "build-failure" };
   }
   const row = { id: c.id, truth: c.truth, category: c.category, hidden: c.hidden ?? false, results };
@@ -172,4 +184,5 @@ for (const arm of ["unified", ...ARMS.filter(a => a !== "unified")]) {
 }
 writeFileSync(join(out, "summary.json"), JSON.stringify({ provenance, summary }, null, 2) + "\n");
 console.log(JSON.stringify(summary, null, 1));
+if (Object.values(summary).some(s => s.incomplete || s.unavailable)) process.exitCode = 3;
 rmSync(work, { recursive: true, force: true, maxRetries: 3 });

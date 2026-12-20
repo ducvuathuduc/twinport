@@ -575,7 +575,7 @@ function reduce(
 // Package review/aautc sorts before review/port and imports only time, so Go initializes it
 // first. It copies a one-zone TZif location named "Local" with abbreviation UTC into the
 // static time.Local, which is what time.Local looks like on a host set to UTC.
-const utcPin = `package aautc
+export const utcPin = `package aautc
 
 import "time"
 
