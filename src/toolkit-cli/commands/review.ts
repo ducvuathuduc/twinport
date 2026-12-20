@@ -28,12 +28,12 @@ export const reviewCommand: CommandSpec = {
   summary: "compare a port with a bundled source, reduce failures to a native test and verify a receipt by rerunning it",
   usesLlm: false,
   flags: [
-    {name:"suite",kind:"string",value:"<id>",description:"date (default), escape or integer.",example:"--suite date"},
-    {name:"target",kind:"string",value:"<language>",description:"go (default), rust, python or cargo. Integer requires rust, python or cargo.",example:"--target rust"},
+    {name:"suite",kind:"string",value:"<id>",description:"date (default), escape, integer or float.",example:"--suite date"},
+    {name:"target",kind:"string",value:"<language>",description:"go (default), rust, python or cargo. Integer requires rust, python or cargo. Float requires rust or cargo.",example:"--target rust"},
     {name:"member",kind:"string",value:"<name>",description:"Cargo workspace package name (required for multiple libraries).",example:"--member frontend"},
     {name:"example",kind:"string",value:"<port>",description:"Run the bundled bad or good port.",example:"--example bad"},
     {name:"candidate",kind:"dir",value:"<dir>",description:"Your source directory or locked Cargo package, instead of --example.",example:"--candidate review/date/good"},
-    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape or a:b for integer. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
+    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape, a:b for integer or a decimal, nan, inf or -inf for float. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
     {name:"challenge",kind:"path",value:"<file>",description:"Reviewer rows, or an object with cases and required sequences.",example:"--challenge review/more.json"},
     {name:"schedule",kind:"string",value:"full",description:"Always run the full sequence schedule.",example:"--schedule full"},
     {name:"verify",kind:"path",value:"<file>",description:"Check a receipt and repeat the comparison.",example:"--verify runs/review-ID/receipt.json"},
@@ -49,9 +49,9 @@ export const reviewCommand: CommandSpec = {
     const target = flags.target ?? "go";
     if (target !== "go" && target !== "rust" && target !== "python" && target !== "cargo")
       throw new CliStop(2,"Choose --target go, rust, python or cargo.",true);
-    if ((suite !== "date" && suite !== "escape" && suite !== "integer") || (example !== undefined && example !== "good" && example !== "bad") ||
+    if ((suite !== "date" && suite !== "escape" && suite !== "integer" && suite !== "float") || (example !== undefined && example !== "good" && example !== "bad") ||
         (example === undefined) === (flags.candidate === undefined))
-      throw new CliStop(2,"Choose --suite date, escape or integer and exactly one of --candidate <dir> or --example good|bad.",true);
+      throw new CliStop(2,"Choose --suite date, escape, integer or float and exactly one of --candidate <dir> or --example good|bad.",true);
     const candidate = example === undefined ? resolve(ctx.cwd, String(flags.candidate)) :
       fileURLToPath(new URL("../../../review/" + suite + "/" + (target === "go" ? "" : target + "/") + example,import.meta.url));
     const input = flags.input as string | undefined;

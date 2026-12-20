@@ -44,7 +44,15 @@ The original ledgers, summaries and provenance are in the local temporary output
 | Base | `rewa-lane-D-before-c5cb036` | `286cba2ed9b268b740564d135391149b8f29102d5a41f3341b14b356a10073b6` |
 | Adaptive | `rewa-lane-D-after-dfad5e94-8f70-483d-8bfc-d49a164af770` | `3a3027d57483f6276bd8af5c9089d32f7a38e3bdd75c5d34f576c8d7280832c5` |
 
+## Rust follow-up
+
+Rust source now uses the Lezer syntax tree. Static declarations, closures, macro invocations, imports, attributes, foreign declarations, synchronization or interior-mutable types, and parser errors keep the full schedule. Cargo workspaces and packages with dependencies also keep the full schedule. Only source inside the admitted candidate snapshot is parsed. [Rust grammar](https://code.haverbeke.berlin/lezer/rust) · [Lezer tree API](https://lezer.codemirror.net/docs/ref/)
+
+The separate `float` contract classifies binary64 inputs in Rust and Cargo and distinguishes NaN, both zero signs, infinity, and subnormal values. The pinned JavaScript oracle supplies expected results. [Float caller and demo](review/float/README.md)
+
+The historical float control returned exit 1 because the suite did not exist. The new build and focused Vitest run returned exit 0 with 21 passed and 24 unselected. The tests exercised both CLI and MCP, schedule selection for standalone Rust and Cargo, and native regressions for signed zero, NaN and a thread-local state bug. The package dry-run contained the float contract, pinned oracle, Cargo fixtures and compiled syntax classifier. The earlier paired Go benchmark measures the adaptive Go change prior to this follow-up.
+
 ## Limits
 
-The AST classifier is Go-only. Rust, Cargo and Python keep the full scheduler conservatively. The Rust integer caller accepts canonical signed integer pairs. NaN and negative zero need a separate floating-point caller contract and remain unverified by this lane. The string boundary supports Unicode scalar values and rejects lone UTF-16 surrogates. A short schedule still samples finite histories. Request the full schedule or supply required sequences for a known state transition. Full-suite verification belongs to integration.
+Python retains the full schedule. Rust analysis is conservative and does not expand macros or resolve imports. The float suite compares classifications instead of exact mantissas. The integer caller accepts canonical signed 64-bit integer pairs. The string boundary supports Unicode scalar values and rejects lone UTF-16 surrogates. A short schedule still samples finite histories. Request the full schedule or supply required sequences for a known state transition. Full-suite verification belongs to integration.
 

@@ -6,12 +6,17 @@ import { fileURLToPath } from "node:url";
 import { canonicalDigest, canonicalJson, sha256Hex } from "./canonical.js";
 import { type CompilerDiagnostic, CargoError, buildCargo, cargoVersion, formatCargoRegression, snapshotCargo } from "./cargo.js";
 import * as escape from "./escape-targets.js";
+import { rustRequiresFullSchedule } from "./cargo-state.js";
 import { type Call, type ScheduleMode, PATTERNS, ddmin, planSequences, scheduleOptions } from "./sequence.js";
 
 const root = fileURLToPath(new URL("../../review/", import.meta.url));
 const assets = ["contract.json", "oracle.cjs", "main.go"];
 // Review source, inputs and runner changes before accepting a new digest.
 const pins = {
+  float: [
+    "506a4fbe2cca5e84fb3a42d57e076abba5987ed33891df7e88effd9f75c37cee",
+    "2b8af3781bcd1371a252d21f09aa95023b966d0dd6f9285179ff5d55a18529bc",
+  ],
   integer: [
     "753ca6b5c0de97f490a5bc2f11bb48d1b7e3679d8739843716829faf97b63583",
     "1d9c73bacd8592bb77ee87301875e2e481a1133174b09e51ab4aa3f97d53f936",
@@ -70,7 +75,7 @@ class Stop extends Error {
 }
 
 function loadSuite(suite: Suite) {
-  if (!Object.hasOwn(pins, suite)) throw new Stop("usage", "invalid-input", "Choose date, escape or integer.");
+  if (!Object.hasOwn(pins, suite)) throw new Stop("usage", "invalid-input", "Choose date, escape, integer or float.");
   const bytes = assets.slice(0, pins[suite].length).map((name, i) => {
     let contents: Buffer;
     try { contents = readFileSync(join(root, suite, name)); }
@@ -229,6 +234,8 @@ const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
 function validRow(suite: Suite, op: unknown, value: unknown): boolean {
   if (typeof value !== "string" || value.length > 1024 || /[\uD800-\uDFFF]/u.test(value)) return false;
   if (suite === "escape") return op === "escape";
+  if (suite === "float") return op === "calculate" &&
+    (["nan", "inf", "-inf"].includes(value) || NUMBER.test(value));
   if (suite === "integer") {
     const parts = value.split(":");
     return op === "calculate" && parts.length === 2 && parts.every(n =>
@@ -294,7 +301,7 @@ function option(o: ReviewOptions, name: keyof typeof LIMITS): number {
   return v;
 }
 
-const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js", "cargo.js", "cargo-deps.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
+const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js", "cargo.js", "cargo-deps.js", "cargo-state.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
 function engineDigest(): string {
   return sha256Hex(Buffer.concat(engineFiles.map(f => existsSync(f) ? readFileSync(f) :
     readFileSync(f.replace(/\.js$/, ".ts")))));
@@ -309,11 +316,12 @@ interface Crash { process: string; calls: number; detail: string }
 function run(o: ReviewOptions, cwd: string) {
   const { suite, input, verify, target = "go" } = o;
   if (!["go", "cargo", "rust", "python"].includes(target) ||
-      (suite === "date" && target !== "go") || (suite === "integer" && target === "go"))
-    throw new Stop("usage", "unsupported-candidate", "Date requires Go. Integer supports cargo, rust and python.");
+      (suite === "date" && target !== "go") || (suite === "integer" && target === "go") ||
+      (suite === "float" && target !== "rust" && target !== "cargo"))
+    throw new Stop("usage", "unsupported-candidate", "Date requires Go. Integer supports Cargo, Rust and Python. Float requires Rust or Cargo.");
   if (o.member !== undefined && (target !== "cargo" || !/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(o.member)))
     throw new Stop("usage", "invalid-input", "Select a Cargo package by name with --target cargo --member NAME.");
-  const operation = suite === "integer" ? "calculate" : "escape";
+  const operation = suite === "integer" || suite === "float" ? "calculate" : "escape";
   const { contract, runner, oracle } = loadSuite(suite);
   const settings = {
     seed: option(o, "seed"), budget: option(o, "budget"), sessions: option(o, "sessions"),
@@ -332,6 +340,7 @@ function run(o: ReviewOptions, cwd: string) {
     const op = suite === "date" ? "format" : operation;
     if (!validRow(suite, op, input))
       throw new Stop("usage", "invalid-input", suite === "integer" ? "Use a:b with two canonical signed 64-bit integers." :
+        suite === "float" ? "Use a decimal binary64 input, nan, inf or -inf." :
         "Use a finite millisecond timestamp or invalid for date, or up to 1024 characters for escape.");
     extra = { op, value: input, group: "extra" };
     cases.push(extra);
@@ -410,9 +419,12 @@ function run(o: ReviewOptions, cwd: string) {
     if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
   } else if (target === "cargo") {
     cargo = buildCargo(cwd, files, escape.rustDriver(operation), o.member);
+    requiresFullSchedule = !cargo.adaptiveEligible ||
+      files.some(f => f.name.endsWith(".rs") && rustRequiresFullSchedule(f.code, true));
   } else {
     writeFileSync(join(cwd, files[0].name), files[0].code);
     const rust = target === "rust";
+    if (rust) requiresFullSchedule = rustRequiresFullSchedule(files[0].code, false);
     writeFileSync(join(cwd, rust ? "main.rs" : "main.py"), rust ? escape.rustDriver(operation) : escape.pythonDriver(operation));
     const args = rust ? ["--edition=2021","main.rs","-o",binary] :
       ["-I","-B","-S","-c","compile(open('port.py', 'rb').read(), 'port.py', 'exec')"];

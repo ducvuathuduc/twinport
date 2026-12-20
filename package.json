@@ -11,6 +11,7 @@
     "url": "https://github.com/ducvuathuduc/twinport/issues"
   },
   "dependencies": {
+    "@lezer/rust": "1.0.3",
     "@modelcontextprotocol/sdk": "1.32.2",
     "typescript": "^5.9.3",
     "zod": "^3.25"

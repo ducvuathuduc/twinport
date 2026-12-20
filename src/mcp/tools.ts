@@ -146,10 +146,10 @@ export const TOOL_SCHEMAS = {
     },
   },
   review: {
-    description: "Review a user-provided migration candidate against date, escape or integer and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
+    description: "Review a user-provided migration candidate against date, escape, integer or float and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
     shape: {
-      suite: z.enum(["date", "escape", "integer"]).describe("Built-in review suite."),
-      target: z.enum(["go", "rust", "python", "cargo"]).describe("Go by default. Escape and integer support port.rs, port.py or a locked Cargo library. Run only trusted code.").optional(),
+      suite: z.enum(["date", "escape", "integer", "float"]).describe("Built-in review suite."),
+      target: z.enum(["go", "rust", "python", "cargo"]).describe("Go by default. Escape and integer support port.rs, port.py or a locked Cargo library. Float supports port.rs and locked Cargo libraries. Run only trusted code.").optional(),
       member: str("Cargo workspace package name. Required when more than one library is present.").optional(),
       candidate: str("Candidate directory inside the server's working directory. Relative paths start there."),
       input: z.string().describe("Optional literal input to the review suite.").optional(),

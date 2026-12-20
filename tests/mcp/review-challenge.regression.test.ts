@@ -52,6 +52,7 @@ beforeAll(async () => {
     cpSync(join(ROOT, "review", "escape", target, "good"), join(project, target), { recursive: true });
   }
   cpSync(join(ROOT, "review/integer/cargo/good"), join(project, "crate"), {recursive:true});
+  cpSync(join(ROOT, "review/float/rust/good"), join(project, "float"), {recursive:true});
   port("onlyextra", `if value == ${JSON.stringify(PRIVATE)} { return value }`);
   cpSync(join(ROOT, "review/escape/good"), join(project, "good"), { recursive: true });
   writeFileSync(join(project, "cases", "private.json"), JSON.stringify([{ op: "escape", value: PRIVATE }]));
@@ -83,6 +84,11 @@ describe("review over MCP never narrows the reviewer's scope", () => {
     expect(await call(replay.arguments)).toMatchObject({decision:"passed",verified:true,coverage:{scheduleMode:"full"}});
     expect(await call({...replay.arguments,schedule:"short"})).toMatchObject({status:"invalid arguments"});
   }, 120000);
+
+  it.skipIf(spawnSync("rustc", ["--version"]).status !== 0)("exposes the float suite over MCP", async () => {
+    const result = await call({suite:"float", target:"rust", candidate:"float", input:"nan", sessions:0, randomCalls:0});
+    expect(result).toMatchObject({decision:"passed", extra:{expected:["nan","",""], actual:["nan","",""]}});
+  }, 60000);
 
   it("rejects misspelt and unsupported fields instead of ignoring them", async () => {
     for (const field of ["challange", "sequences", "runsDir", "inputs"]) {

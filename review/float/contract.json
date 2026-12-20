@@ -1,0 +1,77 @@
+{
+  "schema": "rewa.review/2",
+  "id": "float",
+  "source": "review/float/oracle.cjs",
+  "caller": "calculate(value: string): string; classify a decimal binary64 input (or nan, inf, -inf) into nan, signed zero, signed infinity, signed subnormal, or signed normal",
+  "effects": {
+    "stdout": "empty",
+    "stderr": "empty"
+  },
+  "sequences": {
+    "mixed": true,
+    "oracle": "stateless",
+    "reset": "fresh process"
+  },
+  "cases": [
+    {
+      "op": "calculate",
+      "value": "0"
+    },
+    {
+      "op": "calculate",
+      "value": "-0"
+    },
+    {
+      "op": "calculate",
+      "value": "nan"
+    },
+    {
+      "op": "calculate",
+      "value": "inf"
+    },
+    {
+      "op": "calculate",
+      "value": "-inf"
+    },
+    {
+      "op": "calculate",
+      "value": "1"
+    },
+    {
+      "op": "calculate",
+      "value": "-1"
+    },
+    {
+      "op": "calculate",
+      "value": "1e999"
+    },
+    {
+      "op": "calculate",
+      "value": "-1e999"
+    },
+    {
+      "op": "calculate",
+      "value": "1e-999"
+    },
+    {
+      "op": "calculate",
+      "value": "-1e-999"
+    },
+    {
+      "op": "calculate",
+      "value": "5e-324"
+    },
+    {
+      "op": "calculate",
+      "value": "-5e-324"
+    },
+    {
+      "op": "calculate",
+      "value": "2.2250738585072014e-308"
+    },
+    {
+      "op": "calculate",
+      "value": "-2.225073858507201e-308"
+    }
+  ]
+}

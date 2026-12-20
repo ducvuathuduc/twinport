@@ -495,7 +495,7 @@ export function formatCargoRegression(files: CargoFile[], source: string, member
   ].join("\n");
 }
 
-export function buildCargo(cwd: string, files: CargoFile[], driver: string, member?: string): { binary: string; compileRegression: (source: string) => string } {
+export function buildCargo(cwd: string, files: CargoFile[], driver: string, member?: string): { binary: string; adaptiveEligible: boolean; compileRegression: (source: string) => string } {
   const selected = selectLibrary(files, member);
   const driverCode = bindPort(driver);
   const dir = mkdtempSync(join(realpathSync(cwd), "cargo-"));
@@ -534,5 +534,6 @@ export function buildCargo(cwd: string, files: CargoFile[], driver: string, memb
       "--extern", "port=" + library, input, "-o", output], env);
     return output;
   }
-  return { binary: compile(driverCode), compileRegression: source => compile(bindPort(source)) };
+  return { binary: compile(driverCode), adaptiveEligible: !selected.workspace && !selected.hasDependencies && !selected.vendored,
+    compileRegression: source => compile(bindPort(source)) };
 }

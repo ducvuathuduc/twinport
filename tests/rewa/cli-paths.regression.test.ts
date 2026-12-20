@@ -47,6 +47,13 @@ function copy(name: string, from = "review/escape/good") {
   return dir;
 }
 
+it.skipIf(spawnSync("rustc", ["--version"]).status !== 0)("exposes the float suite in the public CLI", () => {
+  const result = cli(work, "--suite", "float", "--target", "rust", "--example", "bad", "--sessions", "0",
+    "--random-calls", "0", "--input=-0", "--runs-dir", join(work, "float-runs"));
+  expect(result).toMatchObject({status:1, json:{suite:"float", witness:{value:"-0"},
+    extra:{expected:["-0","",""], actual:["0","",""]}, regressionCheck:"fails on this candidate"}});
+}, 60000);
+
 describe.skipIf(!go)("review never changes the candidate it checks", () => {
   it("keeps the candidate byte-identical across review, verify and verify with --candidate .", () => {
     const dir = copy("dot");

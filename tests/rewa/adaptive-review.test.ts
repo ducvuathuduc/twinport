@@ -5,6 +5,27 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { review } from "../../src/rewa/review.js";
 
+const hasRust = spawnSync("rustc", ["--version"]).status === 0;
+it.skipIf(!hasRust)("runs a full schedule when a Rust thread-local changes later calls", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rewa-rust-state-"));
+  try {
+    const candidate = join(dir, "port");
+    mkdirSync(candidate);
+    const source = readFileSync("review/escape/rust/good/port.rs", "utf8").replace("pub fn escape(", "fn escape_pure(");
+    writeFileSync(join(candidate, "port.rs"), source + `
+thread_local! { static CALLS: std::cell::Cell<u32> = std::cell::Cell::new(0); }
+pub fn escape(value: &str) -> String {
+    let n = CALLS.with(|cell| { let n = cell.get() + 1; cell.set(n); n });
+    if n == 12 { return "bad".to_owned(); }
+    escape_pure(value)
+}
+`);
+    const result = review({target:"rust", suite:"escape", candidate, runsDir:join(dir,"runs")});
+    expect(result, JSON.stringify(result.failure)).toMatchObject({decision:"failed", failures:0,
+      coverage:{scheduleMode:"full"}, regressionCheck:"fails on this candidate"});
+  } finally { rmSync(dir, {recursive:true, force:true}); }
+}, 120000);
+
 const hasGo = spawnSync("go", ["version"]).status === 0;
 it.skipIf(!hasGo)("shortens a stateless Go review, binds the choice and honors required sequences", () => {
   const dir = mkdtempSync(join(tmpdir(), "rewa-adaptive-"));
