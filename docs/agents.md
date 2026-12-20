@@ -1,6 +1,8 @@
 # Set up REWA for a coding agent
 
-Run `rewa doctor` to check the runtime and `rewa demo` to run the bundled Go port review. Preview settings with `rewa setup --agent all --dry-run`, then run `rewa setup --agent <id>` for the client you use.
+Run `rewa setup`, choose your coding agents, and review the files REWA will update. Approve the changes, restart the selected agents, and paste the example task into one of them. If that configuration is already in place, setup will tell you which agents to open.
+
+For scripts, use `rewa setup --agent <id>`. Preview every adapter with `rewa setup --agent all --dry-run`. Run `rewa doctor` to check the runtime or `rewa demo` to see REWA detect a behavioral difference and replay the corrected port's receipt.
 
 Project adapters write under the current directory. User adapters write in the client’s settings directory. Inspect a project config before committing it because it may contain paths specific to your machine. The generated launch uses the current Node executable and the installed REWA MCP server. When setup runs through npm’s execution cache, setup uses the cached package lock to recover the release URL or local tarball and configures npm to locate it again. Keep a local tarball at its configured path.
 
@@ -41,3 +43,19 @@ The `tested` rows completed setup, a second unchanged run, and uninstall with te
 The `config-only` entries were written and parsed in tests. For Aider, run `aider --read AGENTS.md` in the project that received the instructions.
 
 REWA installs the `rewa-port` skill for Claude Code, Codex CLI, Gemini CLI, Kiro, and OpenCode. Source paths and the rest of the adapter settings live in `src/setup/catalog.ts`.
+
+## Review hooks for Go ports
+
+In a trusted project with a Go candidate in `port/`, preview `rewa setup --agent claude-code --hook-suite escape --dry-run`. Remove `--dry-run` to install. Choose `date` instead of `escape` when the port follows the date suite. Setup leaves an existing hook definition in place if the path conflicts. Local Node must be on PATH for clients that use shell commands.
+
+After a detected edit to `port/`, the hook runs a short review. At turn end it runs a full review and independently replays the receipt before accepting a pass. Hooks run the candidate locally and put their evidence under the system temporary directory. Edits made through a tool without a file event can still be checked by the turn-end hook.
+
+| Client | Turn-end behavior | Hook docs |
+| --- | --- | --- |
+| Claude Code | Returns a Stop block on failed review | [Hooks](https://code.claude.com/docs/en/hooks) |
+| Codex CLI | Requests continuation on failed review after the definitions are trusted | [Hooks and trust](https://learn.chatgpt.com/docs/hooks) |
+| Gemini CLI | Rejects the response on failed review and requests a retry | [Hooks](https://geminicli.com/docs/hooks/reference/) |
+| Cursor | Asks the client to continue through its stop follow-up mechanism | [Hooks](https://cursor.com/blog/agent-best-practices) |
+| Kiro IDE and CLI V3 | Reports the result through the Stop hook's command output | [Hooks](https://kiro.dev/docs/hooks/) |
+
+Cursor applies its own loop limit. Kiro documents Stop as a post-processing event. Use an explicit `rewa review` and verify the receipt where the host cannot enforce continuation.

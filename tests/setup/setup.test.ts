@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -151,4 +151,16 @@ test("malformed JSONC, duplicate keys and a foreign skill are left intact", () =
   run(ctx, ["setup", "--agent", "claude-code"], 1);
   run(ctx, ["setup", "--uninstall"]);
   expect(readFileSync(skill, "utf8")).toBe("Private skill\n");
+});
+
+test("project setup leaves a configuration outside a linked project folder alone", () => {
+  const ctx = sandbox();
+  const external = join(ctx.home, "outside-project");
+  mkdirSync(external);
+  const config = join(external, "settings.json");
+  const initial = '{"other":true}';
+  writeFileSync(config, initial);
+  symlinkSync(external, join(ctx.cwd, ".zed"), process.platform === "win32" ? "junction" : "dir");
+  run(ctx, ["setup", "--agent", "zed"], 1);
+  expect(readFileSync(config, "utf8")).toBe(initial);
 });

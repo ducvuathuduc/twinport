@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { isDeepStrictEqual } from "node:util";
 import { entry, installEntry, uninstallEntry, type Format, type Settings } from "./config.js";
@@ -14,9 +14,9 @@ export interface SetupContext {
 
 type Definition =
   | { kind: "config"; path: string[]; format: Format; value: Settings }
-  | { kind: "text"; text: string; standalone?: boolean };
+  | { kind: "text"; text: string; standalone?: boolean; label?: string };
 
-export type Target = Definition & { file: string; id: string };
+export type Target = Definition & { file: string; id: string; projectRoot?: string };
 type Undo = { offset: number; length: number };
 type RecordFile = {
   version: 1;
@@ -29,6 +29,25 @@ type RecordFile = {
 const digest = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
 const hash = (value: string | undefined) => value === undefined ? undefined : digest(value);
 const code = (error: unknown) => (error as NodeJS.ErrnoException).code;
+
+function verifyProjectPath(target: Target) {
+  if (!target.projectRoot) return;
+  const project = realpathSync(target.projectRoot);
+  let parent = dirname(target.file);
+  while (true) {
+    try {
+      const actual = realpathSync(parent);
+      const child = relative(project, actual);
+      if (isAbsolute(child) || child === ".." || child.startsWith(".." + sep)) {
+        throw new Error("project config directory resolves outside the project");
+      }
+      return;
+    } catch (error) {
+      if (code(error) !== "ENOENT" || parent === dirname(parent)) throw error;
+      parent = dirname(parent);
+    }
+  }
+}
 
 function read(file: string): string | undefined {
   try {
@@ -71,12 +90,12 @@ function splitBom(raw: string): [bom: string, body: string] {
 function update(target: Target, existing: string | undefined) {
   const raw = existing ?? "";
   if (target.kind === "text") {
-    if (target.standalone && existing !== undefined) throw new Error("skill file already exists");
+    if (target.standalone && existing !== undefined) throw new Error("generated file already exists");
     if (raw.includes(target.text)) throw new Error("existing REWA instructions are not managed by setup");
     return raw + (raw && !raw.endsWith("\n") ? "\n\n" : raw ? "\n" : "") + target.text;
   }
   const [bom, body] = splitBom(raw);
-  if (entry(target.format, body, target.path) !== undefined) throw new Error("a rewa server already exists");
+  if (entry(target.format, body, target.path) !== undefined) throw new Error("the requested configuration entry already exists");
   return bom + installEntry(target.format, body, target.path, target.value);
 }
 
@@ -107,7 +126,7 @@ function removeEntry(record: RecordFile, raw: string): string | undefined {
 function describe(target: Target) {
   return target.kind === "config"
     ? target.path.join(" -> ") + " = " + JSON.stringify(target.value)
-    : "rewa-port instructions";
+    : target.label ?? "rewa-port instructions";
 }
 
 function ownedName(state: string, target: Target): string {
@@ -130,6 +149,7 @@ function install(options: Options, state: string): Result {
   const result: Result = { lines: [], failed: false };
   for (const target of options.targets) {
     try {
+      verifyProjectPath(target);
       const metadataFile = ownedName(state, target);
       const metadata = read(metadataFile);
       const existing = read(target.file);
@@ -177,6 +197,7 @@ function remove(options: Options, state: string): Result {
       if (options.agent !== "all" && options.agent !== target.id) continue;
       if (ownedName(state, target) !== metadataFile) throw new Error("setup state path mismatch");
       label = target.file;
+      verifyProjectPath(target);
       const current = read(target.file);
       if (current !== undefined && hash(current) !== record.before) {
         if (!matches(target, current)) throw new Error("managed entry was edited");

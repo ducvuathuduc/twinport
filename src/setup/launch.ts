@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type Launch = { command: string; args: string[] };
@@ -30,4 +30,21 @@ export function mcpLaunch(
     throw new Error("cannot identify the cached REWA tarball. Run setup from a persistent install.");
   }
   return { command: process.execPath, args: [join(dirname(npm), "npm-cli.js"), "exec", "--yes", "--ignore-scripts", "--package=" + spec, "--", "rewa-mcp"] };
+}
+
+export function rewaLaunch(env: NodeJS.ProcessEnv): Launch {
+  const launch = mcpLaunch(env);
+  const args = launch.args.at(-1) === "rewa-mcp"
+    ? [...launch.args.slice(0, -1), "rewa"]
+    : [fileURLToPath(new URL("../rewa-cli.js", import.meta.url))];
+  return { command: launch.command, args };
+}
+
+export function withLocalPaths(ctx: { home: string; env: NodeJS.ProcessEnv }): NodeJS.ProcessEnv {
+  const folders = [join(ctx.home, ".local", "go", "bin"), join(ctx.home, ".cargo", "bin")].filter(existsSync);
+  if (!folders.length) return ctx.env;
+  const inherited = Object.entries(ctx.env).find(([key]) => key.toLowerCase() === "path")?.[1] ?? "";
+  const env = Object.fromEntries(Object.entries(ctx.env).filter(([key]) => key.toLowerCase() !== "path"));
+  env.PATH = [...folders, inherited].join(delimiter);
+  return env;
 }
