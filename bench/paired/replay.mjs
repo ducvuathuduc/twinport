@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { dev, more } from "./inputs.mjs";
 import { probe } from "./probe.mjs";
 
 const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
@@ -17,6 +18,7 @@ assert.equal(new Set(tasks.map(t => t.repo)).size, tasks.length);
 assert.equal(Object.keys(attempts).length, tasks.length * 5);
 const audit = process.argv.includes("--audit") ? JSON.parse(read("audit-inputs.json")) : null;
 const totals = {draft:0, A:0, B:0, A2:0, B2:0, selectedA:0, selectedB:0};
+const control = process.argv.includes("--control");
 const cache = new Map();
 const outcome = r => ({status:r.status, calls:r.calls, misses:r.misses, first:r.first});
 for (const [i, task] of tasks.entries()) {
@@ -30,6 +32,23 @@ for (const [i, task] of tasks.entries()) {
     assert.ok(!inputs.some(x => task.examples.includes(x) || task.hidden.includes(x)));
   }
   const summary = {repo:task.repo};
+  if (control) {
+    for (const [label,values,digest,feedback] of [
+      ["first",dev(task),p.draft,p.B.feedback],
+      ["followup",more(task),p.B.sha256,f.B.feedback],
+    ]) {
+      assert.ok(!values.some(x => task.hidden.includes(x) || audit?.[task.fn].includes(x)));
+      const code = ports[digest];
+      assert.equal(hash(code),digest);
+      const flat = probe(task, code, values);
+      assert.ok(!["incomplete","refused"].includes(flat.status));
+      summary[label] = {flat:flat.status, scheduled:feedback.status,
+        sameFirst:JSON.stringify(flat.first)===JSON.stringify(feedback.first),
+        plainCalls:flat.calls,scheduledCalls:feedback.calls};
+    }
+    console.log(JSON.stringify(summary));
+    continue;
+  }
   for (const arm of ["draft","A","B","A2","B2"]) {
     const meta = attempts[i+"-"+arm];
     assert.ok(meta.capped && meta.exit === 0 && meta.stop === "stop" && meta.model === "step-5");
@@ -61,4 +80,4 @@ for (const [i, task] of tasks.entries()) {
   }
   console.log(JSON.stringify(summary));
 }
-console.log(JSON.stringify({tasks:tasks.length, audit:!!audit, totals}));
+if (!control) console.log(JSON.stringify({tasks:tasks.length, audit:!!audit, totals}));

@@ -27,3 +27,4 @@ site/assets/rewa-review.svg -text
 
 # The scorer checks exact plan and submission bytes before offline replay.
 bench/agent-ports/** -text whitespace=cr-at-eol
+bench/paired/** text eol=lf

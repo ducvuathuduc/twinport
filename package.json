@@ -112,7 +112,8 @@
     "rewa:project": "node dist/rewa-cli.js project --manifest examples/date-fns-isvalid/project.json --sha256 337a10f24631751deadd57083c1d6b3af7648355f93683ef3c427aa0b468c836",
     "benchmark": "node bench/ports.mjs",
     "benchmark:go": "node bench/fixed-candidates/run.mjs",
-    "benchmark:agents": "node bench/agent-ports/run.mjs"
+    "benchmark:agents": "node bench/agent-ports/run.mjs",
+    "benchmark:paired": "node bench/paired/replay.mjs"
   },
   "type": "module",
   "version": "0.2.0-beta.1"
