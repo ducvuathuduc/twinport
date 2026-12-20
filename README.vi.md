@@ -100,11 +100,13 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 | Contract TypeScript → Go từ trace đã ghi | Beta | `check`, `verify` |
 | Quy tắc C# `Charge` phục dựng → bản xem trước Go | Xem trước, luôn unverified | `handoff` |
 | Engine parity TypeScript hoặc Python → Go, JavaScript hoặc Python → TypeScript | Bản phát hành cũ | CLI và MCP `twinport` |
-| Thư viện Rust nhiều module, không có dependency ngoài | Thử nghiệm | [Cargo](review/README.md#cargo-libraries) |
+| Thư viện và workspace Rust | Chọn package, dùng thư viện nội bộ và crate bên ngoài đã lưu trong vendor | [Cargo](review/README.md#cargo-libraries) |
 | Phép nhân cộng số nguyên chính xác | Rust, Cargo và Python | [Kiểm tra biên](review/README.md#exact-integer-arithmetic) |
-| Cargo workspace, nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
+| Nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
 
 ## Bằng chứng
+
+Thử Step 5 trên 12 hàm JavaScript cho kết quả hòa sau một lượt sửa. Mỗi bên qua tám bài. [Cách đo và vòng sửa tiếp theo](docs/benchmark-plan.md#step-5-paired-pilot).
 
 Dùng `npm run benchmark:agents` từ repo đã build để chấm lại mười bản Rust do hai agent viết cho năm hàm JavaScript. [Cách chấm](docs/benchmark-plan.md#agent-written-ports).
 

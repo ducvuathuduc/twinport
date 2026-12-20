@@ -21,6 +21,12 @@ Run `npm run benchmark:agents` from a built source checkout. This command replay
 
 Two coding agents independently translated public functions from toidentifier, encodeurl, range-parser, negotiator and ipaddr.js. The first four allowed local comparisons. The last was a separate first-draft task with just the source, compiler and three examples. On Windows with Rust 1.100.1 and Node 22.23.5, all ten submissions matched 22 example checks and 272 additional checks across both agents. No counterexample was found in this pilot. It does not measure the effect of REWA on an agent. Only the original tasks were new to the evaluation set. These inputs are now public regression data.
 
+## Step 5 paired pilot
+
+From the source checkout, `npm run benchmark:paired` replays saved Rust outputs locally. Add `-- --audit` to test new inputs or `-- --audit --control` to compare the same development inputs with and without scheduled replay. No inference runs in these commands. The fixtures and full method are in `bench/paired/` in the source tree.
+
+One repair per side yielded eight of twelve tasks on both sides. The two arms disagreed on Axios and Marked. A follow-up using the same tasks and a second repair plus a development-test fallback yielded eight and ten. On a separate set of 240 inputs collected after freezing the submissions the corresponding scores were nine and eight after one repair, then nine and ten after the fallback. This is a small function-level experiment. It does not establish better migration accuracy across projects.
+
 ## Research questions
 
 | Question | Experiment | Status |

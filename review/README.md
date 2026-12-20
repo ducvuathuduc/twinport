@@ -4,7 +4,7 @@ REWA compares a trusted port with pinned JavaScript behavior. It reports calls a
 
 ## Cargo libraries
 
-Use `--target cargo` for a Rust library with nested modules. The input is one dependency-free crate with `Cargo.toml`, `Cargo.lock` and `src/lib.rs`. Other Rust source files may live under `src/`. Run `cargo generate-lockfile --offline` yourself if you own the crate and need its first lockfile. REWA never updates the candidate.
+Use `--target cargo` for one Rust library or a [workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html) of libraries. From a built checkout:
 
 ~~~sh
 node dist/rewa-cli.js review --target cargo --suite integer --example bad --json
@@ -12,12 +12,23 @@ node dist/rewa-cli.js review --target cargo --suite integer --example good --inp
 node dist/rewa-cli.js review --target cargo --suite escape --candidate review/escape/cargo/good --challenge review/escape/unicode.json --json
 ~~~
 
-For MCP, pass `{"suite":"integer","target":"cargo","candidate":"path/to/library"}`. Use the returned replay arguments verbatim. The manifest, lockfile, nested modules, Cargo and rustc versions, platform, oracle and inputs are bound to the receipt. Rebuilds in `target/` and the emitted `rewa_regression.rs` are excluded.
+For a workspace, point `--candidate` at the directory containing the workspace manifest and shared lockfile. Select the **package name**, not the directory name. For example, if `api` exports `calculate` and calls a sibling library `math`:
 
-The offline build uses [cargo build --frozen --lib](https://doc.rust-lang.org/cargo/commands/cargo-build.html) in a temporary directory. It uses the debug profile. The emitted Rust file includes the build and link commands for that crate. After inspecting the file, place it beside the manifest, run those commands there and execute `./target/check` or `.\target\check.exe`. The comparison uses an external library binding, so a private helper alone cannot pass the public call.
+~~~sh
+node dist/rewa-cli.js review --suite integer --target cargo --candidate ./workspace --member api --json
+~~~
+
+The corresponding MCP arguments are `{"suite":"integer","target":"cargo","candidate":"workspace","member":"api"}`. The member is required for multiple packages. Each invocation tests one public entry point. The receipt binds the selected name, manifests, sources, lockfile and vendored files, even for members that were not executed. Use separate reviews for other APIs.
+
+### Supported input layout
+
+- Use a root package or virtual workspace with explicit member paths. Each package needs a conventional `src/lib.rs`. Place nested modules under `src/`. Link siblings with a relative dependency such as `math = { path = "../math" }`. Path dependencies must stay in the declared package set.
+- Use one root `Cargo.lock`. For registry dependencies prepare a trusted [Cargo vendor directory](https://doc.rust-lang.org/cargo/commands/cargo-vendor.html) at `vendor/`. REWA uses [local source replacement](https://doc.rust-lang.org/cargo/reference/source-replacement.html) and checks the file set, file hashes and package checksum metadata against lockfile v3 or v4. Independently verify the vendor tree and lockfile before accepting them. An author who controls both can change them together.
+- REWA accepts a restricted manifest subset, up to 16 packages, 32 local Rust files of at most 128 KiB each and up to 16 MiB of UTF-8 vendor content. Omit unrelated files, custom Cargo configuration, workspace globs, build scripts, Git dependencies, linked files, binaries and procedural macros. Unsupported inputs produce a usage or incomplete result.
+- The [frozen debug build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) runs on a scratch copy. The review does not download dependencies or change the original. `target/` and `rewa_regression.rs` are excluded. Follow the emitted reproduction header to build the selected library and link against the actual [Cargo artifact paths](https://doc.rust-lang.org/cargo/reference/external-tools.html#artifact-messages). Run `./target/check` or `.\target\check.exe`.
 
 > [!WARNING]
-> Review accepts a narrow manifest subset, at most 32 UTF-8 source files of 128 KiB each, and no other root files except the two outputs above. Workspaces, third-party dependencies, custom build scripts, linked files and nonstandard layouts are unsupported. The input checks are conservative. They do not sandbox code or guarantee absence of external effects.
+> Review only trusted code. Offline dependency resolution does not isolate what the compiled program can read, write or send.
 
 ## Exact integer arithmetic
 

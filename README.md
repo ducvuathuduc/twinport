@@ -115,13 +115,15 @@ The challenge file holds inputs the agent never saw, and can list call sequences
 | TypeScript → Go contracts from recorded traces | Beta | `check`, `verify` |
 | Reconstructed C# `Charge` rule → Go preview | Preview, always unverified | `handoff` |
 | TypeScript or Python → Go, JavaScript or Python → TypeScript parity engine | Earlier release | `twinport` CLI and MCP |
-| Locked Rust library with nested modules | Experimental, dependency-free | [Cargo guide](review/README.md#cargo-libraries) |
+| Locked Rust libraries and workspaces | Explicit members, local paths and vendored crates | [Cargo guide](review/README.md#cargo-libraries) |
 | Exact integer arithmetic | Rust, Cargo and Python | [Boundary checks](review/README.md#exact-integer-arithmetic) |
-| Cargo workspaces, runtime upgrades, whole repositories | Research, not supported | [Roadmap](docs/roadmap.md) |
+| Runtime upgrades and whole-repository verification | Research, not supported | [Roadmap](docs/roadmap.md) |
 
 The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds `review`, `handoff` and `project` for 12. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
 
 ## Evidence
+
+A paired Step 5 pilot on twelve JavaScript functions tied after one repair. Each workflow passed eight tasks. [Method and second-round results](docs/benchmark-plan.md#step-5-paired-pilot).
 
 Use `npm run benchmark:agents` from the source checkout to replay ten frozen Rust translations against five original JS functions. [Benchmark protocol](docs/benchmark-plan.md#agent-written-ports).
 

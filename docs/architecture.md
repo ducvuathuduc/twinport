@@ -2,7 +2,7 @@
 
 REWA has two verification paths that share receipts, exit codes and the CLI/MCP front ends. Review compares a Go, Rust or Python candidate with a pinned bundled oracle. Check, verify and project compare a candidate with a recorded trace under a reviewed contract. Neither path calls a model.
 
-Rust and Python support escape and integer. The Cargo adapter builds a dependency-free Rust library in a temporary directory. The adapters in `src/rewa/escape-targets.ts` and `src/rewa/cargo.ts` share the planner, oracle, reducer and verifier with Go. They execute trusted user code with the user’s OS permissions.
+Rust and Python support escape and integer. The Cargo adapter builds a selected Rust library with local and checksum-checked vendored dependencies in a temporary directory. The adapters in `src/rewa/escape-targets.ts` and `src/rewa/cargo.ts` share the planner, oracle, reducer and verifier with Go. They execute trusted user code with the user’s OS permissions.
 
 ## Modules
 
@@ -51,7 +51,7 @@ The MCP server rejects unknown argument fields, strips approval-like fields, con
 | TypeScript → Go, contract engine | Node adapter | Yes | Yes | Traces | Session obligations not yet | `project` | No | Beta |
 | Python → Go, JavaScript → TypeScript, Python → TypeScript | Adapters | Yes | Yes | Traces | No | No | No | Earlier release |
 | Lodash escape or exact integers → Rust or Python | Pinned | Single file | Yes | escape or calculate | Yes | No | No | Experimental |
-| JS → Rust library | Pinned | Frozen Cargo, one crate | Yes | escape or calculate | Yes | No | No | Experimental |
+| JS → Rust library | Pinned | Frozen Cargo, one selected member | Yes | escape or calculate | Yes | No | No | Experimental |
 | C# reconstruction → Go | Narrow grammar | Fixture | Fixture | No | No | No | No | Preview |
 
 ## Exit codes
