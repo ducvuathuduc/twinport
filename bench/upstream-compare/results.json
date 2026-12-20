@@ -1,0 +1,26 @@
+{
+  "environment": { "platform": "windows/amd64", "node": "22.23.5", "go": "1.27.4", "cargo": "1.100.1" },
+  "rustAnythingRelease": { "version": "6.3.0", "commit": "eb1940ff64a678511e25e2cc1d4f883b210fcd73" },
+  "goAnythingRelease": { "version": "0.4.2", "commit": "a18b1336993c460d9f8ea50329c1be2f2c03f217" },
+  "rustAppHH": {
+    "record": { "exit": 0, "cases": 2 },
+    "upstreamReplay": { "exit": 0, "passed": 2, "total": 2, "skipped": 0 },
+    "rewaReplayWithSchedule": { "exit": 1, "decision": "failed", "tableMatched": 11, "tableTotal": 11, "orderedMatched": 4441, "orderedTotal": 4528, "witnessLength": 2, "isolatedCallMatches": true },
+    "rewaIndependentVerification": { "exit": 1, "verified": true },
+    "nativeRegression": { "hhExit": 1, "goodExit": 0, "command": "go test -count=1 -run ^TestREWASequence$ ." }
+  },
+  "rustSelftest": {
+    "exit": 1,
+    "passed": false,
+    "rows": [
+      { "id": "hard-coded-table", "status": "unexpected", "blocker": "dlltool.exe unavailable in the Windows GNU toolchain" },
+      { "id": "good-port", "status": "unexpected", "blocker": "libnode.dll and dlltool.exe unavailable in the Windows GNU toolchain" }
+    ],
+    "notRun": []
+  },
+  "goUnitHH": {
+    "bridge": { "exit": 0, "kind": "wasm" },
+    "record": { "exit": 2, "blocker": "the Go Anything Windows process runner returned fork/exec node.exe: not supported by windows" },
+    "gate": { "exit": 1, "passed": false, "failedChecks": ["gofmt", "coverage", "behavior"] }
+  }
+}
