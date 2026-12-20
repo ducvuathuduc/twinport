@@ -48,6 +48,13 @@ describe("npm package contents", () => {
       "dist/rewa/review.js",
       "dist/rewa/sequence.js",
       "dist/rewa/escape-targets.js",
+      "dist/rewa/cargo.js",
+      "review/integer/contract.json",
+      "review/integer/oracle.cjs",
+      "review/integer/cargo/good/Cargo.lock",
+      "review/integer/cargo/bad/src/lib.rs",
+      "review/escape/cargo/good/Cargo.toml",
+      "review/escape/unicode.json",
       "review/escape/rust/good/port.rs",
       "review/escape/rust/bad/port.rs",
       "review/escape/python/good/port.py",
@@ -70,6 +77,6 @@ describe("npm package contents", () => {
     // The README links to a few top-level documents; they ship, the rest of docs/ and bench/ does not.
     const linked = new Set(["docs/README.md", "docs/project.md", "docs/architecture.md", "docs/roadmap.md", "docs/benchmark-plan.md", "docs/legacy/migration-agent.md", "bench/fixed-candidates/README.md"]);
     expect(files.filter((f) => forbidden.test(f) && !linked.has(f))).toEqual([]);
-    expect(files.filter((f) => f.includes("/.cache/") || f.startsWith("runs/"))).toEqual([]);
+    expect(files.filter((f) => f.includes("/target/") || f.includes("/.cache/") || f.startsWith("runs/"))).toEqual([]);
   });
 });

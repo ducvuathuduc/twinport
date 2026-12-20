@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canonicalDigest, canonicalJson, sha256Hex } from "./canonical.js";
+import { CargoError, buildCargo, cargoVersion, formatCargoRegression, snapshotCargo } from "./cargo.js";
 import * as escape from "./escape-targets.js";
 import { type Call, PATTERNS, ddmin, planSequences } from "./sequence.js";
 
@@ -11,6 +12,10 @@ const root = fileURLToPath(new URL("../../review/", import.meta.url));
 const assets = ["contract.json", "oracle.cjs", "main.go"];
 // Review source, inputs and runner changes before accepting a new digest.
 const pins = {
+  integer: [
+    "753ca6b5c0de97f490a5bc2f11bb48d1b7e3679d8739843716829faf97b63583",
+    "1d9c73bacd8592bb77ee87301875e2e481a1133174b09e51ab4aa3f97d53f936",
+  ],
   date: [
     "d384e5db3af233571e53f8fc73c262acb00e667b2aec6b738c096f870e6c1129",
     "c7a41b5b7f8295c5d990de13ebd4833fd030600879bbf9462f74972da968985f",
@@ -33,11 +38,15 @@ export type FailureKind =
 export type Decision = "passed" | "failed" | "usage" | "incomplete" | "invalid";
 export const EXIT_CODES: Record<Decision, number> = { passed: 0, failed: 1, usage: 2, incomplete: 3, invalid: 4 };
 
+// Keep the original table comparable. Exercise normalization, presentation and
+// joined emoji together in the escape sequence pool, including script controls.
+export const UNICODE_PROBE = { op: "escape", value: "e\u0301é ✈\ufe0f 👩🏽\u200d💻<&" };
 export const REVIEW_DEFAULTS = { seed: 20261219, budget: 12000, sessions: 160, randomCalls: 512, shrinkRuns: 300 };
 const LIMITS = { seed: 0xffffffff, budget: 200000, sessions: 1024, randomCalls: 20000, shrinkRuns: 5000 };
 
 export interface ReviewOptions {
-  target?: "go" | escape.ExtraTarget;
+  target?: "go" | "cargo" | escape.ExtraTarget;
+  onCargoRead?: (path: string) => void;
   suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string;
   /** Seed for partner order and the random tail. */
   seed?: number;
@@ -58,8 +67,8 @@ class Stop extends Error {
 }
 
 function loadSuite(suite: Suite) {
-  if (suite !== "date" && suite !== "escape") throw new Stop("usage", "invalid-input", "Choose date or escape.");
-  const bytes = assets.map((name, i) => {
+  if (!Object.hasOwn(pins, suite)) throw new Stop("usage", "invalid-input", "Choose date, escape or integer.");
+  const bytes = assets.slice(0, pins[suite].length).map((name, i) => {
     let contents: Buffer;
     try { contents = readFileSync(join(root, suite, name)); }
     catch { throw new Stop("incomplete", "untrusted-asset", "Missing " + name + ". Restore the pinned package."); }
@@ -217,6 +226,11 @@ const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
 function validRow(suite: Suite, op: unknown, value: unknown): boolean {
   if (typeof value !== "string" || value.length > 1024 || /[\uD800-\uDFFF]/u.test(value)) return false;
   if (suite === "escape") return op === "escape";
+  if (suite === "integer") {
+    const parts = value.split(":");
+    return op === "calculate" && parts.length === 2 && parts.every(n =>
+      /^(0|-?[1-9][0-9]{0,18})$/.test(n) && BigInt.asIntN(64, BigInt(n)) === BigInt(n));
+  }
   return op === "string" || (op === "format" && value === "invalid") ||
     (op === "float" && ["nan","inf","-inf"].includes(value)) ||
     (typeof op === "string" && ["format","datetime","float"].includes(op) &&
@@ -277,7 +291,7 @@ function option(o: ReviewOptions, name: keyof typeof LIMITS): number {
   return v;
 }
 
-const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
+const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js", "cargo.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
 function engineDigest(): string {
   return sha256Hex(Buffer.concat(engineFiles.map(f => existsSync(f) ? readFileSync(f) :
     readFileSync(f.replace(/\.js$/, ".ts")))));
@@ -291,8 +305,10 @@ interface Crash { process: string; calls: number; detail: string }
 
 function run(o: ReviewOptions, cwd: string) {
   const { suite, input, verify, target = "go" } = o;
-  if (target !== "go" && (suite !== "escape" || (target !== "rust" && target !== "python")))
-    throw new Stop("usage", "unsupported-candidate", "Only escape supports rust and python. Date requires go.");
+  if (!["go", "cargo", "rust", "python"].includes(target) ||
+      (suite === "date" && target !== "go") || (suite === "integer" && target === "go"))
+    throw new Stop("usage", "unsupported-candidate", "Date requires Go. Integer supports cargo, rust and python.");
+  const operation = suite === "integer" ? "calculate" : "escape";
   const { contract, runner, oracle } = loadSuite(suite);
   const settings = {
     seed: option(o, "seed"), budget: option(o, "budget"), sessions: option(o, "sessions"),
@@ -304,13 +320,15 @@ function run(o: ReviewOptions, cwd: string) {
   cases.push(...reviewer.cases);
   let extra: Sample | undefined;
   if (input !== undefined) {
-    if (input.length > 1024 || /[\uD800-\uDFFF]/u.test(input) || (suite === "date" && input !== "invalid" &&
-        (!NUMBER.test(input) || !Number.isFinite(+input))))
-      throw new Stop("usage", "invalid-input", "Use a finite millisecond timestamp or invalid for date, or up to 1024 characters for escape.");
-    extra = { op: suite === "date" ? "format" : "escape", value: input, group: "extra" };
+    const op = suite === "date" ? "format" : operation;
+    if (!validRow(suite, op, input))
+      throw new Stop("usage", "invalid-input", suite === "integer" ? "Use a:b with two canonical signed 64-bit integers." :
+        "Use a finite millisecond timestamp or invalid for date, or up to 1024 characters for escape.");
+    extra = { op, value: input, group: "extra" };
     cases.push(extra);
   }
-  const files = snapshot(o.candidate, target);
+  const readCandidate = () => target === "cargo" ? snapshotCargo(o.candidate, o.onCargoRead) : snapshot(o.candidate, target);
+  const files = readCandidate();
   for (let p = resolve(o.runsDir); ; p = dirname(p)) {
     if (existsSync(p)) {
       if (!lstatSync(p).isDirectory()) throw new Stop("usage", "invalid-input", "The runs directory is, or lies below, an existing file. Choose a directory for --runs-dir.");
@@ -320,19 +338,20 @@ function run(o: ReviewOptions, cwd: string) {
   }
   if (outputInsideCandidate(o.candidate, o.runsDir))
     throw new Stop("usage", "output-inside-candidate", "The runs directory is inside the candidate. Choose --runs-dir outside it, so review never changes the code it checks.");
-  const tool = target === "go" ? "go" : target === "rust" ? "rustc" : escape.python;
-  const flags = target === "go" ? ["version"] : target === "rust" ? ["-vV"] : ["-I","-S","-B","-c","import sys; print(sys.version)"];
-  const version = spawn(cwd, tool, flags);
-  if (version.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", tool + " is not available on PATH.");
+  const tool = target === "go" ? "go" : target === "python" ? escape.python : "rustc";
+  const flags = target === "go" ? ["version"] : target === "python" ?
+    ["-I","-S","-B","-c","import sys; print(sys.version)"] : ["-vV"];
+  const version = target === "cargo" ? {status:0, stdout:cargoVersion()} : spawn(cwd, tool, flags);
   const runtime = version.stdout.trim();
+  if (version.status !== 0 || !runtime) throw new Stop("incomplete", "toolchain-unavailable", tool + " is not available on PATH.");
   const platform = target === "go" ? runtime.split(" ").at(-1) ?? "unknown" :
-    target === "rust" ? /^host: (.+)$/m.exec(runtime)?.[1] ?? "unknown" : process.platform + "/" + process.arch;
+    target === "python" ? process.platform + "/" + process.arch : /^host: (.+)$/m.exec(runtime)?.[1] ?? "unknown";
   const mod = target === "go" ? moduleOf(o.candidate, cwd) : undefined;
   if (target === "go") rejectPlatformFiles(cwd, files.map(f => f.name));
   const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
 
   // Priority order: reviewer rows, the literal input, then the pinned table.
-  const values = [...reviewer.cases, ...(extra ? [extra] : []), ...contract.cases, ...cases.filter(c => c.group === "single character")]
+  const values = [...reviewer.cases, ...(extra ? [extra] : []), ...contract.cases, ...cases.filter(c => c.group === "single character"), ...(suite === "escape" ? [UNICODE_PROBE] : [])]
     .map(({ op, value }) => ({ op, value }));
   const plan = planSequences(values, reviewer.cases.length + (extra ? 1 : 0), reviewer.sequences, settings);
   const warm = [...plan.anchors.flat(), ...plan.required.flat(), ...plan.random];
@@ -353,6 +372,7 @@ function run(o: ReviewOptions, cwd: string) {
       throw new Stop("invalid", "stale-evidence", "Receipt missing or stale. Check candidate, suite, inputs, settings and toolchain, then run a new review.");
     }
   }
+  let cargo: ReturnType<typeof buildCargo> | undefined;
   const portDir = join(cwd, "port");
   const binary = join(cwd, process.platform === "win32" ? "port.exe" : "port-bin");
   if (target === "go") {
@@ -372,16 +392,18 @@ function run(o: ReviewOptions, cwd: string) {
     checkConstructs(cwd, files.map(f => join(portDir, f.name)));
     const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
     if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
+  } else if (target === "cargo") {
+    cargo = buildCargo(cwd, files, escape.rustDriver(operation));
   } else {
     writeFileSync(join(cwd, files[0].name), files[0].code);
     const rust = target === "rust";
-    writeFileSync(join(cwd, rust ? "main.rs" : "main.py"), rust ? escape.rustDriver : escape.pythonDriver);
+    writeFileSync(join(cwd, rust ? "main.rs" : "main.py"), rust ? escape.rustDriver(operation) : escape.pythonDriver(operation));
     const args = rust ? ["--edition=2021","main.rs","-o",binary] :
       ["-I","-B","-S","-c","compile(open('port.py', 'rb').read(), 'port.py', 'exec')"];
     const build = spawn(cwd, tool, args, "", 120000);
     if (build.status !== 0) throw new Stop("incomplete", "build-failure", tool + " failed. " + build.stderr.slice(0,500));
   }
-  const program = target === "python" ? tool : binary;
+  const program = target === "python" ? tool : cargo?.binary ?? binary;
   const args = target === "python" ? escape.pythonArgs(cwd, "main.py") : [];
 
   // Oracle: one Node process, a fresh module instance per session.
@@ -505,10 +527,11 @@ function run(o: ReviewOptions, cwd: string) {
     sequence = reduce(target, settings.shrinkRuns, values, replay, expectFor);
   }
   const reproduction = sequence?.confirmed ? { calls: sequence.calls, expected: sequence.expectedAll } : undefined;
-  const testName = target === "go" ? "rewa_regression_test.go" : target === "rust" ? "rewa_regression.rs" : "rewa_regression.py";
-  const regressionText = !reproduction ? undefined : target === "go" ?
+  const testName = target === "go" ? "rewa_regression_test.go" : target === "python" ? "rewa_regression.py" : "rewa_regression.rs";
+  let regressionText = !reproduction ? undefined : target === "go" ?
     regressionTest(suite, reproduction.calls, reproduction.expected) :
-    escape.regression(target, reproduction.calls, reproduction.expected);
+    escape.regression(target === "cargo" ? "rust" : target, reproduction.calls, reproduction.expected, operation);
+  if (cargo && regressionText) regressionText = formatCargoRegression(files, regressionText);
   let regressionCheck: string | undefined;
   if (regressionText && target === "go") {
     const testFile = join(portDir, "rewa_regression_test.go");
@@ -521,13 +544,20 @@ function run(o: ReviewOptions, cwd: string) {
 
   if (regressionText && target !== "go") {
     writeFileSync(join(cwd, testName), regressionText);
-    const exe = join(cwd, process.platform === "win32" ? "check.exe" : "check");
-    const built = target === "python" || spawn(cwd, tool, ["--edition=2021",testName,"-o",exe], "", 120000).status === 0;
-    const result = !built ? undefined : target === "python" ? spawn(exec, tool, escape.pythonArgs(cwd, testName)) : spawn(exec, exe, []);
-    regressionCheck = result && result.status && result.stderr.includes("REWA mismatch at call ") ? "fails on this candidate" :
-      result?.status === 0 ? "passed on this candidate, not emitted" : "did not reproduce, not emitted";
+    try {
+      const exe = cargo ? cargo.compileRegression(regressionText) : join(cwd, process.platform === "win32" ? "check.exe" : "check");
+      const built = target !== "rust" || spawn(cwd, tool, ["--edition=2021",testName,"-o",exe], "", 120000).status === 0;
+      const result = !built ? undefined : target === "python" ? spawn(exec, tool, escape.pythonArgs(cwd, testName)) : spawn(exec, exe, []);
+      regressionCheck = !built ? "did not build, not emitted" :
+        result?.status && result.stderr.includes("REWA mismatch at call ") ? "fails on this candidate" :
+        result?.status === 0 ? "passed on this candidate, not emitted" : "did not reproduce, not emitted";
+    } catch (e) {
+      // Failing to build an optional artifact cannot erase an observed mismatch.
+      if (!(e instanceof CargoError)) throw e;
+      regressionCheck = "did not build, not emitted";
+    }
   }
-  const after = snapshot(o.candidate, target), afterMod = target === "go" ? moduleOf(o.candidate, cwd) : undefined;
+  const after = readCandidate(), afterMod = target === "go" ? moduleOf(o.candidate, cwd) : undefined;
   if (canonicalDigest(afterMod ? { files: after, goMod: afterMod.text } : after) !== binding.candidate) throw new Stop("invalid", "candidate-changed", "Candidate changed during the run.");
   loadSuite(suite);
   if (o.challenge && canonicalDigest(challenges(o.challenge, suite)) !== canonicalDigest(reviewer))
@@ -573,7 +603,7 @@ function run(o: ReviewOptions, cwd: string) {
       ...(plan.coverage.anchorValuesSkipped ? [plan.coverage.anchorValuesSkipped + " values have no fresh anchor session. Raise --sessions."] : []),
       ...(plan.coverage.shortPairsSkipped ? [plan.coverage.shortPairsSkipped + " A,A,B pairs did not get a fresh process. Raise --sessions."] : []),
       "A state bug that needs a longer or different history than this schedule can pass. Add it to a challenge file as a required sequence.",
-      ...(target !== "go" ? ["Experimental standalone " + target + " escape only. Trusted code only. No OS sandbox or background-task checks."] : []),
+      ...(target !== "go" ? ["Experimental " + target + " " + suite + " only. Trusted code only. No OS sandbox or background-task checks."] : []),
       "Checked on " + platform + " only. int size, floating-point fusion (FMA on arm64) and other architecture details can differ elsewhere; review on each platform you ship.",
     ],
     extra: extra === undefined ? undefined : { input, expected: expected.at(-1), actual: actual?.at(-1) },
@@ -816,6 +846,10 @@ export function review(o: ReviewOptions): ReviewResult & Record<string, unknown>
     tmp = mkdtempSync(join(tmpdir(),"rewa-"));
     return run(o,tmp);
   } catch(e) {
+    if (e instanceof CargoError) {
+      const decision = e.kind === "unsupported-candidate" || e.kind === "invalid-input" ? "usage" : "incomplete";
+      return { decision, exitCode: EXIT_CODES[decision], reason: e.message, failure: { kind: e.kind, detail: e.message } };
+    }
     if (e instanceof Stop) return { decision: e.decision, exitCode: EXIT_CODES[e.decision], reason: e.message, failure: { kind: e.kind, detail: e.message } };
     return { decision: "incomplete", exitCode: 3, reason: (e as Error).message, failure: { kind: "runner-failure", detail: (e as Error).message } };
   } finally {
@@ -831,7 +865,7 @@ const out = sessions.map(calls => {
   delete require.cache[file];
   const source = require(file);
   return calls.map(({op, value}) => {
-    if (op === "escape") return [source(value), "", ""];
+    if (op === "escape" || op === "calculate") return [source(value), "", ""];
     const ms = value === "inf" ? Infinity : value === "-inf" ? -Infinity : value === "nan" || value === "invalid" ? NaN : Number(value);
     if (op === "format") {
       try { return [source.format(new Date(ms), "yyyy-MM-dd"), "", ""]; }

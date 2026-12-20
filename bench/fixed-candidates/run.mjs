@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { utcPin } from "../../dist/rewa/review.js";
+import { utcPin, UNICODE_PROBE } from "../../dist/rewa/review.js";
 import { CANDIDATES } from "./candidates.mjs";
 
 const args = process.argv.slice(2);
@@ -32,6 +32,7 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 
 const contract = JSON.parse(readFileSync(join(root, "review/escape/contract.json"), "utf8"));
 const table = [...contract.cases.map(({ op, value }) => ({ op, value })), { op: "escape", value: "'" }];
+const pool = [...table, UNICODE_PROBE];
 const runner = readFileSync(join(root, "review/escape/main.go"));
 const oracleFile = join(root, "review/escape/oracle.cjs");
 const require = createRequire(import.meta.url);
@@ -93,7 +94,7 @@ const arms = {
   // Same call budget as unified, all calls random from the table in one warm process.
   "random-warm": (bin, budget) => {
     const rand = prng(20261219);
-    const calls = Array.from({ length: budget.calls }, () => table[Math.floor(rand() * table.length)]);
+    const calls = Array.from({ length: budget.calls }, () => pool[Math.floor(rand() * pool.length)]);
     return { ...check(bin, calls), calls: calls.length, processes: 1 };
   },
   // Same calls and processes as unified, random sessions each in a fresh process.
@@ -102,7 +103,7 @@ const arms = {
     const per = Math.max(1, Math.floor(budget.calls / budget.processes));
     let first;
     for (let p = 0; p < budget.processes; p++) {
-      const calls = Array.from({ length: per + Number(p < budget.calls % budget.processes) }, () => table[Math.floor(rand() * table.length)]);
+      const calls = Array.from({ length: per + Number(p < budget.calls % budget.processes) }, () => pool[Math.floor(rand() * pool.length)]);
       const r = check(bin, calls);
       if (r.verdict !== "passed" && (!first || first.verdict !== "failed")) first = r;
     }

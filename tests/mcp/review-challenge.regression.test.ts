@@ -51,6 +51,7 @@ beforeAll(async () => {
   for (const target of ["rust", "python"]) {
     cpSync(join(ROOT, "review", "escape", target, "good"), join(project, target), { recursive: true });
   }
+  cpSync(join(ROOT, "review/integer/cargo/good"), join(project, "crate"), {recursive:true});
   port("onlyextra", `if value == ${JSON.stringify(PRIVATE)} { return value }`);
   cpSync(join(ROOT, "review/escape/good"), join(project, "good"), { recursive: true });
   writeFileSync(join(project, "cases", "private.json"), JSON.stringify([{ op: "escape", value: PRIVATE }]));
@@ -129,6 +130,17 @@ describe("review over MCP never narrows the reviewer's scope", () => {
       expect(await call(replay.arguments)).toMatchObject({verified:true, exitCode:0});
     });
   }
+
+  it.skipIf(spawnSync("cargo", ["-V"]).status !== 0)("reviews locked modules and binds CLI-equivalent inputs to MCP replay", async () => {
+    const args = { suite:"integer", target:"cargo", candidate:"crate", sessions:2, input:"-9223372036854775808:-2", randomCalls:12 };
+    const result = await call(args);
+    expect(result).toMatchObject({status:"ok",decision:"passed",extra:{actual:["9223372036854775808","",""]}});
+    const replay = result.replay as { arguments: Record<string,unknown> };
+    expect(replay.arguments).toMatchObject({...args, verify:result.receipt});
+    expect(await call(replay.arguments)).toMatchObject({exitCode:0,verified:true});
+    expect(await call({...replay.arguments,input:"-4:6"})).toMatchObject({exitCode:4});
+    expect(await call({...args,candidate:"../outside"})).toMatchObject({status:"denied"});
+  },120000);
 
   it("requires --approve and ignores an approval field in the arguments", async () => {
     const plain = await connect(false);

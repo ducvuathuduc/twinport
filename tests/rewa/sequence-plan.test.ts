@@ -57,7 +57,7 @@ describe("planSequences", () => {
       const plan = planSequences(vals(n), 0, [], { seed: 1, budget, sessions, randomCalls: 10 });
       expect(plan.anchors.length + plan.short.length).toBeLessThanOrEqual(sessions);
       const calls = plan.anchors.reduce((t, s) => t + s.length, 0);
-      expect(calls).toBeLessThanOrEqual(Math.max(budget, plan.anchors.length * 4));
+      expect(calls).toBeLessThanOrEqual(budget);
       expect(plan.coverage.anchorValuesSkipped).toBe(n - plan.anchors.length);
       expect(plan.coverage.shortSessions + plan.coverage.shortPairsSkipped).toBe(n * (n - 1));
     }));

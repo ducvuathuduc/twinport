@@ -85,7 +85,7 @@ export function planSequences(values: readonly Call[], priority: number, require
   const rand = prng(o.seed);
   const vals = distinct(values);
   const n = vals.length;
-  const anchorCount = Math.min(n, o.sessions);
+  const anchorCount = Math.min(n, o.sessions, Math.floor(o.budget / 4));
   const perSession = anchorCount === 0 ? 0 : Math.floor(o.budget / anchorCount);
   // Prefix 4 calls, two triple blocks of 6, the rest in pair blocks of 8.
   const triples = n >= 3 && perSession >= 4 + 8 + 12 ? 2 : 0;

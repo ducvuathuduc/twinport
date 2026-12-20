@@ -146,10 +146,10 @@ export const TOOL_SCHEMAS = {
     },
   },
   review: {
-    description: "Review a user-provided migration candidate against the date or escape suite and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
+    description: "Review a user-provided migration candidate against date, escape or integer and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
     shape: {
-      suite: z.enum(["date", "escape"]).describe("Built-in review suite."),
-      target: z.enum(["go", "rust", "python"]).describe("Defaults to Go. Escape also supports standalone port.rs or port.py. Run only trusted code.").optional(),
+      suite: z.enum(["date", "escape", "integer"]).describe("Built-in review suite."),
+      target: z.enum(["go", "rust", "python", "cargo"]).describe("Go by default. Escape and integer support port.rs, port.py or a locked Cargo library. Run only trusted code.").optional(),
       candidate: str("Candidate directory inside the server's working directory. Relative paths start there."),
       input: z.string().describe("Optional literal input to the review suite.").optional(),
       challenge: str("Optional reviewer file inside the server's working directory: an array of {op, value} rows, or an object with cases and required sequences. Same format as the CLI --challenge.").optional(),
@@ -791,8 +791,8 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   const candidate = reviewPath(call, "candidate", args.candidate, resolve(cwd));
   const verify = args.verify === undefined ? undefined : reviewPath(call, "verify", args.verify, output);
   const challenge = args.challenge === undefined ? undefined : reviewPath(call, "challenge", args.challenge, resolve(cwd));
-  guardCandidateTree(call, candidate);
-  const result = review({ suite: args.suite, target: args.target, candidate, input: args.input, challenge, verify, runsDir,
+  if (args.target !== "cargo") guardCandidateTree(call, candidate);
+  const result = review({ suite: args.suite, target: args.target, onCargoRead: path => { call.read(path); }, candidate, input: args.input, challenge, verify, runsDir,
     seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns });
   // Arguments an agent can send back unchanged to recheck this exact receipt.
   const replay = typeof result.receipt === "string" ? { tool: "review", arguments: { ...args, verify: result.receipt } } : undefined;

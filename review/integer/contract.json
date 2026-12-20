@@ -1,0 +1,26 @@
+{
+  "schema": "rewa.review/2",
+  "id": "integer",
+  "source": "review/integer/oracle.cjs",
+  "caller": "calculate(value: string): string; value is a:b with two canonical signed 64-bit integers; result is a*b + a in base 10",
+  "effects": {"stdout": "empty", "stderr": "empty"},
+  "sequences": {"mixed": true, "oracle": "stateless", "reset": "fresh process"},
+  "cases": [
+    {"op":"calculate","value":"0:0"},
+    {"op":"calculate","value":"0:9223372036854775807"},
+    {"op":"calculate","value":"1:0"},
+    {"op":"calculate","value":"-7:3"},
+    {"op":"calculate","value":"7:-3"},
+    {"op":"calculate","value":"-7:-3"},
+    {"op":"calculate","value":"9223372036854775807:-1"},
+    {"op":"calculate","value":"9223372036854775807:1"},
+    {"op":"calculate","value":"-9223372036854775808:1"},
+    {"op":"calculate","value":"-9223372036854775808:-9223372036854775808"},
+    {"op":"calculate","value":"-9223372036854775808:9223372036854775807"},
+    {"op":"calculate","value":"9223372036854775807:9223372036854775807"},
+    {"op":"calculate","value":"9007199254740993:0"},
+    {"op":"calculate","value":"1:9007199254740993"},
+    {"op":"calculate","value":"3037000499:3037000499"},
+    {"op":"calculate","value":"3037000500:3037000500"}
+  ]
+}

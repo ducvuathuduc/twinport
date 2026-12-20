@@ -28,11 +28,11 @@ export const reviewCommand: CommandSpec = {
   summary: "compare a port with a bundled source, reduce failures to a native test and verify a receipt by rerunning it",
   usesLlm: false,
   flags: [
-    {name:"suite",kind:"string",value:"<id>",description:"date (default) or escape.",example:"--suite date"},
-    {name:"target",kind:"string",value:"<language>",description:"go (default), rust or python. Rust and Python support escape only.",example:"--target rust"},
+    {name:"suite",kind:"string",value:"<id>",description:"date (default), escape or integer.",example:"--suite date"},
+    {name:"target",kind:"string",value:"<language>",description:"go (default), rust, python or cargo. Integer requires rust, python or cargo.",example:"--target rust"},
     {name:"example",kind:"string",value:"<port>",description:"Run the bundled bad or good port.",example:"--example bad"},
-    {name:"candidate",kind:"dir",value:"<dir>",description:"Your flat target source directory, instead of --example.",example:"--candidate review/date/good"},
-    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, or text for escape. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
+    {name:"candidate",kind:"dir",value:"<dir>",description:"Your source directory or locked Cargo package, instead of --example.",example:"--candidate review/date/good"},
+    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape or a:b for integer. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
     {name:"challenge",kind:"path",value:"<file>",description:"Reviewer rows, or an object with cases and required sequences.",example:"--challenge review/more.json"},
     {name:"verify",kind:"path",value:"<file>",description:"Check a receipt and repeat the comparison.",example:"--verify runs/review-ID/receipt.json"},
     {name:"runs-dir",kind:"path",value:"<dir>",description:"Output parent, outside the candidate. Defaults to runs/, or ~/.rewa/runs when runs/ would fall inside the candidate.",example:"--runs-dir runs"},
@@ -44,11 +44,11 @@ export const reviewCommand: CommandSpec = {
     const suite = flags.suite ?? "date";
     const example = flags.example;
     const target = flags.target ?? "go";
-    if ((target !== "go" && target !== "rust" && target !== "python") || (suite !== "escape" && target !== "go"))
-      throw new CliStop(2,"Use --target go, or select --suite escape for --target rust or python.",true);
-    if ((suite !== "date" && suite !== "escape") || (example !== undefined && example !== "good" && example !== "bad") ||
+    if (target !== "go" && target !== "rust" && target !== "python" && target !== "cargo")
+      throw new CliStop(2,"Choose --target go, rust, python or cargo.",true);
+    if ((suite !== "date" && suite !== "escape" && suite !== "integer") || (example !== undefined && example !== "good" && example !== "bad") ||
         (example === undefined) === (flags.candidate === undefined))
-      throw new CliStop(2,"Choose --suite date or escape and exactly one of --candidate <dir> or --example good|bad.",true);
+      throw new CliStop(2,"Choose --suite date, escape or integer and exactly one of --candidate <dir> or --example good|bad.",true);
     const candidate = example === undefined ? resolve(ctx.cwd, String(flags.candidate)) :
       fileURLToPath(new URL("../../../review/" + suite + "/" + (target === "go" ? "" : target + "/") + example,import.meta.url));
     const input = flags.input as string | undefined;
@@ -111,7 +111,8 @@ export const reviewCommand: CommandSpec = {
         for (const e of r.sideEffects ?? []) lines.push("Side effect on " + e.stream + " in " + e.process + "   " + JSON.stringify(e.sample));
         if ((r.sideEffectCount ?? 0) > (r.sideEffects?.length ?? 0)) lines.push("… " + (r.sideEffectCount - r.sideEffects.length) + " more side effects in the JSON receipt digest (" + r.sideEffectCount + " in total)");
         if ((r.crashCount ?? 0) > (r.crashes?.length ?? 0)) lines.push("… " + (r.crashCount - r.crashes.length) + " more crashed processes (" + r.crashCount + " in total)");
-        if (r.regression) lines.push(({go:"Go",rust:"Rust",python:"Python"})[target] + " regression test   " + display(r.regression) + "   (" + r.regressionCheck + ")");
+        if (!r.regression && r.regressionCheck) lines.push("Regression test   " + r.regressionCheck);
+        if (r.regression) lines.push(({go:"Go",rust:"Rust",python:"Python",cargo:"Cargo"})[target] + " regression test   " + display(r.regression) + "   (" + r.regressionCheck + ")");
         const w = r.witness;
         if (w) lines.push("Smallest failing input by text length   " + w.op + " " + JSON.stringify(w.value),
           "Expected   " + JSON.stringify(w.expected), "Actual     " + JSON.stringify(w.actual));

@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { CANDIDATES } from "./candidates.mjs";
 import { planSequences } from "../../dist/rewa/sequence.js";
-import { REVIEW_DEFAULTS } from "../../dist/rewa/review.js";
+import { REVIEW_DEFAULTS, UNICODE_PROBE } from "../../dist/rewa/review.js";
 
 const args = process.argv.slice(2);
 const out = resolve(args[0] ?? "bench-out-ga");
@@ -32,7 +32,7 @@ const env = { TZ: "UTC", SystemRoot: process.env.SystemRoot, Path: process.env.P
 const contract = JSON.parse(readFileSync(join(root, "review/escape/contract.json"), "utf8"));
 const table = [...contract.cases.map(({ op, value }) => ({ op, value })), { op: "escape", value: "'" }];
 // The same plan review builds for these values with default settings.
-const plan = planSequences(table, 0, [], REVIEW_DEFAULTS);
+const plan = planSequences([...table, UNICODE_PROBE], 0, [], REVIEW_DEFAULTS);
 const warm = [...plan.anchors.flat(), ...plan.random];
 const variants = { "ga-table": [table], "ga-schedule": [table, ...plan.anchors, ...plan.short, warm] };
 

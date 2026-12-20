@@ -24,7 +24,8 @@ export function decode(text: string, count: number): [string,string,string][] | 
   return rows;
 }
 
-export const rustDriver = String.raw`mod port;
+export type Operation = "escape" | "calculate";
+export const rustDriver = (op: Operation = "escape") => String.raw`mod port;
 use std::{env, fs::File, io::{self, Read, Write}};
 
 fn main() {
@@ -35,7 +36,7 @@ fn main() {
         let bytes: Vec<u8> = (0..line.len()).step_by(2)
             .map(|i| u8::from_str_radix(&line[i..i+2], 16).unwrap()).collect();
         let value = String::from_utf8(bytes).unwrap();
-        let result: String = port::escape(&value);
+        let result: String = port::${op}(&value);
         for b in result.bytes() { write!(out, "{:02x}", b).unwrap(); }
         writeln!(out).unwrap();
     }
@@ -43,15 +44,15 @@ fn main() {
 }
 `;
 
-const pythonLoad = String.raw`import os, runpy
-escape = runpy.run_path(os.path.join(os.path.dirname(__file__), "port.py"))["escape"]
+const pythonLoad = (op: Operation) => String.raw`import os, runpy
+operation = runpy.run_path(os.path.join(os.path.dirname(__file__), "port.py"))["${op}"]
 `;
-export const pythonDriver = pythonLoad + String.raw`import sys
+export const pythonDriver = (op: Operation) => pythonLoad(op) + String.raw`import sys
 with open(os.environ["REWA_OBSERVATIONS"], "wb") as out:
     for line in sys.stdin.buffer:
-        result = escape(bytes.fromhex(line.decode("ascii")).decode("utf-8"))
+        result = operation(bytes.fromhex(line.decode("ascii")).decode("utf-8"))
         if type(result) is not str:
-            raise TypeError("escape must return str")
+            raise TypeError("port must return str")
         out.write(result.encode("utf-8").hex().encode("ascii") + b"\n")
 `;
 
@@ -61,7 +62,7 @@ export function pythonArgs(dir: string, file: string) {
 
 // Use literal data, never executable fragments supplied by the candidate.
 // Each script can be run without REWA next to the port file.
-export function regression(target: ExtraTarget, calls: Call[], expected: string[][]) {
+export function regression(target: ExtraTarget, calls: Call[], expected: string[][], op: Operation = "escape") {
   if (target === "rust") {
     const literal = (s: string) => '"' + [...s].map(c => {
       if (c === '"' || c === "\\") return "\\" + c;
@@ -71,13 +72,13 @@ export function regression(target: ExtraTarget, calls: Call[], expected: string[
     return [
       "// rustc --edition=2021 rewa_regression.rs -o check", "mod port;", "fn main() {",
       ...calls.map((call, i) =>
-        '    assert_eq!(port::escape(' + literal(call.value) + '), ' +
+        '    assert_eq!(port::' + op + '(' + literal(call.value) + '), ' +
         literal(expected[i][0]) + ', "REWA mismatch at call ' + (i+1) + '");'),
       "}", "",
     ].join("\n");
   }
-  return pythonLoad + calls.map((call, i) =>
-    'got = escape(' + JSON.stringify(call.value) + ')\n' +
+  return pythonLoad(op) + calls.map((call, i) =>
+    'got = operation(' + JSON.stringify(call.value) + ')\n' +
     'if type(got) is not str or got != ' + JSON.stringify(expected[i][0]) + ':\n' +
     '    raise AssertionError("REWA mismatch at call ' + (i+1) + '")\n').join("");
 }

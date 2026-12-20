@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {"op": "escape", "value": "Việt <&'"},
+    {"op": "escape", "value": "Vie\u0323\u0302t <&'"},
+    {"op": "escape", "value": "🇻🇳&🇨🇦"},
+    {"op": "escape", "value": "👩\u200d💻<'👋🏽"},
+    {"op": "escape", "value": "✈\ufe0f>\""},
+    {"op": "escape", "value": "\ufeff\u0000&\u2028<\u2029>\r\n𝄞é中"},
+    {"op": "escape", "value": "&amp; `/ / \ufffd"}
+  ],
+  "sequences": [
+    [
+      {"op": "escape", "value": "Việt <&'"},
+      {"op": "escape", "value": "Vie\u0323\u0302t <&'"},
+      {"op": "escape", "value": "Việt <&'"}
+    ],
+    [
+      {"op": "escape", "value": "✈\ufe0f>\""},
+      {"op": "escape", "value": "✈\ufe0f>\""},
+      {"op": "escape", "value": "\ufeff\u0000&\u2028<\u2029>\r\n𝄞é中"},
+      {"op": "escape", "value": "✈\ufe0f>\""}
+    ]
+  ]
+}
