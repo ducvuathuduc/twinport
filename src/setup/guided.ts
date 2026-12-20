@@ -9,7 +9,7 @@ export interface SetupPrompt {
   close(): void;
 }
 
-export const firstTask = "Use REWA to rewrite [the file or feature] in [the target language or version]. Check that the old and new behavior agree, keep the best verified result, and tell me what you checked.";
+export const firstTask = "Use REWA to port [file] to [language] and check that it behaves the same.";
 
 export function terminalPrompt(): SetupPrompt | undefined {
   if (!process.stdin.isTTY || !process.stdout.isTTY || !process.stderr.isTTY) return;
@@ -50,14 +50,26 @@ export async function chooseAgents(
   const choices = available.map(agent => ({ agent, detected: detected(agent, ctx) }));
   choices.sort((a, b) => Number(b.detected) - Number(a.detected));
   const defaults = choices.filter(choice => choice.detected).map(choice => choice.agent);
-  out("Choose the coding agents that should use REWA.\n");
-  for (const [index, choice] of choices.entries()) {
-    out("  " + (index + 1) + ". " + choice.agent.name + " (" + choice.agent.id + ")" + (choice.detected ? " · detected" : "") + "\n");
-  }
-  const help = defaults.length ? " numbers or names, Enter for detected, q to cancel" : " numbers or names, q to cancel";
+  const show = (count: number) => {
+    for (const [index, choice] of choices.slice(0, count).entries()) {
+      out("  " + (index + 1) + ". " + choice.agent.name + " (" + choice.agent.id + ")" + (choice.detected ? " · detected" : "") + "\n");
+    }
+  };
+  out("Choose the agents that should use REWA.\n");
+  let expanded = defaults.length === 0 || defaults.length === choices.length;
+  show(expanded ? choices.length : defaults.length);
   while (true) {
-    const response = await prompt.question("Select agents (" + help.trimStart() + ") ");
+    const options = ["numbers or IDs"];
+    if (defaults.length) options.push("Enter for detected");
+    if (!expanded) options.push("more for all");
+    options.push("q to cancel");
+    const response = await prompt.question("Select agents (" + options.join(", ") + ") ");
     if (response === undefined || /^(q|quit|cancel)$/i.test(response.trim())) return;
+    if (response.trim().toLowerCase() === "more") {
+      expanded = true;
+      show(choices.length);
+      continue;
+    }
     if (!response.trim() && defaults.length) return defaults;
     const requested = response.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
     const selection = requested.map(item => /^\d+$/.test(item)

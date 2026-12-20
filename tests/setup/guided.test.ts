@@ -44,7 +44,7 @@ test("guided setup previews multiple selected clients before it changes either",
   expect(readFileSync(cursor, "utf8")).toContain('"rewa"');
   expect(readFileSync(codex, "utf8")).toContain('"rewa"');
   expect(box.output.join("")).toMatch(/Restart Codex CLI and Cursor.*\n/);
-  expect(box.output.join("")).toContain("Use REWA to rewrite");
+  expect(box.output.join("")).toContain("Use REWA to port");
   expect(box.close).toHaveBeenCalledOnce();
 });
 
@@ -54,7 +54,13 @@ test("detected clients are selected by default and declining writes nothing", as
   const original = '{"keep":true}\n';
   mkdirSync(join(box.home, ".cursor"));
   writeFileSync(cursor, original);
-  box.input.mockResolvedValueOnce("").mockResolvedValueOnce("");
+  box.input.mockImplementationOnce(async () => {
+    expect(box.output.join("")).not.toContain("Zed (zed)");
+    return "more";
+  }).mockImplementationOnce(async () => {
+    expect(box.output.join("")).toContain("Zed (zed)");
+    return "";
+  }).mockResolvedValueOnce("");
   expect(await box.cli()).toBe(0);
   expect(box.output.join("")).toContain("1. Cursor (cursor) · detected");
   expect(box.output.join("")).toContain("Setup cancelled.");
