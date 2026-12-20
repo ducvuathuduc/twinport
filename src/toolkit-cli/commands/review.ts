@@ -30,6 +30,7 @@ export const reviewCommand: CommandSpec = {
   flags: [
     {name:"suite",kind:"string",value:"<id>",description:"date (default), escape or integer.",example:"--suite date"},
     {name:"target",kind:"string",value:"<language>",description:"go (default), rust, python or cargo. Integer requires rust, python or cargo.",example:"--target rust"},
+    {name:"member",kind:"string",value:"<name>",description:"Cargo workspace package name (required for multiple libraries).",example:"--member frontend"},
     {name:"example",kind:"string",value:"<port>",description:"Run the bundled bad or good port.",example:"--example bad"},
     {name:"candidate",kind:"dir",value:"<dir>",description:"Your source directory or locked Cargo package, instead of --example.",example:"--candidate review/date/good"},
     {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape or a:b for integer. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
@@ -43,6 +44,7 @@ export const reviewCommand: CommandSpec = {
   async run(flags,ctx) {
     const suite = flags.suite ?? "date";
     const example = flags.example;
+    const member = flags.member as string | undefined;
     const target = flags.target ?? "go";
     if (target !== "go" && target !== "rust" && target !== "python" && target !== "cargo")
       throw new CliStop(2,"Choose --target go, rust, python or cargo.",true);
@@ -62,12 +64,13 @@ export const reviewCommand: CommandSpec = {
     }
     const settings: Record<string, number> = {};
     for (const s of SETTINGS) if (flags[s.flag] !== undefined) settings[s.key] = Number(flags[s.flag]);
-    const r = review({suite, target, candidate, input, challenge, runsDir, verify, ...settings});
+    const r = review({suite, target, member, candidate, input, challenge, runsDir, verify, ...settings});
 
     let script = process.argv[1] ?? "";
     try { script = realpathSync.native(script); } catch { /* keep the given path */ }
     const base = [process.execPath, ...process.execArgv, script, "review", "--suite", String(suite),
       ...(target === "go" ? [] : ["--target", target]),
+      ...(member === undefined ? [] : ["--member", member]),
       ...(example ? ["--example", String(example)] : ["--candidate", candidate]),
       ...(challenge ? ["--challenge", challenge] : []),
       ...(input === undefined ? [] : ["--input=" + input]),

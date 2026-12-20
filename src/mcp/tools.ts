@@ -150,6 +150,7 @@ export const TOOL_SCHEMAS = {
     shape: {
       suite: z.enum(["date", "escape", "integer"]).describe("Built-in review suite."),
       target: z.enum(["go", "rust", "python", "cargo"]).describe("Go by default. Escape and integer support port.rs, port.py or a locked Cargo library. Run only trusted code.").optional(),
+      member: str("Cargo workspace package name. Required when more than one library is present.").optional(),
       candidate: str("Candidate directory inside the server's working directory. Relative paths start there."),
       input: z.string().describe("Optional literal input to the review suite.").optional(),
       challenge: str("Optional reviewer file inside the server's working directory: an array of {op, value} rows, or an object with cases and required sequences. Same format as the CLI --challenge.").optional(),
@@ -792,7 +793,7 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   const verify = args.verify === undefined ? undefined : reviewPath(call, "verify", args.verify, output);
   const challenge = args.challenge === undefined ? undefined : reviewPath(call, "challenge", args.challenge, resolve(cwd));
   if (args.target !== "cargo") guardCandidateTree(call, candidate);
-  const result = review({ suite: args.suite, target: args.target, onCargoRead: path => { call.read(path); }, candidate, input: args.input, challenge, verify, runsDir,
+  const result = review({ suite: args.suite, target: args.target, member: args.member, onCargoRead: path => { call.read(path); }, candidate, input: args.input, challenge, verify, runsDir,
     seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns });
   // Arguments an agent can send back unchanged to recheck this exact receipt.
   const replay = typeof result.receipt === "string" ? { tool: "review", arguments: { ...args, verify: result.receipt } } : undefined;

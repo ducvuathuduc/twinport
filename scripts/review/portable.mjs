@@ -8,7 +8,7 @@ const target = resolve(process.argv[2]);
 mkdirSync(target);
 const files = [
   "LICENSE","try.mjs","skills/rewa-review/SKILL.md",
-  "dist/rewa/canonical.js","dist/rewa/review.js","dist/rewa/sequence.js","dist/rewa/escape-targets.js","dist/rewa/cargo.js","dist/rewa/handoff.js",
+  "dist/rewa/canonical.js","dist/rewa/review.js","dist/rewa/sequence.js","dist/rewa/escape-targets.js","dist/rewa/cargo.js","dist/rewa/cargo-deps.js","dist/rewa/handoff.js",
   "review/brand.svg","review/README.md","review/more.json",
   "review/date/LICENSE.md","review/date/result.svg","review/escape/LICENSE.lodash",
   "review/escape/README.md","review/escape/cache/escape.go",

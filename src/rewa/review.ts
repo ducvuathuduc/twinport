@@ -46,6 +46,7 @@ const LIMITS = { seed: 0xffffffff, budget: 200000, sessions: 1024, randomCalls: 
 
 export interface ReviewOptions {
   target?: "go" | "cargo" | escape.ExtraTarget;
+  member?: string;
   onCargoRead?: (path: string) => void;
   suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string;
   /** Seed for partner order and the random tail. */
@@ -291,7 +292,7 @@ function option(o: ReviewOptions, name: keyof typeof LIMITS): number {
   return v;
 }
 
-const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js", "cargo.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
+const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js", "cargo.js", "cargo-deps.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
 function engineDigest(): string {
   return sha256Hex(Buffer.concat(engineFiles.map(f => existsSync(f) ? readFileSync(f) :
     readFileSync(f.replace(/\.js$/, ".ts")))));
@@ -308,6 +309,8 @@ function run(o: ReviewOptions, cwd: string) {
   if (!["go", "cargo", "rust", "python"].includes(target) ||
       (suite === "date" && target !== "go") || (suite === "integer" && target === "go"))
     throw new Stop("usage", "unsupported-candidate", "Date requires Go. Integer supports cargo, rust and python.");
+  if (o.member !== undefined && (target !== "cargo" || !/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(o.member)))
+    throw new Stop("usage", "invalid-input", "Select a Cargo package by name with --target cargo --member NAME.");
   const operation = suite === "integer" ? "calculate" : "escape";
   const { contract, runner, oracle } = loadSuite(suite);
   const settings = {
@@ -360,7 +363,7 @@ function run(o: ReviewOptions, cwd: string) {
     cases: canonicalDigest(cases), schedule: canonicalDigest({ anchors: plan.anchors, short: plan.short, required: plan.required, random: plan.random }),
     settings, effects: contract.effects,
     policy: "exact return, class and message; UTC; table twice; fresh-process anchor, short and required sessions; warm stream twice; stdout and stderr empty",
-    target, platform, toolchain: { node: process.version, [target]: runtime, engine: engineDigest() },
+    target, member:o.member, platform, toolchain: { node: process.version, [target]: runtime, engine: engineDigest() },
   };
   let previous: unknown;
   if (verify !== undefined) {
@@ -393,7 +396,7 @@ function run(o: ReviewOptions, cwd: string) {
     const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
     if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
   } else if (target === "cargo") {
-    cargo = buildCargo(cwd, files, escape.rustDriver(operation));
+    cargo = buildCargo(cwd, files, escape.rustDriver(operation), o.member);
   } else {
     writeFileSync(join(cwd, files[0].name), files[0].code);
     const rust = target === "rust";
@@ -531,7 +534,7 @@ function run(o: ReviewOptions, cwd: string) {
   let regressionText = !reproduction ? undefined : target === "go" ?
     regressionTest(suite, reproduction.calls, reproduction.expected) :
     escape.regression(target === "cargo" ? "rust" : target, reproduction.calls, reproduction.expected, operation);
-  if (cargo && regressionText) regressionText = formatCargoRegression(files, regressionText);
+  if (cargo && regressionText) regressionText = formatCargoRegression(files, regressionText, o.member);
   let regressionCheck: string | undefined;
   if (regressionText && target === "go") {
     const testFile = join(portDir, "rewa_regression_test.go");
@@ -584,7 +587,7 @@ function run(o: ReviewOptions, cwd: string) {
     decision, exitCode: EXIT_CODES[decision], verified: verify !== undefined,
     failure: kind && { kind, detail: kind === "behavioral-mismatch" ? "Observed results differ from the pinned source." :
       kind === "candidate-crash" ? "A candidate process crashed: " + crashes[0].detail : "The candidate wrote output the source never writes." },
-    suite, target, platform, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
+    suite, target, member:o.member, platform, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
     checked: cases.length, reviewerCases: reviewer.cases.length, reviewerSequences: reviewer.sequences.length,
     failures: differences.length, stable, witness,
     sequenceChecked: freshCalls + warm.length * 2, sequenceFailures: misses.length, sequence: sequence && {
