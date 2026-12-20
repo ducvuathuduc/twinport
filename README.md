@@ -4,18 +4,16 @@
 
 # REWA: Rewrite Anything
 
-**Check a rewrite against the original, and keep the test that shows what broke.**
-
-Your agent writes the port. REWA compares it with pinned JavaScript behavior and turns a failing call sequence into a test you can run without REWA.
+**Ask your coding agent to rewrite a function. REWA compares it with the original and shows the smallest failing example it found.**
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
-[![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#quickstart)
+[![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#get-started)
 [![MIT license](https://img.shields.io/badge/license-MIT-bb9cff?style=flat-square)](LICENSE)
 [![Follow on X](https://img.shields.io/badge/X-%40vtech_studio-202020?style=flat-square)](https://x.com/vtech_studio)
 
 <p>English · <a href="README.vi.md">Tiếng Việt</a></p>
 
-<a href="#quickstart"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="bench/fixed-candidates/README.md"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
+<a href="#get-started"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="bench/fixed-candidates/README.md"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
 
 <br />
 
@@ -24,6 +22,20 @@ Your agent writes the port. REWA compares it with pinned JavaScript behavior and
 <sub>Node 22+ · CLI, MCP and agent skill · Go, Rust and Python</sub>
 
 </div>
+
+## Get started
+
+With Node 22+ installed, open a terminal in the folder containing the beta package and run
+
+~~~sh
+npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup
+~~~
+
+Choose your agent, review the changes and confirm. Restart the agent and ask it in your own words.
+
+> Use REWA to port Lodash escape to Go. Check what happens if I call it twice with the same HTML. Keep the working version.
+
+[Agent guide](docs/agents.md) · [Build the package from source](#quickstart)
 
 ## What REWA catches
 
@@ -43,20 +55,44 @@ A receipt binds the files, toolchain and call schedule. A pass covers the calls 
 
 ## Quickstart
 
+<details>
+<summary>Build locally or run the example without an agent</summary>
+
+
 Use Node 22+ and the runtime for your target. From a source checkout, run:
 
 ~~~sh
 npm ci
 npm run build
+npm pack
+npx -y ./rewa-mcp-0.2.0-beta.1.tgz demo
 node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
 
-For a multi-module Rust example, use `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Both examples should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The Go-only quick demo is `node try.mjs`.
+For a multi-module Rust example, use `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Both examples should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The demo runs a failing test, then checks the corrected code.
 
 > [!IMPORTANT]
 > The new commands are in the local beta. If you have the tarball, run `npm install ./rewa-mcp-0.2.0-beta.1.tgz` in a fresh project, then `npx --no-install rewa review --suite escape --target rust --example good`.
 
-## Use with your agent
+</details>
+
+<details>
+<summary>Advanced usage for reviewers and agent developers</summary>
+
+### Keep a better repair
+
+From the built checkout, give each line of development a separate store outside the candidate directory.
+
+~~~sh
+node dist/rewa-cli.js guard accept review/date/good --store ../date-guard
+node dist/rewa-cli.js guard accept review/date/bad --store ../date-guard
+~~~
+
+The second command should exit 1. Read `best.path` to recover the retained source. Acceptance means the candidate met the store's policy and did not regress. Inspect the scores before shipping. The first buildable candidate can still have behavioral failures. Use `--held-out` for a private challenge and `--protect` to pin an owner-controlled file from the first run onward.
+
+### Configure manually
+
+Preview changes with `rewa setup --agent all --dry-run`. Choose one host with `rewa setup --agent codex`, for example. See [agent checks and limitations](docs/agents.md) before changing your configuration.
 
 Pick your host. Run one registration command from the trusted project where the tarball is installed. Use an absolute server path if the host starts elsewhere.
 
@@ -86,7 +122,7 @@ claude mcp add rewa -- npx -y rewa-mcp@0.1.0
 
 </details>
 
-## Review your own Go port
+### Review your own Go port
 
 Put the port in a flat directory as package `port`, then run
 
@@ -95,6 +131,8 @@ node dist/rewa-cli.js review --suite date --candidate path/to/port --challenge p
 ~~~
 
 The challenge file holds inputs the agent never saw, and can list call sequences that must run in full. Exit codes: passed 0, failed 1, usage 2, incomplete 3, invalid evidence 4. Copy the emitted test into your package and run `go test -count=1 -run '^TestREWASequence$' .` to reproduce without REWA. To check several owner-pinned contracts at once, use [`rewa project`](docs/project.md).
+
+</details>
 
 ## How REWA works
 
@@ -113,15 +151,25 @@ The challenge file holds inputs the agent never saw, and can list call sequences
 | Receipts bound to files, inputs, schedule and toolchain | Beta, tested | `review --verify`, MCP `verify` |
 | Owner-pinned project manifest over several contracts, independent rerun of every pass | Beta, tested | `project` in CLI and MCP |
 | TypeScript → Go contracts from recorded traces | Beta | `check`, `verify` |
-| Reconstructed C# `Charge` rule → Go preview | Preview, always unverified | `handoff` |
+| Reconstructed C# `Charge` rule → Go preview | Preview, unverified without original observations | `handoff` |
 | TypeScript or Python → Go, JavaScript or Python → TypeScript parity engine | Earlier release | `twinport` CLI and MCP |
 | Locked Rust libraries and workspaces | Explicit members, local paths and vendored crates | [Cargo guide](review/README.md#cargo-libraries) |
 | Exact integer arithmetic | Rust, Cargo and Python | [Boundary checks](review/README.md#exact-integer-arithmetic) |
-| Runtime upgrades and whole-repository verification | Research, not supported | [Roadmap](docs/roadmap.md) |
+| Single-file Node upgrades | Two local Node versions, JSON input and result arrays | [Upgrade and handoff](docs/upgrade.md) |
 
-The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds `review`, `handoff` and `project` for 12. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
+The published release lists 9<!--@mcp-tools-count--> MCP tools; this build also provides `review`, `handoff`, `guard` and `project`. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
 
 ## Evidence
+
+On Windows the adaptive schedule caught 23/25 planted errors and accepted 6/6 controls, matching the full run with 111,200 scheduled calls instead of 122,512. [Run details](docs/benchmark-plan.md#adaptive-review)
+
+| Integration | What ran | Scope |
+| --- | --- | --- |
+| Rust Anything | App replay matched 2/2 cases. REWA found a repeated-call bug in the same Go function. | [Recorded experiment](bench/upstream-compare/README.md) |
+| Go Anything | Windows bridge ran. Recording failed to start Node. | [Engine coverage](docs/parity-with-upstream.md) |
+| REA | Imported analysis evidence and compared a C# reconstruction with original and Go observations. | [Charge template](docs/upgrade.md) |
+
+Repair Guard would have blocked 3 of 48 adjacent changes in a post-hoc analysis of stored Step 5 results. The available scores vary by attempt. [Replay limits](docs/benchmark-plan.md#repair-retention)
 
 A paired Step 5 pilot on twelve JavaScript functions tied after one repair. Each workflow passed eight tasks. [Method and second-round results](docs/benchmark-plan.md#step-5-paired-pilot).
 
@@ -162,8 +210,8 @@ In an earlier study, Codex ported 12<!--@benchmark.toolkit.total.n--> functions.
 ## Limitations
 
 - A pass covers the listed inputs, sequences and caller only. It is not behavioral equivalence and not approval of the whole project.
-- Two bundled suites. Other languages run through the earlier parity engine or not at all.
-- A candidate that hardcodes the public table passes unless the reviewer supplies other inputs.
+- The bundled review suites cover escape, date, integer operations and floating-point classifications. Whole-repository equivalence remains unverified.
+- Guard checks for stubs, test edits, hard-coded answers and harness detection are heuristic. Use private challenges and inspect the code.
 - State bugs that need a longer or different history than the schedule can pass; `coverage` and `limits` say what ran.
 - Go review rejects concurrency, timers and stdin reads. The experimental Rust and Python runners rely on trusted, synchronous code.
 - Review isolates files, environment and processes, not the operating system or network. Run untrusted code on a disposable machine.

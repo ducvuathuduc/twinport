@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
         shell: bash
@@ -58,6 +58,7 @@ jobs:
         run: |
           package=$(npm pack --silent --ignore-scripts)
           folder=$(mktemp -d)
+          npx -y "./$package" demo
           npm install --prefix "$folder" --ignore-scripts --no-audit --no-fund "./$package"
           cd "$folder"
           node node_modules/rewa-mcp/dist/rewa-cli.js review --suite escape --target rust --example good --sessions 2
