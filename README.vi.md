@@ -6,7 +6,7 @@
 
 **Đối chiếu bản viết lại với bản gốc và giữ lại test cho thấy chỗ sai.**
 
-Coding agent viết bản port. REWA chạy bản gốc và bản port trên cùng các lời gọi, trong tiến trình mới và tiến trình chạy dài, rút gọn sai khác thành một chuỗi ngắn và đưa anh một test Go thất bại mà không cần cài REWA.
+Coding agent viết bản port. REWA chạy bản gốc và bản port trên cùng các lời gọi, trong tiến trình mới và tiến trình chạy dài, rút gọn sai khác thành một chuỗi ngắn và đưa anh một ca kiểm thử tái hiện được lỗi mà không cần cài REWA.
 
 <p><a href="README.md">English</a> · Tiếng Việt</p>
 
@@ -32,34 +32,32 @@ Cùng lượt review đó cũng làm trượt bản port chỉ sai ở lần l�
 
 ## Chạy thử
 
-Trong **thư mục portable** hoặc bản checkout đã build, chạy
-
-~~~sh
-node try.mjs
-~~~
-
-Không cần cài gói, tài khoản, key hay mạng. Lệnh tái hiện lỗi bộ nhớ đệm ở trên, ghi test Go vào `runs/`, rồi xác minh bản sửa đi kèm. Từ mã nguồn, cài và build trước (`npm ci` cần registry npm một lần):
+Cần Node 22+ và bộ công cụ của ngôn ngữ đích. Trong thư mục mã nguồn, chạy:
 
 ~~~sh
 npm ci
 npm run build
-node dist/rewa-cli.js review --suite escape --candidate review/escape/cache
+node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
+
+Mẫu lỗi trả mã 1. Đổi `bad` thành `good` rồi chạy lệnh xác minh được in ra. Thay `rust` bằng `python` hoặc `go` để thử ngôn ngữ khác. Lệnh `node try.mjs` chạy ví dụ Go.
+
+> [!IMPORTANT]
+> Đây là beta cục bộ. Nếu có gói, cài bằng `npm install ./rewa-mcp-0.2.0-beta.1.tgz` trong dự án mới, sau đó chạy `npx --no-install rewa review --suite escape --target rust --example good`.
 
 ## Dùng với coding agent
 
-Từ bản checkout đã build, đăng ký server cục bộ với profile host tạm. `--approve` cho phép server này build và chạy mã.
+Chọn một lệnh phù hợp với host trong dự án đã cài gói beta. Dùng đường dẫn tuyệt đối nếu host chạy ở nơi khác.
 
 ~~~sh
-codex mcp add rewa-beta -- node dist/mcp/main.js --approve
-claude mcp add rewa-beta -- node dist/mcp/main.js --approve
+codex mcp add rewa-beta -- node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --approve
+claude mcp add rewa-beta -- node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --approve
 ~~~
 
-Ví dụ yêu cầu:
+> [!WARNING]
+> `--approve` cho phép chạy mã trên máy. Chỉ kiểm tra mã tin cậy.
 
-> Port hàm gọi định dạng ngày UTC sang Go trong port/. Dùng REWA review với suite date và candidate port. Cho tôi xem các lời gọi sai và hai kết quả, sửa chỗ sai nhỏ nhất rồi gọi review lại với tham số replay được trả về.
-
-`status: "ok"` chỉ có nghĩa là tool đã chạy. Đọc `decision` và `exitCode`. [Thiết lập agent và các bước MCP](review/README.md#coding-agent)
+Dùng [skill review](skills/rewa-review/SKILL.md) hoặc yêu cầu agent chuyển Lodash escape sang Rust ở port/port.rs, gọi review với suite escape, target rust và candidate port rồi xác minh receipt mới sau khi sửa. Đọc `decision` và `exitCode` ngay cả khi MCP trả `status: "ok"`.
 
 <details>
 <summary>Gói MCP đã phát hành · chỉ có các tool cũ</summary>
@@ -94,6 +92,7 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 
 | Khả năng | Mức | Ở đâu |
 | --- | --- | --- |
+| Rust và Python cho Lodash `escape` | Thử nghiệm, một file | [CLI và MCP](review/README.md#rust-and-python) |
 | Bản Go của Lodash `escape` và date-fns `format`/`isValid` (UTC) | Beta, có test | `review` qua CLI, MCP, portable |
 | Chuỗi trong tiến trình mới và luồng dài, chuỗi của người duyệt, rút gọn ddmin, test Go gốc | Beta, có test | `review` |
 | Receipt gắn với file, đầu vào, lịch chạy và toolchain | Beta, có test | `review --verify`, MCP `verify` |
@@ -101,9 +100,11 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 | Contract TypeScript → Go từ trace đã ghi | Beta | `check`, `verify` |
 | Quy tắc C# `Charge` phục dựng → bản xem trước Go | Xem trước, luôn unverified | `handoff` |
 | Engine parity TypeScript hoặc Python → Go, JavaScript hoặc Python → TypeScript | Bản phát hành cũ | CLI và MCP `twinport` |
-| Đích Rust, nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
+| Dự án Cargo, nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
 
 ## Bằng chứng
+
+Chạy `npm run benchmark` từ bản đã build để thử ba ngôn ngữ với cùng các lỗi cài trước. [Cách đo](docs/benchmark-plan.md).
 
 Trên 31 candidate escape cố định (25 sai, 6 đúng), REWA bắt 22 bản sai và không đánh trượt bản đúng nào; hai bản trước bắt 11 và 5. Script ngẫu nhiên cùng ngân sách trong tiến trình mới cũng bắt 22; Go Anything v0.4.2 bắt 22 khi nhận lịch chạy của REWA và 7 khi chỉ có bảng. [Phương pháp, sổ ghi và toàn bộ kết quả](bench/fixed-candidates/README.md). Script ngẫu nhiên với cùng ngân sách cũng bắt được phần lớn lỗi trạng thái. Phần REWA thêm được, đã đo, là chuỗi rút gọn, test Go thất bại trên candidate và receipt chạy lại được. Các case study cũ nằm trong [README tiếng Anh](README.md#evidence).
 
@@ -117,7 +118,7 @@ Trên 31 candidate escape cố định (25 sai, 6 đúng), REWA bắt 22 bản s
 - Có hai suite đóng gói. Ngôn ngữ khác đi qua engine parity cũ hoặc chưa hỗ trợ.
 - Candidate mã hóa cứng bảng công khai sẽ qua nếu người duyệt không đưa đầu vào khác.
 - Lỗi trạng thái cần lịch sử dài hơn hoặc khác lịch chạy có thể lọt; `coverage` và `limits` ghi rõ phần đã chạy.
-- Goroutine, channel, timer và đọc stdin làm review dừng ở incomplete; REWA không đánh giá các phần này.
+- Bản Go không hỗ trợ goroutine, channel, timer hay đọc stdin. Rust và Python chỉ dùng với mã đồng bộ, tin cậy.
 - Review cô lập file, biến môi trường và tiến trình, không cô lập hệ điều hành hay mạng. Chạy mã lạ trên máy dùng một lần.
 - Receipt không ký. Xác minh là chạy lại phép kiểm, không chứng minh ai viết mã.
 

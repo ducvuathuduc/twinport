@@ -1,6 +1,22 @@
-# Reviewing a Go port
+# Review a port
 
 REWA review builds a Go package that an agent or a person wrote, runs it against a pinned copy of the original JavaScript, and reports any call or sequence of calls whose return value, error class, error message or output differs. It makes no model calls. Give your coding agent only the source and the public examples. Keep the reviewer's challenge file separate until the candidate is frozen.
+
+## Rust and Python
+
+These experimental targets accept the `escape` suite and a directory containing one UTF-8 file up to 128 KiB. Use trusted, self-contained code. The Rust driver compiles a module with `rustc --edition=2021` and a linker. Python uses `python` on Windows and `python3` elsewhere with `-I -B -S`. No Cargo project, third-party modules, background-task checks or system sandbox are provided.
+
+| Target | File | Signature | Run the emitted regression next to a copy of the source |
+| --- | --- | --- | --- |
+| rust | `port.rs` | `pub fn escape(value: &str) -> String` | `rustc --edition=2021 rewa_regression.rs -o check`, then `./check` or `.\check.exe` |
+| python | `port.py` | `def escape(value: str) -> str` | `python -I -B -S rewa_regression.py` |
+
+~~~sh
+node dist/rewa-cli.js review --suite escape --target rust --candidate review/escape/rust/bad --json
+node dist/rewa-cli.js review --suite escape --target python --candidate review/escape/python/good --json
+~~~
+
+For MCP use `{"suite":"escape","target":"rust","candidate":"port"}`. Omit target for Go. Replay with the same target using `replayArgv` or the MCP replay arguments. Changing target, files or settings invalidates the evidence. These runners observe completed calls, exit status, output and files left in the execution directory. They cannot certify arbitrary effects outside it. Only the full CLI and MCP expose the new targets.
 
 ## Run locally
 

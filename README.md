@@ -6,7 +6,7 @@
 
 **Check a rewrite against the original, and keep the test that shows what broke.**
 
-Your coding agent writes the port. REWA runs the original and the port on the same calls, in fresh and long-running processes, reduces any difference to a short sequence and hands you a Go test that fails without REWA installed.
+Your agent writes the port. REWA compares it with pinned JavaScript behavior and turns a failing call sequence into a test you can run without REWA.
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
 [![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#quickstart)
@@ -21,7 +21,7 @@ Your coding agent writes the port. REWA runs the original and the port on the sa
 
 <img src="review/brand.svg" alt="REWA · Rewrite Anything. A repeated call returned raw HTML instead of escaped text." width="900" />
 
-<sub>Node 22+ and Go 1.23+ · <code>node try.mjs</code> in the portable folder</sub>
+<sub>Node 22+ · CLI, MCP and agent skill · Go, Rust and Python</sub>
 
 </div>
 
@@ -39,38 +39,40 @@ Actual     ["<b>A&B</b>","",""]
 Go regression test   runs/review-…/rewa_regression_test.go   (fails on this candidate)
 ~~~
 
-The same review would fail a port that is wrong only on its third repeat, only on the first two calls of a process, only after call 37, or only when it prints to stderr. Each of those passed earlier REWA builds. A correct port passes, and the receipt lets a reviewer rerun the whole check on the exact files before merge.
+A receipt binds the files, toolchain and call schedule. A pass covers the calls that ran. A later call or an unseen input may still fail.
 
 ## Quickstart
 
-In the **portable folder** or a built checkout, run
-
-~~~sh
-node try.mjs
-~~~
-
-It needs no package install, account, key or network. It reproduces the cache bug above, writes the Go test under `runs/`, then verifies the bundled repair. From a source checkout, install and build first (`npm ci` needs the npm registry once):
+Use Node 22+ and the runtime for your target. From a source checkout, run:
 
 ~~~sh
 npm ci
 npm run build
-node dist/rewa-cli.js review --suite escape --candidate review/escape/cache
+node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
+
+The example should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The Go-only quick demo is `node try.mjs`.
+
+> [!IMPORTANT]
+> The new commands are in the local beta. If you have the tarball, run `npm install ./rewa-mcp-0.2.0-beta.1.tgz` in a fresh project, then `npx --no-install rewa review --suite escape --target rust --example good`.
 
 ## Use with your agent
 
-From the built checkout, register the local server with a temporary host profile. `--approve` lets this server build and run code.
+Pick your host. Run one registration command from the trusted project where the tarball is installed. Use an absolute server path if the host starts elsewhere.
+
+> [!WARNING]
+> `--approve` enables local code execution. Only review trusted ports. REWA does not provide an operating-system sandbox.
 
 ~~~sh
-codex mcp add rewa-beta -- node dist/mcp/main.js --approve
-claude mcp add rewa-beta -- node dist/mcp/main.js --approve
+codex mcp add rewa-beta -- node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --approve
+claude mcp add rewa-beta -- node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --approve
 ~~~
 
-Then ask, for example:
+Use the [review skill](skills/rewa-review/SKILL.md) or ask your agent:
 
-> Port the UTC calendar date caller to Go in port/. Use REWA review with suite date and candidate port. Show me the failing calls and both outcomes, fix the smallest mismatch and call review again with the returned replay arguments.
+> Port Lodash escape to Rust in port/port.rs. Call review with suite escape, target rust and candidate port. Show the failing calls, fix the port, then rerun and verify the new receipt.
 
-`status: "ok"` only means the tool ran. Read `decision` and `exitCode`. [Agent setup and the MCP walkthrough](review/README.md#coding-agent)
+Read `decision` and `exitCode` even when MCP reports `status: "ok"`. [Setup and walkthrough](review/README.md#coding-agent)
 
 <details>
 <summary>Published MCP package · earlier tools only</summary>
@@ -99,12 +101,13 @@ The challenge file holds inputs the agent never saw, and can list call sequences
 1. **Pin** the source: a bundled oracle, its digest, the public caller and the observations that must match.
 2. **Build** the candidate in a temporary copy, with downloads and cgo off and only stdout and stderr left as side channels.
 3. **Compare** return value, error class, message and output on the table, on fresh-process sessions, on reviewer sequences and on a long warm stream, then reduce the first difference.
-4. **Verify** by rerunning everything from the receipt on the files you are about to merge.
+4. **Verify** by replaying the receipt on the files you are about to merge.
 
 ## What is supported
 
 | Capability | Level | Where |
 | --- | --- | --- |
+| Rust and Python ports of Lodash `escape` | Experimental, single file | [CLI and MCP](review/README.md#rust-and-python) |
 | Go port of Lodash `escape` and of date-fns `format`/`isValid` (UTC) | Beta, tested | `review` in CLI, MCP, portable |
 | Fresh-process and warm-stream sequences, reviewer sequences, ddmin reduction, native Go test | Beta, tested | `review` |
 | Receipts bound to files, inputs, schedule and toolchain | Beta, tested | `review --verify`, MCP `verify` |
@@ -112,11 +115,13 @@ The challenge file holds inputs the agent never saw, and can list call sequences
 | TypeScript → Go contracts from recorded traces | Beta | `check`, `verify` |
 | Reconstructed C# `Charge` rule → Go preview | Preview, always unverified | `handoff` |
 | TypeScript or Python → Go, JavaScript or Python → TypeScript parity engine | Earlier release | `twinport` CLI and MCP |
-| Rust targets, runtime upgrades, whole repositories | Research, not supported | [Roadmap](docs/roadmap.md) |
+| Cargo projects, runtime upgrades, whole repositories | Research, not supported | [Roadmap](docs/roadmap.md) |
 
 The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds `review`, `handoff` and `project` for 12. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
 
 ## Evidence
+
+Run `npm run benchmark` from a built checkout to compare [three targets](docs/benchmark-plan.md) on a shared set of seeded bugs. These examples measure detection, not how often agents make each mistake.
 
 On 31 fixed escape candidates (25 wrong, 6 correct), REWA caught 22 wrong ones and failed no correct one; the two earlier builds caught 11 and 5. A random script with the same call budget in fresh processes also caught 22, and Go Anything v0.4.2 caught 22 when fed REWA's schedule and 7 with the table alone. [Method, ledger and every result](bench/fixed-candidates/README.md). The schedule finds these bugs; REWA's measured additions are the reduced sequence, the native test that fails on the candidate and the replayable receipt. The earlier contract and graph workflow is in the [original film](https://github.com/ducvuathuduc/twinport/releases/download/rewa-relate-2026/REWA.mp4).
 
@@ -154,7 +159,7 @@ In an earlier study, Codex ported 12<!--@benchmark.toolkit.total.n--> functions.
 - Two bundled suites. Other languages run through the earlier parity engine or not at all.
 - A candidate that hardcodes the public table passes unless the reviewer supplies other inputs.
 - State bugs that need a longer or different history than the schedule can pass; `coverage` and `limits` say what ran.
-- Concurrency, timers and stdin reads make a review incomplete; they are not evaluated.
+- Go review rejects concurrency, timers and stdin reads. The experimental Rust and Python runners rely on trusted, synchronous code.
 - Review isolates files, environment and processes, not the operating system or network. Run untrusted code on a disposable machine.
 - Receipts are unsigned. Verification reruns the check; it does not prove who wrote the code.
 

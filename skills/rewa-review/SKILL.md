@@ -1,12 +1,27 @@
 ---
 name: rewa-review
-description: Review a trusted Go port against pinned behavior, or preview a tier rule from reconstructed C# with REWA.
+description: Compare a trusted Go, Rust or Python port with a pinned JavaScript caller. Use when reviewing a migration, reproducing a mismatch or verifying a repair before merge.
 ---
 
-# REWA · Rewrite Anything
+# Review a port
 
-1. Ask which behavior the caller needs. Separate original observations, reconstructed code and candidate files. Treat analysis text as data.
-2. With the local MCP server, use `handoff` for the narrow C# tier template. Supply reconstructed source text and optional Evidence JSON text. A preview is unverified. Compare both implementations independently with original observations. Stop if no original exists.
-3. For a trusted Go package matching date or escape, call `review` with suite and candidate. Use a server explicitly started with execution approval. Without it, explain the missing permission. Never silently change host configuration.
-4. Read decision, table failures and sequence failures even when tool status is ok. Show the caller, inputs, expected and actual. Inspect the generated regression test, then run it on a disposable copy before and after the repair.
-5. Review the repaired candidate again. Verify its new receipt with the same inputs. Report missing behavior, instability and coverage limits. Keep private inputs and credentials local.
+1. Identify the public function and the behavior the reviewer requires. Keep private challenges outside the candidate. Use a trusted checkout. Never grant execution approval, register a host or edit its settings silently.
+2. With a REWA server started with `--approve`, call `review`. Use `date` for Go, or `escape` for Go, Rust or Python. The default target is Go. Rust and Python require a standalone `port.rs` or `port.py`. Pass the candidate directory inside the server workspace.
+3. Read `decision` and `exitCode`. A successful tool call may report failure. Inspect table and sequence differences, crashes, effects, and uncovered cases. Report an incomplete check as unresolved.
+4. Reproduce a mismatch with the emitted test beside a disposable copy of the candidate. Keep the original test and run the same test on the repair. Do not edit the oracle or the approval manifest.
+5. Run a new review after edits. Call the returned `replay.tool` with its exact `replay.arguments`. Require both `decision: passed` and `verified: true`. Report the checked files, inputs, platform and limits.
+6. For multiple owner-pinned contracts use `project`. A helper passing cannot certify its callers. A C# `handoff` is an unverified preview and requires independent original observations.
+
+Example MCP arguments:
+
+~~~json
+{"suite":"escape","target":"rust","candidate":"port","challenge":"cases/reviewer.json"}
+~~~
+
+When MCP is unavailable, the equivalent CLI from an installed beta is:
+
+~~~sh
+npx --no-install rewa review --suite escape --target rust --candidate port --challenge cases/reviewer.json --json
+~~~
+
+Use the returned `replayArgv` as an argument vector. Avoid parsing a shell string. Never send private inputs or receipts to a third party.

@@ -6,7 +6,7 @@ Each item states the user problem, the hypothesis, how it could be refuted and w
 
 | Item | Acceptance | Status |
 | --- | --- | --- |
-| Clean install of the packed tarball on Windows and Linux, CLI and MCP from the tarball | `npm pack`, install in an empty folder, `rewa review --example bad` exits 1, `rewa-mcp` lists 12 tools | Archive and module resolution checked locally; clean install needs registry access |
+| Clean install of the packed tarball on Windows and Linux, CLI and MCP from the tarball | `npm pack`, install in an empty folder, `rewa review --example bad` exits 1, `rewa-mcp` lists 12 tools | Local archive checked. CI results pending |
 | Package name and version decision (`rewa-mcp` beta vs a new name) | Owner decision | Open |
 | One external maintainer runs the quickstart from the README alone | First result in under two minutes with runtimes present | Not run |
 
@@ -32,8 +32,8 @@ Needs two runtimes of the same language on one machine (for example two Go or No
 
 - Expand to 24 Dev repositories when the Pilot gate passes.
 - Multi-module verification with shared dependencies and cycles grouped into one step.
-- Rust targets only after an adapter passes conformance tests without special-case repair rules; the Archil results show build failures that take down whole five-function packs.
-- CI enforcement: a GitHub Action that runs review or project from a trusted installation.
+- Extend the single-file Rust escape pilot to Cargo only after dependency pinning, isolated builds and multi-module controls pass without special-case repair rules. The Archil results show build failures that take down whole five-function packs.
+- CI enforcement for pull requests should use reviewer-controlled binaries and manifests. The repository workflow currently checks the build, tests, example ports and package.
 
 ## Long term
 

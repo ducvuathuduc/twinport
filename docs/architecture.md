@@ -1,6 +1,8 @@
 # Architecture and trust model
 
-REWA has two verification paths that share receipts, exit codes and the CLI/MCP front ends. Review compares a Go candidate with a pinned bundled oracle. Check, verify and project compare a candidate with a recorded trace under a reviewed contract. Neither path calls a model.
+REWA has two verification paths that share receipts, exit codes and the CLI/MCP front ends. Review compares a Go, Rust or Python candidate with a pinned bundled oracle. Check, verify and project compare a candidate with a recorded trace under a reviewed contract. Neither path calls a model.
+
+Rust and Python are limited to the standalone escape contract. Their adapters in `src/rewa/escape-targets.ts` share the planner, oracle, reducer and verifier with Go. They execute trusted user code with the user’s OS permissions.
 
 ## Modules
 
@@ -37,7 +39,7 @@ REWA has two verification paths that share receipts, exit codes and the CLI/MCP 
 | Candidate author or agent | Nothing | Receipts, test files, schedules or claims it supplies |
 | Receipt | A record to recompute against | A signature or proof of authorship |
 
-The candidate runs with the current user's operating-system permissions. REWA removes credentials from the child environment, disables module downloads and cgo, restricts imports and limits runtime. It does not provide an operating-system sandbox. Run untrusted candidates in a disposable machine without credentials.
+The candidate runs with the current user's operating-system permissions. Review limits the child environment and process time. Only Go review restricts imports and disables module downloads and cgo. Rust and Python code can access local resources with the user’s permissions. It does not provide an operating-system sandbox. Run untrusted candidates in a disposable machine without credentials.
 
 The MCP server rejects unknown argument fields, strips approval-like fields, confines candidate and challenge reads to its working directory and receipt reads to its runs directory, refuses review unless started with `--approve`, and appends every call to a hash-chained session audit log.
 
@@ -48,7 +50,7 @@ The MCP server rejects unknown argument fields, strips approval-like fields, con
 | JavaScript (bundled oracle) → Go, review suites | Pinned | Yes | Yes | Public caller | Yes | Via contracts | No | Beta |
 | TypeScript → Go, contract engine | Node adapter | Yes | Yes | Traces | Session obligations not yet | `project` | No | Beta |
 | Python → Go, JavaScript → TypeScript, Python → TypeScript | Adapters | Yes | Yes | Traces | No | No | No | Earlier release |
-| Any → Rust | No | Research harness in Archil only | — | — | — | — | — | Research |
+| Lodash escape → Rust or Python | Pinned | Single file | Yes | escape | Yes | No | No | Experimental |
 | C# reconstruction → Go | Narrow grammar | Fixture | Fixture | No | No | No | No | Preview |
 
 ## Exit codes
