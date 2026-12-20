@@ -1,11 +1,19 @@
 ---
 title: Install
-summary: Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.
+summary: Connect your coding agent to REWA with one command.
 ---
 
 # Install
 
-For a local demo with Node 22+ and Go 1.23+, run `node try.mjs` in the portable folder. In a built checkout, `node try.mjs --setup` prints a local MCP configuration without changing your agent. The preview adds review and handoff. The published package contains earlier tools.
+Open a terminal in your project with Node.js 22 or later and run
+
+```bash
+npx rewa setup
+```
+
+Choose your agent, review the proposed changes and confirm. Restart your agent and ask it to port a function and check the result. To undo the setup, run `npx rewa setup --uninstall`.
+
+The manual instructions below are for source builds and the earlier `rewa-mcp@0.1.0` release.
 
 ## Beta CLI
 

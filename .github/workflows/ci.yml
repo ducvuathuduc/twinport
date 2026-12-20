@@ -61,9 +61,9 @@ jobs:
           npx -y "./$package" demo
           npm install --prefix "$folder" --ignore-scripts --no-audit --no-fund "./$package"
           cd "$folder"
-          node node_modules/rewa-mcp/dist/rewa-cli.js review --suite escape --target rust --example good --sessions 2
-          node node_modules/rewa-mcp/dist/rewa-cli.js review --suite integer --target cargo --example good --sessions 2
-          node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --help
+          node node_modules/rewa/dist/rewa-cli.js review --suite escape --target rust --example good --sessions 2
+          node node_modules/rewa/dist/rewa-cli.js review --suite integer --target cargo --example good --sessions 2
+          node node_modules/rewa/dist/mcp/rewa-mcp.js --help
       - name: Summarize the run
         if: always()
         run: |

@@ -20,11 +20,18 @@ export function mcpLaunch(
     throw new Error("npm cache install requires npm exec to configure a portable launch. Run setup through npx or a persistent install.");
   }
   const lock = JSON.parse(readFileSync(join(cacheEntry, "package-lock.json"), "utf8"));
-  const locked: unknown = lock.packages?.["node_modules/rewa-mcp"]?.resolved;
+  const name = basename(installed);
+  const entry = lock.packages?.["node_modules/" + name];
+  const locked: unknown = entry?.resolved;
+  const version: unknown = entry?.version;
   let spec: string;
   if (typeof locked === "string" && locked.startsWith("file:") && locked.endsWith(".tgz")) {
     spec = resolve(cacheEntry, locked.slice("file:".length));
-  } else if (typeof locked === "string" && /^https:\/\/(?:github\.com\/ducvuathuduc\/twinport\/releases\/download\/[^/?#]+\/[^/?#]+\.tgz|registry\.npmjs\.org\/rewa-mcp\/-\/rewa-mcp-[^/?#]+\.tgz)$/i.test(locked)) {
+  } else if ((name === "rewa" || name === "rewa-mcp") &&
+      typeof version === "string" && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version) &&
+      locked === "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz") {
+    spec = name + "@" + version;
+  } else if (typeof locked === "string" && /^https:\/\/github\.com\/ducvuathuduc\/twinport\/releases\/download\/[^/?#]+\/[^/?#]+\.tgz$/i.test(locked)) {
     spec = locked;
   } else {
     throw new Error("cannot identify the cached REWA tarball. Run setup from a persistent install.");

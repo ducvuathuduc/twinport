@@ -6,7 +6,7 @@
 
 **REWA checks your agent’s rewrite against the original and shows a failing example when the results differ.**
 
-Run `npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup` from the beta package folder. Choose your agent, confirm the changes and restart it.
+Run `npx rewa setup` in your project. Choose your agent, confirm the changes and restart it.
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
 [![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#quickstart)
@@ -43,10 +43,10 @@ A receipt binds the files, toolchain and call schedule. A pass covers the calls 
 
 ## Quickstart
 
-With Node 22+ installed, open a terminal in the folder containing the beta package and run
+With Node 22+ installed, open a terminal in your project and run
 
 ~~~sh
-npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup
+npx rewa setup
 ~~~
 
 Choose your agent, review the changes and confirm. Restart the agent and ask it in your own words.
@@ -64,15 +64,12 @@ Use Node 22+ and the runtime for your target. From a source checkout, run:
 ~~~sh
 npm ci
 npm run build
-npm pack
-npx -y ./rewa-mcp-0.2.0-beta.1.tgz demo
+node dist/rewa-cli.js demo
 node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
 
 For a multi-module Rust example, use `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Both examples should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The demo runs a failing test, then checks the corrected code. For the standalone Go walkthrough from a checkout, run `node try.mjs`.
 
-> [!IMPORTANT]
-> The new commands are in the local beta. If you have the tarball, run `npm install ./rewa-mcp-0.2.0-beta.1.tgz` in a fresh project, then `npx --no-install rewa review --suite escape --target rust --example good`.
 
 </details>
 
@@ -94,14 +91,14 @@ The second command should exit 1. Read `best.path` to recover the retained sourc
 
 Preview changes with `rewa setup --agent all --dry-run`. Choose one host with `rewa setup --agent codex`, for example. See [agent checks and limitations](docs/agents.md) before changing your configuration.
 
-Pick your host. Run one registration command from the trusted project where the tarball is installed. Use an absolute server path if the host starts elsewhere.
+Pick your host. Run one registration command from the trusted project where you installed the rewa package locally. Use an absolute server path if the host starts elsewhere.
 
 > [!WARNING]
 > `--approve` enables local code execution. Only review trusted ports. REWA does not provide an operating-system sandbox.
 
 ~~~sh
-codex mcp add rewa-beta -- node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --approve
-claude mcp add rewa-beta -- node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --approve
+codex mcp add rewa-beta -- node node_modules/rewa/dist/mcp/rewa-mcp.js --approve
+claude mcp add rewa-beta -- node node_modules/rewa/dist/mcp/rewa-mcp.js --approve
 ~~~
 
 Use the [review skill](skills/rewa-review/SKILL.md) or ask your agent:

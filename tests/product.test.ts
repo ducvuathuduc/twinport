@@ -40,12 +40,14 @@ describe("PRODUCT", () => {
 
 describe("package.json bin", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+    name: string;
     bin: Record<string, string>;
     version: string;
   };
 
   it("maps the CLI name to the Toolkit_CLI and keeps migration-agent (Req 18.5, 23.8)", () => {
     expect(pkg.bin[PRODUCT.cliName]).toBe("dist/toolkit-cli.js");
+    expect(pkg.name).toBe("rewa");
     expect(pkg.bin.rewa).toBe("dist/rewa-cli.js");
     expect(pkg.bin["twinport-mcp"]).toBe("dist/mcp/main.js");
     expect(pkg.bin["rewa-mcp"]).toBe("dist/mcp/rewa-mcp.js");

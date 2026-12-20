@@ -87,7 +87,7 @@
     "python"
   ],
   "license": "MIT",
-  "name": "rewa-mcp",
+  "name": "rewa",
   "optionalDependencies": {
     "@relate/relate": "1.6.0"
   },
