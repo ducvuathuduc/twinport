@@ -25,12 +25,13 @@ const SETTINGS = [
 
 export const reviewCommand: CommandSpec = {
   name: "review",
-  summary: "compare a Go caller with a bundled source, reduce failures to a Go test and verify a receipt by rerunning it",
+  summary: "compare a port with a bundled source, reduce failures to a native test and verify a receipt by rerunning it",
   usesLlm: false,
   flags: [
     {name:"suite",kind:"string",value:"<id>",description:"date (default) or escape.",example:"--suite date"},
+    {name:"target",kind:"string",value:"<language>",description:"go (default), rust or python. Rust and Python support escape only.",example:"--target rust"},
     {name:"example",kind:"string",value:"<port>",description:"Run the bundled bad or good port.",example:"--example bad"},
-    {name:"candidate",kind:"dir",value:"<dir>",description:"Your flat Go package port, instead of --example.",example:"--candidate review/date/good"},
+    {name:"candidate",kind:"dir",value:"<dir>",description:"Your flat target source directory, instead of --example.",example:"--candidate review/date/good"},
     {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, or text for escape. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
     {name:"challenge",kind:"path",value:"<file>",description:"Reviewer rows, or an object with cases and required sequences.",example:"--challenge review/more.json"},
     {name:"verify",kind:"path",value:"<file>",description:"Check a receipt and repeat the comparison.",example:"--verify runs/review-ID/receipt.json"},
@@ -42,11 +43,14 @@ export const reviewCommand: CommandSpec = {
   async run(flags,ctx) {
     const suite = flags.suite ?? "date";
     const example = flags.example;
+    const target = flags.target ?? "go";
+    if ((target !== "go" && target !== "rust" && target !== "python") || (suite !== "escape" && target !== "go"))
+      throw new CliStop(2,"Use --target go, or select --suite escape for --target rust or python.",true);
     if ((suite !== "date" && suite !== "escape") || (example !== undefined && example !== "good" && example !== "bad") ||
         (example === undefined) === (flags.candidate === undefined))
       throw new CliStop(2,"Choose --suite date or escape and exactly one of --candidate <dir> or --example good|bad.",true);
     const candidate = example === undefined ? resolve(ctx.cwd, String(flags.candidate)) :
-      fileURLToPath(new URL("../../../review/" + suite + "/" + example,import.meta.url));
+      fileURLToPath(new URL("../../../review/" + suite + "/" + (target === "go" ? "" : target + "/") + example,import.meta.url));
     const input = flags.input as string | undefined;
     const challenge = flags.challenge === undefined ? undefined : resolve(ctx.cwd, String(flags.challenge));
     const verify = flags.verify === undefined ? undefined : resolve(ctx.cwd, String(flags.verify));
@@ -58,11 +62,12 @@ export const reviewCommand: CommandSpec = {
     }
     const settings: Record<string, number> = {};
     for (const s of SETTINGS) if (flags[s.flag] !== undefined) settings[s.key] = Number(flags[s.flag]);
-    const r = review({suite, candidate, input, challenge, runsDir, verify, ...settings});
+    const r = review({suite, target, candidate, input, challenge, runsDir, verify, ...settings});
 
     let script = process.argv[1] ?? "";
     try { script = realpathSync.native(script); } catch { /* keep the given path */ }
     const base = [process.execPath, ...process.execArgv, script, "review", "--suite", String(suite),
+      ...(target === "go" ? [] : ["--target", target]),
       ...(example ? ["--example", String(example)] : ["--candidate", candidate]),
       ...(challenge ? ["--challenge", challenge] : []),
       ...(input === undefined ? [] : ["--input=" + input]),
@@ -106,7 +111,7 @@ export const reviewCommand: CommandSpec = {
         for (const e of r.sideEffects ?? []) lines.push("Side effect on " + e.stream + " in " + e.process + "   " + JSON.stringify(e.sample));
         if ((r.sideEffectCount ?? 0) > (r.sideEffects?.length ?? 0)) lines.push("… " + (r.sideEffectCount - r.sideEffects.length) + " more side effects in the JSON receipt digest (" + r.sideEffectCount + " in total)");
         if ((r.crashCount ?? 0) > (r.crashes?.length ?? 0)) lines.push("… " + (r.crashCount - r.crashes.length) + " more crashed processes (" + r.crashCount + " in total)");
-        if (r.regression) lines.push("Go regression test   " + display(r.regression) + "   (" + r.regressionCheck + ")");
+        if (r.regression) lines.push(({go:"Go",rust:"Rust",python:"Python"})[target] + " regression test   " + display(r.regression) + "   (" + r.regressionCheck + ")");
         const w = r.witness;
         if (w) lines.push("Smallest failing input by text length   " + w.op + " " + JSON.stringify(w.value),
           "Expected   " + JSON.stringify(w.expected), "Actual     " + JSON.stringify(w.actual));

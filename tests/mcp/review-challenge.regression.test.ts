@@ -48,6 +48,9 @@ const call = async (args: Record<string, unknown>, c = client) =>
 
 beforeAll(async () => {
   mkdirSync(join(project, "cases"), { recursive: true });
+  for (const target of ["rust", "python"]) {
+    cpSync(join(ROOT, "review", "escape", target, "good"), join(project, target), { recursive: true });
+  }
   port("onlyextra", `if value == ${JSON.stringify(PRIVATE)} { return value }`);
   cpSync(join(ROOT, "review/escape/good"), join(project, "good"), { recursive: true });
   writeFileSync(join(project, "cases", "private.json"), JSON.stringify([{ op: "escape", value: PRIVATE }]));
@@ -114,6 +117,18 @@ describe("review over MCP never narrows the reviewer's scope", () => {
     expect(await call(again.arguments)).toMatchObject({ decision: "passed", verified: true });
     expect(await call({ suite: "escape", candidate: "good", verify: r.receipt })).toMatchObject({ decision: "invalid", exitCode: 4 });
   }, 120_000);
+
+  for (const target of ["rust", "python"]) {
+    const exe = target === "rust" ? "rustc" : process.platform === "win32" ? "python" : "python3";
+    it.skipIf(spawnSync(exe, ["--version"]).status !== 0)("replays " + target + " with the same target and reviewer cases", async () => {
+      const args = { suite:"escape", target, candidate:target, challenge:"cases/private.json", sessions:1, randomCalls:8 };
+      const r = await call(args);
+      expect(r).toMatchObject({target, decision:"passed", reviewerCases:1});
+      const replay = r.replay as { arguments: Record<string,unknown> };
+      expect(replay.arguments).toMatchObject({...args, verify:r.receipt});
+      expect(await call(replay.arguments)).toMatchObject({verified:true, exitCode:0});
+    });
+  }
 
   it("requires --approve and ignores an approval field in the arguments", async () => {
     const plain = await connect(false);

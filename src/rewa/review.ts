@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canonicalDigest, canonicalJson, sha256Hex } from "./canonical.js";
+import * as escape from "./escape-targets.js";
 import { type Call, PATTERNS, ddmin, planSequences } from "./sequence.js";
 
 const root = fileURLToPath(new URL("../../review/", import.meta.url));
@@ -36,6 +37,7 @@ export const REVIEW_DEFAULTS = { seed: 20261219, budget: 12000, sessions: 160, r
 const LIMITS = { seed: 0xffffffff, budget: 200000, sessions: 1024, randomCalls: 20000, shrinkRuns: 5000 };
 
 export interface ReviewOptions {
+  target?: "go" | escape.ExtraTarget;
   suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string;
   /** Seed for partner order and the random tail. */
   seed?: number;
@@ -68,7 +70,7 @@ function loadSuite(suite: Suite) {
   return { contract, runner: bytes[2], oracle: bytes[1] };
 }
 
-function snapshot(dir: string) {
+function snapshot(dir: string, target: "go" | escape.ExtraTarget) {
   let files: string[];
   try {
     if (!lstatSync(dir).isDirectory()) throw new Stop("usage", "unsupported-candidate", "Expected a real candidate directory.");
@@ -78,6 +80,19 @@ function snapshot(dir: string) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code === "EACCES" || code === "EPERM") throw new Stop("incomplete", "permission-denied", "Cannot read the candidate directory.");
     throw new Stop("usage", "unsupported-candidate", "Candidate directory not found.");
+  }
+  if (target !== "go") {
+    const name = escape.fileFor(target);
+    if (files.length !== 1 || files[0] !== name)
+      throw new Stop("usage", "unsupported-candidate", "Use a standalone folder containing just " + name + ".");
+    const path = join(dir, name);
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 131072)
+      throw new Stop("usage", "unsupported-candidate", "Expected a regular source file up to 128 KiB.");
+    const bytes = readFileSync(path);
+    const code = bytes.toString("utf8");
+    if (!Buffer.from(code).equals(bytes)) throw new Stop("usage", "unsupported-candidate", "Expected UTF-8 source.");
+    return [{ name, code }];
   }
   // Test and module files may sit beside the package; Go never builds them into it.
   files = files.filter(name => !name.endsWith("_test.go") && name !== "go.mod" && name !== "go.sum");
@@ -181,7 +196,7 @@ function spawn(cwd: string, command: string, args: string[], input = "", timeout
     TZ: "UTC", LANG: "C", CGO_ENABLED: "0", GOPROXY: "off", GOENV: "off", GOWORK: "off",
     GOTOOLCHAIN: "local", GOMAXPROCS: "2", GOSUMDB: "off", ...extra,
   };
-  for (const key of ["PATH","HOME","USERPROFILE","SystemRoot","LOCALAPPDATA","TEMP","TMP","TMPDIR","GOCACHE","GOROOT"])
+  for (const key of ["PATH","HOME","USERPROFILE","SystemRoot","LOCALAPPDATA","APPDATA","TEMP","TMP","TMPDIR","GOCACHE","GOROOT","RUSTUP_HOME","CARGO_HOME"])
     if (process.env[key]) env[key] = process.env[key];
   const r = spawnSync(command, args, { cwd, env, input, timeout, killSignal: "SIGKILL",
     windowsHide: true, encoding: "utf8", maxBuffer: 1024 * 1024 });
@@ -262,7 +277,7 @@ function option(o: ReviewOptions, name: keyof typeof LIMITS): number {
   return v;
 }
 
-const engineFiles = ["review.js", "sequence.js", "canonical.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
+const engineFiles = ["review.js", "sequence.js", "canonical.js", "escape-targets.js"].map(f => fileURLToPath(new URL("./" + f, import.meta.url)));
 function engineDigest(): string {
   return sha256Hex(Buffer.concat(engineFiles.map(f => existsSync(f) ? readFileSync(f) :
     readFileSync(f.replace(/\.js$/, ".ts")))));
@@ -275,7 +290,9 @@ interface Effect { process: string; stream: "stdout" | "stderr" | "files" | "gor
 interface Crash { process: string; calls: number; detail: string }
 
 function run(o: ReviewOptions, cwd: string) {
-  const { suite, input, verify } = o;
+  const { suite, input, verify, target = "go" } = o;
+  if (target !== "go" && (suite !== "escape" || (target !== "rust" && target !== "python")))
+    throw new Stop("usage", "unsupported-candidate", "Only escape supports rust and python. Date requires go.");
   const { contract, runner, oracle } = loadSuite(suite);
   const settings = {
     seed: option(o, "seed"), budget: option(o, "budget"), sessions: option(o, "sessions"),
@@ -293,7 +310,7 @@ function run(o: ReviewOptions, cwd: string) {
     extra = { op: suite === "date" ? "format" : "escape", value: input, group: "extra" };
     cases.push(extra);
   }
-  const files = snapshot(o.candidate);
+  const files = snapshot(o.candidate, target);
   for (let p = resolve(o.runsDir); ; p = dirname(p)) {
     if (existsSync(p)) {
       if (!lstatSync(p).isDirectory()) throw new Stop("usage", "invalid-input", "The runs directory is, or lies below, an existing file. Choose a directory for --runs-dir.");
@@ -303,13 +320,15 @@ function run(o: ReviewOptions, cwd: string) {
   }
   if (outputInsideCandidate(o.candidate, o.runsDir))
     throw new Stop("usage", "output-inside-candidate", "The runs directory is inside the candidate. Choose --runs-dir outside it, so review never changes the code it checks.");
-  const version = spawn(cwd, "go", ["version"]);
-  if (version.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", "Go is not available. Install Go 1.23+ or add it to PATH.");
-  const go = version.stdout.trim();
-  // "go version go1.27.4 windows/amd64": a pass covers this GOOS/GOARCH only.
-  const platform = go.split(" ").at(-1) ?? "unknown";
-  const mod = moduleOf(o.candidate, cwd);
-  rejectPlatformFiles(cwd, files.map(f => f.name));
+  const tool = target === "go" ? "go" : target === "rust" ? "rustc" : escape.python;
+  const flags = target === "go" ? ["version"] : target === "rust" ? ["-vV"] : ["-I","-S","-B","-c","import sys; print(sys.version)"];
+  const version = spawn(cwd, tool, flags);
+  if (version.status !== 0) throw new Stop("incomplete", "toolchain-unavailable", tool + " is not available on PATH.");
+  const runtime = version.stdout.trim();
+  const platform = target === "go" ? runtime.split(" ").at(-1) ?? "unknown" :
+    target === "rust" ? /^host: (.+)$/m.exec(runtime)?.[1] ?? "unknown" : process.platform + "/" + process.arch;
+  const mod = target === "go" ? moduleOf(o.candidate, cwd) : undefined;
+  if (target === "go") rejectPlatformFiles(cwd, files.map(f => f.name));
   const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
 
   // Priority order: reviewer rows, the literal input, then the pinned table.
@@ -322,7 +341,7 @@ function run(o: ReviewOptions, cwd: string) {
     cases: canonicalDigest(cases), schedule: canonicalDigest({ anchors: plan.anchors, short: plan.short, required: plan.required, random: plan.random }),
     settings, effects: contract.effects,
     policy: "exact return, class and message; UTC; table twice; fresh-process anchor, short and required sessions; warm stream twice; stdout and stderr empty",
-    toolchain: { node: process.version, go, engine: engineDigest() },
+    target, platform, toolchain: { node: process.version, [target]: runtime, engine: engineDigest() },
   };
   let previous: unknown;
   if (verify !== undefined) {
@@ -335,23 +354,35 @@ function run(o: ReviewOptions, cwd: string) {
     }
   }
   const portDir = join(cwd, "port");
-  mkdirSync(portDir);
-  for (const file of files) writeFileSync(join(portDir, file.name), file.code);
-  writeFileSync(join(cwd, "main.go"), runner);
-  mkdirSync(join(cwd, "aautc"));
-  writeFileSync(join(cwd, "aautc", "pin.go"), utcPin);
-  writeFileSync(join(cwd, "go.mod"), "module review\n\ngo " + (mod?.goVersion ?? "1.23") + "\n");
-  const list = spawn(cwd, "go", ["list", "-json", "./port"], "", 30000);
-  if (list.status !== 0) throw new Stop("incomplete", "build-failure", "Go list failed. " + list.stderr.slice(0, 500));
-  const info = JSON.parse(list.stdout);
-  const imports: string[] = info.Imports ?? [];
-  if (info.Name !== "port" || info.GoFiles?.length !== files.length ||
-      imports.some(x => !["time","math","fmt","strings","strconv"].includes(x)))
-    throw new Stop("usage", "unsupported-candidate", "Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
-  checkConstructs(cwd, files.map(f => join(portDir, f.name)));
   const binary = join(cwd, process.platform === "win32" ? "port.exe" : "port-bin");
-  const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
-  if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
+  if (target === "go") {
+    mkdirSync(portDir);
+    for (const file of files) writeFileSync(join(portDir, file.name), file.code);
+    writeFileSync(join(cwd, "main.go"), runner);
+    mkdirSync(join(cwd, "aautc"));
+    writeFileSync(join(cwd, "aautc", "pin.go"), utcPin);
+    writeFileSync(join(cwd, "go.mod"), "module review\n\ngo " + (mod?.goVersion ?? "1.23") + "\n");
+    const list = spawn(cwd, "go", ["list", "-json", "./port"], "", 30000);
+    if (list.status !== 0) throw new Stop("incomplete", "build-failure", "Go list failed. " + list.stderr.slice(0, 500));
+    const info = JSON.parse(list.stdout);
+    const imports: string[] = info.Imports ?? [];
+    if (info.Name !== "port" || info.GoFiles?.length !== files.length ||
+        imports.some(x => !["time","math","fmt","strings","strconv"].includes(x)))
+      throw new Stop("usage", "unsupported-candidate", "Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
+    checkConstructs(cwd, files.map(f => join(portDir, f.name)));
+    const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
+    if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
+  } else {
+    writeFileSync(join(cwd, files[0].name), files[0].code);
+    const rust = target === "rust";
+    writeFileSync(join(cwd, rust ? "main.rs" : "main.py"), rust ? escape.rustDriver : escape.pythonDriver);
+    const args = rust ? ["--edition=2021","main.rs","-o",binary] :
+      ["-I","-B","-S","-c","compile(open('port.py', 'rb').read(), 'port.py', 'exec')"];
+    const build = spawn(cwd, tool, args, "", 120000);
+    if (build.status !== 0) throw new Stop("incomplete", "build-failure", tool + " failed. " + build.stderr.slice(0,500));
+  }
+  const program = target === "python" ? tool : binary;
+  const args = target === "python" ? escape.pythonArgs(cwd, "main.py") : [];
 
   // Oracle: one Node process, a fresh module instance per session.
   const oracleDir = join(cwd, "oracle");
@@ -387,8 +418,9 @@ function run(o: ReviewOptions, cwd: string) {
     const meta = join(cwd, "meta-" + counter + ".txt");
     // Generous limits: a crash such as a stack overflow can take seconds on a loaded machine,
     // and a timeout is reported as incomplete, never as a pass.
-    const r = spawn(exec, binary, [], JSON.stringify(calls), calls.length > 2000 ? 120000 : 30000,
+    const r = spawn(exec, program, args, target === "go" ? JSON.stringify(calls) : escape.encode(calls), calls.length > 2000 ? 120000 : 30000,
       { REWA_OBSERVATIONS: obs, REWA_META: meta, REWA_SETTLE_MS: String(settle) });
+    if (r.error && !r.timedOut && !r.overflow) throw new Stop("incomplete", "runner-failure", r.error);
     if (r.timedOut) throw new Stop("incomplete", "candidate-timeout", "The candidate did not finish " + label + " within the time limit.");
     if (r.status === 70 && r.stderr.startsWith("rewa runner:"))
       throw new Stop("incomplete", "runner-failure", "The REWA runner failed. " + r.stderr.slice(0, 300));
@@ -412,6 +444,11 @@ function run(o: ReviewOptions, cwd: string) {
     let text = "";
     try { text = readFileSync(obs, "utf8"); } catch { /* missing file */ }
     rmSync(obs, { force: true });
+    if (target !== "go") {
+      const got = escape.decode(text, calls.length);
+      if (!got) throw new Stop("incomplete", "protocol-violation", "Incomplete response during " + label + ".");
+      return got;
+    }
     let left2 = "";
     try { left2 = readFileSync(meta, "utf8"); } catch { /* checked below */ }
     rmSync(meta, { force: true });
@@ -468,9 +505,12 @@ function run(o: ReviewOptions, cwd: string) {
     sequence = reduce(target, settings.shrinkRuns, values, replay, expectFor);
   }
   const reproduction = sequence?.confirmed ? { calls: sequence.calls, expected: sequence.expectedAll } : undefined;
-  const regressionText = reproduction ? regressionTest(suite, reproduction.calls, reproduction.expected) : undefined;
+  const testName = target === "go" ? "rewa_regression_test.go" : target === "rust" ? "rewa_regression.rs" : "rewa_regression.py";
+  const regressionText = !reproduction ? undefined : target === "go" ?
+    regressionTest(suite, reproduction.calls, reproduction.expected) :
+    escape.regression(target, reproduction.calls, reproduction.expected);
   let regressionCheck: string | undefined;
-  if (regressionText) {
+  if (regressionText && target === "go") {
     const testFile = join(portDir, "rewa_regression_test.go");
     writeFileSync(testFile, regressionText);
     const t = spawn(cwd, "go", ["test", "-count=1", "-run", "^TestREWASequence$", "./port"], "", 120000);
@@ -479,7 +519,15 @@ function run(o: ReviewOptions, cwd: string) {
       t.status === 0 ? "passed on this candidate, not emitted" : "did not build, not emitted";
   }
 
-  const after = snapshot(o.candidate), afterMod = moduleOf(o.candidate, cwd);
+  if (regressionText && target !== "go") {
+    writeFileSync(join(cwd, testName), regressionText);
+    const exe = join(cwd, process.platform === "win32" ? "check.exe" : "check");
+    const built = target === "python" || spawn(cwd, tool, ["--edition=2021",testName,"-o",exe], "", 120000).status === 0;
+    const result = !built ? undefined : target === "python" ? spawn(exec, tool, escape.pythonArgs(cwd, testName)) : spawn(exec, exe, []);
+    regressionCheck = result && result.status && result.stderr.includes("REWA mismatch at call ") ? "fails on this candidate" :
+      result?.status === 0 ? "passed on this candidate, not emitted" : "did not reproduce, not emitted";
+  }
+  const after = snapshot(o.candidate, target), afterMod = target === "go" ? moduleOf(o.candidate, cwd) : undefined;
   if (canonicalDigest(afterMod ? { files: after, goMod: afterMod.text } : after) !== binding.candidate) throw new Stop("invalid", "candidate-changed", "Candidate changed during the run.");
   loadSuite(suite);
   if (o.challenge && canonicalDigest(challenges(o.challenge, suite)) !== canonicalDigest(reviewer))
@@ -496,7 +544,7 @@ function run(o: ReviewOptions, cwd: string) {
   mkdirSync(dir, { recursive: true });
   const runDir = mkdtempSync(join(dir, "review-"));
   const receipt = join(runDir, "receipt.json");
-  const regression = regressionText && regressionCheck === "fails on this candidate" ? join(runDir, "rewa_regression_test.go") : undefined;
+  const regression = regressionText && regressionCheck === "fails on this candidate" ? join(runDir, testName) : undefined;
   if (regression) writeFileSync(regression, regressionText!, { flag: "wx" });
   writeFileSync(receipt, canonicalJson(record) + "\n", { flag: "wx" });
   const kind: FailureKind | undefined = !failed ? undefined : differences.length || misses.length ? "behavioral-mismatch" :
@@ -506,7 +554,7 @@ function run(o: ReviewOptions, cwd: string) {
     decision, exitCode: EXIT_CODES[decision], verified: verify !== undefined,
     failure: kind && { kind, detail: kind === "behavioral-mismatch" ? "Observed results differ from the pinned source." :
       kind === "candidate-crash" ? "A candidate process crashed: " + crashes[0].detail : "The candidate wrote output the source never writes." },
-    suite, platform, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
+    suite, target, platform, caller: contract.caller, source: contract.source, candidateSha256: binding.candidate,
     checked: cases.length, reviewerCases: reviewer.cases.length, reviewerSequences: reviewer.sequences.length,
     failures: differences.length, stable, witness,
     sequenceChecked: freshCalls + warm.length * 2, sequenceFailures: misses.length, sequence: sequence && {
@@ -525,6 +573,7 @@ function run(o: ReviewOptions, cwd: string) {
       ...(plan.coverage.anchorValuesSkipped ? [plan.coverage.anchorValuesSkipped + " values have no fresh anchor session. Raise --sessions."] : []),
       ...(plan.coverage.shortPairsSkipped ? [plan.coverage.shortPairsSkipped + " A,A,B pairs did not get a fresh process. Raise --sessions."] : []),
       "A state bug that needs a longer or different history than this schedule can pass. Add it to a challenge file as a required sequence.",
+      ...(target !== "go" ? ["Experimental standalone " + target + " escape only. Trusted code only. No OS sandbox or background-task checks."] : []),
       "Checked on " + platform + " only. int size, floating-point fusion (FMA on arm64) and other architecture details can differ elsewhere; review on each platform you ship.",
     ],
     extra: extra === undefined ? undefined : { input, expected: expected.at(-1), actual: actual?.at(-1) },
