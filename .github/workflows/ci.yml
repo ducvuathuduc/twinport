@@ -1,0 +1,67 @@
+name: REWA checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rewa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review and package · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Check compilers and build the CLI
+        run: |
+          node --version
+          go version
+          python --version
+          rustc -vV
+          npm ci --ignore-scripts
+          npm run build
+          npm run build:scripts
+      - name: Test CLI, MCP, contracts and npm contents
+        run: npm test -- --maxWorkers=3 --minWorkers=1
+      - name: Check all three escape targets
+        run: npm run benchmark
+      - name: Install and run the actual tarball
+        run: |
+          package=$(npm pack --silent --ignore-scripts)
+          folder=$(mktemp -d)
+          npm install --prefix "$folder" --ignore-scripts --no-audit --no-fund "./$package"
+          cd "$folder"
+          node node_modules/rewa-mcp/dist/rewa-cli.js review --suite escape --target rust --example good --sessions 2
+          node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --help
+      - name: Summarize the run
+        if: always()
+        run: |
+          echo '### REWA · ${{ matrix.os }}' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Build, tests, port benchmark and npm smoke · **${{ job.status }}**' >> "$GITHUB_STEP_SUMMARY"
+          echo 'A passing run covers the bundled examples on this runner.' >> "$GITHUB_STEP_SUMMARY"
