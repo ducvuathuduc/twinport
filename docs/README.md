@@ -16,17 +16,18 @@
 
 The portable folder runs without npm. Source development needs the existing dependencies and a build. The published `rewa-mcp@0.1.0` predates `review`, `project` and `handoff`.
 
-## Where to change it
+## Source checkout
 
-| Area | Authoritative files | Check |
-| --- | --- | --- |
-| Entry points | [CLI](../src/rewa-cli.ts), [commands](../src/toolkit-cli/commands), [MCP](../src/mcp/tools.ts) | [stdio](../tests/mcp/stdio-smoke.test.ts) |
-| Caller comparison | [Review](../src/rewa/review.ts), [schedules and reduction](../src/rewa/sequence.ts), [project](../src/rewa/project.ts), [handoff](../src/rewa/handoff.ts), [pinned inputs](../review) | [Regression tests](../tests/rewa) |
-| Reusable parity engine | [Engine](../src/engine), [adapters](../src/adapters), [runners](../harness), [formats](../schemas) | [Language pairs](../tests/pairs) |
-| Host integrations | [Templates](../templates), [generator](../src/catalog), [packaged outputs](../plugins/README.md) | `npm run catalog-check` |
-| Documentation | [Source pages](../site/docs-src), [generator](../scripts/site-build.ts), [landing page](../site/index.html) | `npm run site-build -- --check` |
-| Maintenance | [Oracle rebuilds](../scripts/review), [measurements](../scripts/studies), [walkthroughs](../scripts/demo) | Old top-level script names forward to these modules |
-| Prior work | [Pilots](../examples/README.md), [benchmarks](../bench) | Keep recorded inputs, IDs and paths stable |
-| Original research CLI | [Manual](legacy/migration-agent.md), [entry](../src/cli.ts) | [Legacy regression](../tests/legacy-cli-regression.test.ts) |
+The npm archive ships compiled commands, the skill, drivers and example ports. In the source repository, start with these paths:
 
-REWA is the product. The repository URL, compatibility commands, plugin IDs and MCP data directory retain the Twinport name. A prior benchmark uses that name for the version measured. Generated copies follow their templates. Never edit a recorded result to update the brand.
+| To change | Look in |
+| --- | --- |
+| CLI and MCP | `src/toolkit-cli/commands` and `src/mcp/tools.ts` |
+| Candidate review and reduction | `src/rewa/review.ts`, `sequence.ts`, `escape-targets.ts` |
+| Project verification | `src/rewa/project.ts` and [project manifests](project.md) |
+| Host integrations | `templates/` and [generated plugins](../plugins/README.md) |
+| Regression tests | `tests/rewa` and `tests/mcp` |
+| Benchmark | `bench/ports.mjs` and `bench/fixed-candidates` |
+| Original research CLI | [Legacy manual](legacy/migration-agent.md) |
+
+Twinport remains in compatibility commands, historical results and the MCP data directory.

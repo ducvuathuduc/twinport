@@ -1,15 +1,18 @@
 # Example: date-fns `isValid` from TypeScript to Go
 
+> [!NOTE]
+> Paths in this historical example refer to the source repository. The npm package includes only this guide.
+
 A behavior Contract, three stored Go ports, two traces recorded from the source, the check results for each port and the Relate evidence store built from them. Everything here runs offline with no model call. Run every command from the repository root, after `npm ci` and `npm run build`, with Go 1.23 or later on `PATH` and date-fns cloned into `vendor/date-fns` at `a9739fb3e5384a810e90d7376446f6d84ecc5029` (`npm run rewa:demo` does the clone).
 
 ## The Contract
 
-[`rewa.contract.json`](rewa.contract.json) (`date-fns.isValid.ts-go`, version 1, Policy `ts-go` v2) holds three required Obligations:
+`rewa.contract.json` (`date-fns.isValid.ts-go`, version 1, Policy `ts-go` v2) holds three required Obligations:
 
 | Obligation | Covers | Oracle |
 |---|---|---|
-| `ISVALID-RANGE-001` | `isValid` on the original trace: 4 fixture inputs and 114 generated inputs | [`range.trace`](range.trace) |
-| `ISVALID-YEAR1-001` | `isValid` on the expanded trace: the same 4 fixture inputs plus `0001-01-01T00:00:00Z`, and 22 generated inputs | [`year-0001.trace`](year-0001.trace) |
+| `ISVALID-RANGE-001` | `isValid` on the original trace: 4 fixture inputs and 114 generated inputs | `range.trace` |
+| `ISVALID-YEAR1-001` | `isValid` on the expanded trace: the same 4 fixture inputs plus `0001-01-01T00:00:00Z`, and 22 generated inputs | `year-0001.trace` |
 | `FORMAT-THROW-001` | the public caller `format`, which throws `RangeError("Invalid time value")` when `isValid` is false ([`format/index.ts:368-371`](https://github.com/date-fns/date-fns/blob/a9739fb3e5384a810e90d7376446f6d84ecc5029/pkgs/core/src/format/index.ts#L368-L371)) | none yet: the wire cannot encode an Invalid Date, so this Obligation stays `incomplete` |
 
 The two traces overlap: both hold the 4 fixture inputs. They are separate Obligations so that a pass on one never stands for the other.
@@ -25,7 +28,7 @@ The two traces overlap: both hold the 4 fixture inputs. They are separate Obliga
 | `ports/corrected/` | Byte copy of `docs/evidence/demo-video/cli-20261209-103206-0723bd/output/port/`: the corrected port from the Twinport demo video | `isvalid.go` `b5678600…` |
 | `ports/fixed-year1/` | **Hand edit**, not an agent fix: the corrected port with its three-line `if d.IsZero() { return false }` guard removed. Public Dev evidence; it repairs a failure already disclosed | `isvalid.go` `cc3ea6f9…` |
 | `evidence/<port>/` | `check.json`, `receipt.json`, `groups.json` and the two parity reports of `rewa check` on each port, made by `npm run rewa:example` | see each receipt |
-| `rewa.rl`, `rewa.flat.json` | The Relate store and the Flat_Index with the same facts, built by `rewa graph build` from the Contract, [`ports.json`](ports.json), the evidence folders and [`seeded-controls.json`](seeded-controls.json) | rebuilt files differ in bytes; compare query rows |
+| `rewa.rl`, `rewa.flat.json` | The Relate store and the Flat_Index with the same facts, built by `rewa graph build` from the Contract, `ports.json`, the evidence folders and `seeded-controls.json` | rebuilt files differ in bytes; compare query rows |
 
 ## Expected results
 
@@ -39,7 +42,7 @@ The two traces overlap: both hold the 4 fixture inputs. They are separate Obliga
 
 ## Seeded controls in the store
 
-[`seeded-controls.json`](seeded-controls.json) adds two CALLS edges that are not in the pinned source. Both carry `seeded: true` in the store, and `graph next` labels answers that use them.
+`seeded-controls.json` adds two CALLS edges that are not in the pinned source. Both carry `seeded: true` in the store, and `graph next` labels answers that use them.
 
 - `formatISO → isValid` with an old commit and `current: false`: a stale edge. It never answers a current query. `graph next --caller formatISO` returns nothing; add `--history` to see it.
 - `intlFormat → isValid` with `kind: inferred`: answers through it are labelled unverified.

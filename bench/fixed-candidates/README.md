@@ -2,7 +2,7 @@
 
 Question A only: does a detector fail wrong Go ports of Lodash `escape` and pass correct ones? No model is involved. Every arm checks the same 31 files against the same pinned oracle with the same Go and Node.
 
-Run `node bench/fixed-candidates/run.mjs OUT_DIR` from a built checkout with Go on PATH, and `node bench/fixed-candidates/go-anything.mjs OUT_DIR --exe PATH --sha256 HEX` for the Go Anything arms. To include historical engines, pass `--arms unified,old-6d2d1fe,beta-378150a --old-dist PATH --beta-dist PATH` with the respective pinned builds. Never point either flag at the current build. Results of the run below: [ledger](results/2026-12-20/ledger.jsonl), [summary](results/2026-12-20/summary.json), [provenance](results/2026-12-20/provenance.json), [Go Anything ledger](results/2026-12-20/ledger-ga.jsonl) and [its provenance](results/2026-12-20/provenance-ga.json).
+Run `node bench/fixed-candidates/run.mjs OUT_DIR` from a built checkout with Go on PATH, and `node bench/fixed-candidates/go-anything.mjs OUT_DIR --exe PATH --sha256 HEX` for the Go Anything arms. To include historical engines, pass `--arms unified,old-6d2d1fe,beta-378150a --old-dist PATH --beta-dist PATH` with the respective pinned builds. Never point either flag at the current build. In the source tree, `results/2026-12-20/` contains the ledgers, summaries and provenance for the original runs.
 
 ## Arms
 
@@ -24,7 +24,7 @@ Script baselines also fail a candidate that writes anything to stdout or stderr.
 
 The script at 5d64d8c omitted the runner’s clock package, so its script controls could not build. It rounded the per-process call count down and stopped after the first failure while crediting unexecuted calls. The original ledgers below are retained for comparison.
 
-After the repair in b99d9a7, all 31 ports ran with Go 1.27.4 and Node 22.23.5. Both REWA and the fresh random control caught 22 of 25 faulty ports, accepted all six correct ones and left zero incomplete. Each scheduled 105,958 calls excluding reduction and native test validation. The warm control caught 21. The flat table caught seven. Median witness length was three calls for REWA (20 value mismatches, excluding two output effects) and 11 for fresh random (22 first-failure positions). These two witness populations differ. Timing includes different work and does not establish a speed advantage.
+After the repair in b99d9a7, all 31 ports ran with Go 1.27.4 and Node 22.23.5. Both REWA and the fresh random control caught 22 of 25 faulty ports, accepted all six correct ones and left zero incomplete. Each scheduled 105,958 calls excluding reduction and native test validation. The warm control caught 21. The flat table caught seven. Median witness length was three calls for REWA (20 value mismatches, excluding two output effects) and 11 for fresh random (22 first-failure positions). On the same 20 value mismatches, the medians were three and 9.5 calls. The script reports the first failure position without reduction. Timing includes different work and does not establish a speed advantage.
 
 Still missed by both were the fault on call 5,000, an unprovided private input and a hardcoded public table. Specify new inputs and a longer schedule before relying on a pass.
 
@@ -44,9 +44,9 @@ Still missed by both were the fault on call 5,000, an unprovided private input a
 
 Seconds for review arms include build, oracle runs, reduction and compiling the regression test. Seconds for script arms exclude the one Go build per candidate; the first run of a new binary includes Windows Defender's scan, which is why flat-table is slower than table-twice.
 
-Rerun of the unified arm on 10a714f, after the fixes from the independent examination (goroutine check, 500 ms settle, UTC pin): 22 caught, 3 false PASS, 6 correct passed, 0 false FAIL, 0 incomplete, 243 s, while a second examiner ran on the same machine. [Results](results/2026-12-20-10a714f/summary.json).
+Rerun of the unified arm on 10a714f, after the fixes from the independent examination (goroutine check, 500 ms settle, UTC pin): 22 caught, 3 false PASS, 6 correct passed, 0 false FAIL, 0 incomplete, 243 s, while a second examiner ran on the same machine. Source file `results/2026-12-20-10a714f/summary.json`.
 
-Rerun on 2765511, after four rounds of independent examination (construct check, module go version, static zone pin, platform scope): 22 caught, 3 false PASS, 6 correct passed, 0 false FAIL, 0 incomplete, 305 s. [Results](results/2026-12-20-2765511/summary.json).
+Rerun on 2765511, after four rounds of independent examination (construct check, module go version, static zone pin, platform scope): 22 caught, 3 false PASS, 6 correct passed, 0 false FAIL, 0 incomplete, 305 s. Source file `results/2026-12-20-2765511/summary.json`.
 
 ## What this shows
 
@@ -59,4 +59,4 @@ Rerun on 2765511, after four rounds of independent examination (construct check,
 
 ## Limits
 
-These 31 candidates were written during development, including the counterexamples from the independent examination, so they are Dev and regression data, not a holdout. One suite, one function, one machine. The candidates are listed in [candidates.mjs](candidates.mjs) with the truth set by construction.
+These 31 candidates were written during development, including the counterexamples from the independent examination, so they are Dev and regression data, not a holdout. One suite, one function, one machine. The candidates are listed in `candidates.mjs` with the truth set by construction.
