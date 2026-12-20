@@ -44,6 +44,7 @@ jobs:
           go version
           python --version
           rustc -vV
+          cargo --version
           npm ci --ignore-scripts
           npm run build
           npm run build:scripts
@@ -51,6 +52,8 @@ jobs:
         run: npm test -- --maxWorkers=3 --minWorkers=1
       - name: Check all three escape targets
         run: npm run benchmark
+      - name: Replay frozen Rust submissions
+        run: npm run benchmark:agents
       - name: Install and run the actual tarball
         run: |
           package=$(npm pack --silent --ignore-scripts)
@@ -58,6 +61,7 @@ jobs:
           npm install --prefix "$folder" --ignore-scripts --no-audit --no-fund "./$package"
           cd "$folder"
           node node_modules/rewa-mcp/dist/rewa-cli.js review --suite escape --target rust --example good --sessions 2
+          node node_modules/rewa-mcp/dist/rewa-cli.js review --suite integer --target cargo --example good --sessions 2
           node node_modules/rewa-mcp/dist/mcp/rewa-mcp.js --help
       - name: Summarize the run
         if: always()

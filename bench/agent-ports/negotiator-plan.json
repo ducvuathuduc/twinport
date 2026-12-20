@@ -1,0 +1,47 @@
+{
+  "name": "negotiator",
+  "design": "Additional multi-module task, separate from first three. Same two agents, no scorer feedback. No added dependencies allowed. Numeric priority and Unicode parsing. Compare exact ordered output for header; on throw use !error.",
+  "examples": [
+    "fr,en;q=0.5",
+    "*"
+  ],
+  "blind": [
+    "",
+    "vi, zh-Hant;q=.5",
+    "en;q=0, *;q=1",
+    "en-us;q=0.3, EN;q=.4, *;q=.9",
+    "fr;q=1,en;q=1,vi;q=1",
+    "zh-Hant-TW,zh;q=0.6",
+    "fr-CA,fr;q=0",
+    "*;q=0, EN-US",
+    "en;Q=0.3,fr;q=1e-1",
+    "vi;q=0x10,en;q=0.0001",
+    "en;q=\".7\",fr;q=.70",
+    "en;q=1;q=0,fr",
+    "en;q=0;q=1,vi",
+    "en;q=,fr",
+    "fr;q=bogus,fr;q=.45,en;q=1",
+    "vi;q=2.5foo,*;q=-.1",
+    "en;note=\"x,y\";q=.2,fr;q=.4",
+    "fr-CA;note=\"x\\\";y\", en-US",
+    "vi;note=\"á,é\";q=0.2,zh-Hant",
+    "en; q= 0.3 ,fr;q=0.5",
+    "en, ,fr,",
+    "EN-us, en-GB, en",
+    "vi;q=Infinity,fr;q=.9",
+    ",,en;Q=00.0,fr",
+    "é,vi,*,中文",
+    "en ;q=0.5,fr",
+    "vi;foo=\"́\";q=.3,en;q=.5",
+    "fr;note=\"abc,en;q=1,zh",
+    "en;q=.1,fr;q=.1,en;q=.1",
+    "*;q=1e-324,vi;q=.00001",
+    "en; q=\"\\0.5\",fr;q=.9",
+    "zh;Q=\".75\",EN;foo=\"x\\,y\";q=.6"
+  ],
+  "sha256": [
+    "160d139207a12ebb6e1051d8e6600efac13c84314b30992dc0be091d0c36ccfb",
+    "f23a3876355965202d16ca9a655462ffeeb7b9ecd6a4dcf523ab67f82230b9ac",
+    "cc336c843465abcbc40e9b12ff17cf66932a7b3685202fc707e7120f60e5d510"
+  ]
+}

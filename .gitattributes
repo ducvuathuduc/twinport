@@ -24,3 +24,6 @@ review/** -text
 
 # Byte-compared with review/brand.svg (tests/site-build-docs.test.ts); keep LF on every checkout.
 site/assets/rewa-review.svg -text
+
+# The scorer checks exact plan and submission bytes before offline replay.
+bench/agent-ports/** -text whitespace=cr-at-eol
