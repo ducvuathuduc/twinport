@@ -1,9 +1,0 @@
-{
-  "name": "rewa-film",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "check": "npx --yes hyperframes@0.10.28 check",
-    "render": "npx --yes hyperframes@0.10.28 render"
-  }
-}

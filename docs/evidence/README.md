@@ -117,3 +117,15 @@ Before Twinport, the repository held one agent, `migration-agent` (`node dist/cl
 - a mock number whose line lacks "mock LLM".
 
 It also verifies the hash chain of every `audit.jsonl` here and reports the first broken line. Add `--file <md>` to check another markdown file as well.
+
+## Archived demo observations
+
+These values identify the recorded runs behind the retired media. They describe the original demonstrations and are not measurements of the current release.
+
+| Recording | Observations |
+| --- | --- |
+| escapeHtml gate | 135<!--@demo-gate-escapeHtml-replayed--> replays, 0<!--@demo-gate-escapeHtml-divergences--> differences |
+| Port B | 124<!--@video-b-port-replayed--> replays, 2468<!--@video-b-input-tokens--> input tokens and 309<!--@video-b-output-tokens--> output tokens |
+| Recording C | 4<!--@video-c-record-real--> source inputs and 122<!--@video-c-record-generated--> generated, 124<!--@video-c-fuzz-replayed--> replays and 0<!--@video-c-fuzz-divergences--> differences |
+| Faulty port D | 118<!--@video-d-replayed--> replays and 10<!--@video-d-divergences--> differences |
+| Repaired port E | 118<!--@video-e-replayed--> replays and 0<!--@video-e-divergences--> differences |

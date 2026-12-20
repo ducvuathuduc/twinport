@@ -70,3 +70,9 @@ demo/rewa-film/renders/
 demo/rewa-film/assets/audio/
 demo/rewa-film/.hyperframes/
 demo/rewa-film/check.json
+
+# Local working specifications and historical media stay outside the product tree.
+/.kiro/specs/
+/demo/
+/docs/pitch-deck*
+/docs/demo-recording/
