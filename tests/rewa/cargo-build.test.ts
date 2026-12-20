@@ -180,6 +180,17 @@ const installed = ["cargo", "rustc"].every(tool =>
   spawnSync(tool, ["--version"], { env: { ...process.env, RUSTUP_AUTO_INSTALL: "0" } }).status === 0);
 
 describe.skipIf(!installed)("offline Cargo compilation", () => {
+  it("returns source locations and diagnostic codes for the selected Cargo package", () => {
+    const path = workspace();
+    writeFileSync(join(path, "crates", "helper", "src", "lib.rs"),
+      'pub fn decorate(value: &str) -> String { let _text = "Hải Phòng 😀"; value }');
+    expect(review({target: "cargo", suite: "escape", member: "port", candidate: path, runsDir: join(temp, "runs")}))
+      .toMatchObject({decision: "incomplete", exitCode: 3, failure: {kind: "build-failure", diagnostics: [
+        {code: "E0308", level: "error", message: "mismatched types", spans: expect.arrayContaining([
+          expect.objectContaining({file: "crates/helper/src/lib.rs", lineStart: 1, primary: true}),
+        ])},
+      ]}});
+  }, 30000);
   it("runs a selected member by linking its in-workspace path dependency", () => {
     const port = workspace();
     const files = snapshotCargo(port);

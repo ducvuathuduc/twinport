@@ -152,8 +152,9 @@ interface State {
 function reviewScore(options: GuardOptions, candidate: string, runsDir: string): Evaluation {
   const {suite, target, member, heldOut} = options;
   let outputs: readonly string[] = [];
+  // Candidate syntax can change between attempts. Compare identical call schedules.
   const publicRun = review({
-    suite, target, member, runsDir, candidate, shrinkRuns: 0,
+    suite, target, member, runsDir, candidate, schedule: "full", shrinkRuns: 0,
     onOracleTable: values => { outputs = values; },
   });
   const requireReceipt = (r: ReturnType<typeof review>) => {
@@ -168,7 +169,7 @@ function reviewScore(options: GuardOptions, candidate: string, runsDir: string):
     const {candidate: _candidate, ...fields} = JSON.parse(readFileSync(file, "utf8")).binding;
     return fields;
   };
-  const privateRun = heldOut === undefined ? undefined : review({suite, target, member, runsDir, candidate, challenge: heldOut, shrinkRuns: 0});
+  const privateRun = heldOut === undefined ? undefined : review({suite, target, member, runsDir, candidate, challenge: heldOut, schedule: "full", shrinkRuns: 0});
   const heldOutReceipt = privateRun && requireReceipt(privateRun);
   return {
     binding: canonicalDigest([binding(receipt), heldOutReceipt ? binding(heldOutReceipt) : null]),

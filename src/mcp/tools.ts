@@ -147,10 +147,10 @@ export const TOOL_SCHEMAS = {
     },
   },
   review: {
-    description: "Review a user-provided migration candidate against date, escape or integer and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
+    description: "Review a user-provided migration candidate against date, escape, integer or float and return the decision and receipt. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode (0 passed, 1 failed, 2 usage, 3 incomplete, 4 invalid evidence).",
     shape: {
-      suite: z.enum(["date", "escape", "integer"]).describe("Built-in review suite."),
-      target: z.enum(["go", "rust", "python", "cargo"]).describe("Go by default. Escape and integer support port.rs, port.py or a locked Cargo library. Run only trusted code.").optional(),
+      suite: z.enum(["date", "escape", "integer", "float"]).describe("Built-in review suite."),
+      target: z.enum(["go", "rust", "python", "cargo"]).describe("Go by default. Escape and integer support port.rs, port.py or a locked Cargo library. Float supports port.rs and locked Cargo libraries. Run only trusted code.").optional(),
       member: str("Cargo workspace package name. Required when more than one library is present.").optional(),
       candidate: str("Candidate directory inside the server's working directory. Relative paths start there."),
       input: z.string().describe("Optional literal input to the review suite.").optional(),
@@ -160,6 +160,7 @@ export const TOOL_SCHEMAS = {
       budget: z.number().int().min(0).max(200000).describe("Calls across fresh anchor sessions. Default 12000.").optional(),
       sessions: z.number().int().min(0).max(1024).describe("Fresh processes for anchor and A,A,B sessions. Default 160.").optional(),
       randomCalls: z.number().int().min(0).max(20000).describe("Seeded random calls in the warm stream. Default 512.").optional(),
+      schedule: z.literal("full").describe("Always run the full sequence schedule.").optional(),
       shrinkRuns: z.number().int().min(0).max(5000).describe("Candidate runs spent on reduction. Default 300.").optional(),
     },
   },
@@ -167,7 +168,7 @@ export const TOOL_SCHEMAS = {
     description: "Score a trusted repair and retain the best candidate in a named store. Requires startup with --approve. Read the accepted field for the verdict.",
     shape: {
       candidate: str("Candidate directory inside the server working directory."),
-      suite: z.enum(["date", "escape", "integer"]).optional(),
+      suite: z.enum(["date", "escape", "integer", "float"]).optional(),
       target: z.enum(["go", "rust", "python", "cargo"]).optional(),
       member: str("Cargo workspace package name.").optional(),
       heldOut: str("Protected reviewer challenge file inside the server working directory.").optional(),
@@ -807,7 +808,8 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   const challenge = args.challenge === undefined ? undefined : reviewPath(call, "challenge", args.challenge, resolve(cwd));
   if (args.target !== "cargo") guardCandidateTree(call, candidate);
   const result = review({ suite: args.suite, target: args.target, member: args.member, onCargoRead: path => { call.read(path); }, candidate, input: args.input, challenge, verify, runsDir,
-    seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns });
+    seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns,
+    schedule: args.schedule });
   // Arguments an agent can send back unchanged to recheck this exact receipt.
   const replay = typeof result.receipt === "string" ? { tool: "review", arguments: { ...args, verify: result.receipt } } : undefined;
   return { ...result, replay, status: "ok" };

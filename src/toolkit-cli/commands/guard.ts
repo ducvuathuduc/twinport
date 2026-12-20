@@ -10,7 +10,7 @@ export const guardCommand: CommandSpec = {
   usesLlm: false,
   flags: [
     {name: "candidate", kind: "dir", required: true, value: "<dir>", description: "Directory containing the candidate source."},
-    {name: "suite", kind: "string", value: "<id>", description: "date (default), escape or integer."},
+    {name: "suite", kind: "string", value: "<id>", description: "date (default), escape, integer or float."},
     {name: "target", kind: "string", value: "<language>", description: "go (default), rust, python or cargo."},
     {name: "member", kind: "string", value: "<name>", description: "Cargo workspace package."},
     {name: "held-out", kind: "file", value: "<file>", description: "Trusted reviewer cases and sequences, using the review challenge format."},
@@ -21,8 +21,8 @@ export const guardCommand: CommandSpec = {
   examples: ["guard accept review/date/good --store ../date-guard"],
   async run(flags, ctx) {
     const suite = flags.suite ?? "date", target = flags.target ?? "go";
-    if (suite !== "date" && suite !== "escape" && suite !== "integer")
-      throw new CliStop(2, "Choose --suite date, escape or integer.", true);
+    if (suite !== "date" && suite !== "escape" && suite !== "integer" && suite !== "float")
+      throw new CliStop(2, "Choose --suite date, escape, integer or float.", true);
     if (target !== "go" && target !== "rust" && target !== "python" && target !== "cargo")
       throw new CliStop(2, "Choose --target go, rust, python or cargo.", true);
     try {

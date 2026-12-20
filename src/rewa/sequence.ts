@@ -19,6 +19,14 @@ export interface PlanOptions {
   randomCalls: number;
 }
 
+export type ScheduleMode = "full" | "short";
+
+export function scheduleOptions(options: PlanOptions, mode: ScheduleMode): PlanOptions {
+  if (mode === "full") return options;
+  return { ...options, budget: Math.min(options.budget, 384),
+    sessions: Math.min(options.sessions, 16), randomCalls: Math.min(options.randomCalls, 64) };
+}
+
 export interface Plan {
   /** One fresh process each. Starts with A,A,A,A, then pair and triple blocks. */
   anchors: Call[][];

@@ -47,6 +47,13 @@ function copy(name: string, from = "review/escape/good") {
   return dir;
 }
 
+it.skipIf(spawnSync("rustc", ["--version"]).status !== 0)("exposes the float suite in the public CLI", () => {
+  const result = cli(work, "--suite", "float", "--target", "rust", "--example", "bad", "--sessions", "0",
+    "--random-calls", "0", "--input=-0", "--runs-dir", join(work, "float-runs"));
+  expect(result).toMatchObject({status:1, json:{suite:"float", witness:{value:"-0"},
+    extra:{expected:["-0","",""], actual:["0","",""]}, regressionCheck:"fails on this candidate"}});
+}, 60000);
+
 describe.skipIf(!go)("review never changes the candidate it checks", () => {
   it("keeps the candidate byte-identical across review, verify and verify with --candidate .", () => {
     const dir = copy("dot");
@@ -62,6 +69,23 @@ describe.skipIf(!go)("review never changes the candidate it checks", () => {
     expect(third).toMatchObject({ status: 0, json: { verified: true } });
     expect(manifest(dir)).toBe(before);
   }, 240000);
+
+  it("replays the explicit full schedule for a stateless candidate", () => {
+    const dir = copy("schedule");
+    const path = join(dir, "escape.go");
+    const source = readFileSync(path, "utf8");
+    writeFileSync(path, source.replace(/var htmlEscapes = ([\s\S]+?\r?\n\))/, "func replacer() *strings.Replacer { return $1 }")
+      .replace("htmlEscapes.Replace", "replacer().Replace"));
+    const args = ["--suite", "escape", "--candidate", dir, "--runs-dir", join(work, "schedule-runs")];
+    const short = cli(work, ...args);
+    expect(short).toMatchObject({status:0, json:{coverage:{scheduleMode:"short"}}});
+    expect(argv(work, short.json.replayArgv)).toMatchObject({status:0,json:{verified:true,coverage:{scheduleMode:"short"}}});
+    const full = cli(work, ...args, "--schedule", "full");
+    expect(full).toMatchObject({status:0,json:{coverage:{scheduleMode:"full"}}});
+    expect(full.json.replayArgv).toContain("--schedule");
+    expect(argv(work, full.json.replayArgv)).toMatchObject({status:0,json:{verified:true,coverage:{scheduleMode:"full"}}});
+    expect(cli(work, ...args, "--verify", full.json.receipt)).toMatchObject({status:4,json:{failure:{kind:"stale-evidence"}}});
+  }, 120000);
 
   it("refuses --runs-dir equal to or inside the candidate and writes nothing", () => {
     const dir = copy("overlap");

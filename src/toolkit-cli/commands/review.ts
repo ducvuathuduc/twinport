@@ -28,13 +28,14 @@ export const reviewCommand: CommandSpec = {
   summary: "compare a port with a bundled source, reduce failures to a native test and verify a receipt by rerunning it",
   usesLlm: false,
   flags: [
-    {name:"suite",kind:"string",value:"<id>",description:"date (default), escape or integer.",example:"--suite date"},
-    {name:"target",kind:"string",value:"<language>",description:"go (default), rust, python or cargo. Integer requires rust, python or cargo.",example:"--target rust"},
+    {name:"suite",kind:"string",value:"<id>",description:"date (default), escape, integer or float.",example:"--suite date"},
+    {name:"target",kind:"string",value:"<language>",description:"go (default), rust, python or cargo. Integer requires rust, python or cargo. Float requires rust or cargo.",example:"--target rust"},
     {name:"member",kind:"string",value:"<name>",description:"Cargo workspace package name (required for multiple libraries).",example:"--member frontend"},
     {name:"example",kind:"string",value:"<port>",description:"Run the bundled bad or good port.",example:"--example bad"},
     {name:"candidate",kind:"dir",value:"<dir>",description:"Your source directory or locked Cargo package, instead of --example.",example:"--candidate review/date/good"},
-    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape or a:b for integer. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
+    {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape, a:b for integer or a decimal, nan, inf or -inf for float. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
     {name:"challenge",kind:"path",value:"<file>",description:"Reviewer rows, or an object with cases and required sequences.",example:"--challenge review/more.json"},
+    {name:"schedule",kind:"string",value:"full",description:"Always run the full sequence schedule.",example:"--schedule full"},
     {name:"verify",kind:"path",value:"<file>",description:"Check a receipt and repeat the comparison.",example:"--verify runs/review-ID/receipt.json"},
     {name:"runs-dir",kind:"path",value:"<dir>",description:"Output parent, outside the candidate. Defaults to runs/, or ~/.rewa/runs when runs/ would fall inside the candidate.",example:"--runs-dir runs"},
     ...SETTINGS.map(s => ({ name: s.flag, kind: "int" as const, value: "<n>", description: s.description + " Default " + REVIEW_DEFAULTS[s.key] + ".", example: "--" + s.flag + " " + REVIEW_DEFAULTS[s.key] })),
@@ -48,13 +49,14 @@ export const reviewCommand: CommandSpec = {
     const target = flags.target ?? "go";
     if (target !== "go" && target !== "rust" && target !== "python" && target !== "cargo")
       throw new CliStop(2,"Choose --target go, rust, python or cargo.",true);
-    if ((suite !== "date" && suite !== "escape" && suite !== "integer") || (example !== undefined && example !== "good" && example !== "bad") ||
+    if ((suite !== "date" && suite !== "escape" && suite !== "integer" && suite !== "float") || (example !== undefined && example !== "good" && example !== "bad") ||
         (example === undefined) === (flags.candidate === undefined))
-      throw new CliStop(2,"Choose --suite date, escape or integer and exactly one of --candidate <dir> or --example good|bad.",true);
+      throw new CliStop(2,"Choose --suite date, escape, integer or float and exactly one of --candidate <dir> or --example good|bad.",true);
     const candidate = example === undefined ? resolve(ctx.cwd, String(flags.candidate)) :
       fileURLToPath(new URL("../../../review/" + suite + "/" + (target === "go" ? "" : target + "/") + example,import.meta.url));
     const input = flags.input as string | undefined;
     const challenge = flags.challenge === undefined ? undefined : resolve(ctx.cwd, String(flags.challenge));
+    const schedule = flags.schedule as "full" | undefined;
     const verify = flags.verify === undefined ? undefined : resolve(ctx.cwd, String(flags.verify));
     let runsDir = flags["runs-dir"] === undefined ? join(ctx.cwd, "runs") : resolve(ctx.cwd, String(flags["runs-dir"]));
     let movedRuns = false;
@@ -64,7 +66,7 @@ export const reviewCommand: CommandSpec = {
     }
     const settings: Record<string, number> = {};
     for (const s of SETTINGS) if (flags[s.flag] !== undefined) settings[s.key] = Number(flags[s.flag]);
-    const r = review({suite, target, member, candidate, input, challenge, runsDir, verify, ...settings});
+    const r = review({suite, target, member, candidate, input, challenge, runsDir, verify, schedule, ...settings});
 
     let script = process.argv[1] ?? "";
     try { script = realpathSync.native(script); } catch { /* keep the given path */ }
@@ -73,6 +75,7 @@ export const reviewCommand: CommandSpec = {
       ...(member === undefined ? [] : ["--member", member]),
       ...(example ? ["--example", String(example)] : ["--candidate", candidate]),
       ...(challenge ? ["--challenge", challenge] : []),
+      ...(schedule ? ["--schedule", schedule] : []),
       ...(input === undefined ? [] : ["--input=" + input]),
       "--runs-dir", runsDir,
       ...SETTINGS.flatMap(s => flags[s.flag] === undefined ? [] : ["--" + s.flag, String(flags[s.flag])])];
