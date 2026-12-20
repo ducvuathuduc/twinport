@@ -53,7 +53,7 @@ Choose your agent, review the changes and confirm. Restart the agent and ask it 
 
 > Use REWA to port Lodash escape to Go. Check what happens if I call it twice with the same HTML. Keep the working version.
 
-[Agent guide](docs/agents.md) · [Build the package from source](#quickstart)
+[Agent guide](docs/agents.md)
 
 <details>
 <summary>Build locally or run the example without an agent</summary>
@@ -69,7 +69,7 @@ npx -y ./rewa-mcp-0.2.0-beta.1.tgz demo
 node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
 
-For a multi-module Rust example, use `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Both examples should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The demo runs a failing test, then checks the corrected code.
+For a multi-module Rust example, use `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Both examples should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The demo runs a failing test, then checks the corrected code. For the standalone Go walkthrough from a checkout, run `node try.mjs`.
 
 > [!IMPORTANT]
 > The new commands are in the local beta. If you have the tarball, run `npm install ./rewa-mcp-0.2.0-beta.1.tgz` in a fresh project, then `npx --no-install rewa review --suite escape --target rust --example good`.
