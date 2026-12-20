@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 interface SetupContext {
   home: string;
@@ -139,10 +139,17 @@ export const agents: readonly AgentAdapter[] = [
   },
   {
     id: "goose", name: "Goose", tier: 2, detection: "goose",
-    source: "https://github.com/aaif-goose/goose/blob/main/documentation/docs/getting-started/using-extensions.md",
-    scope: "user", file: ({ home, env }) => join(env.XDG_CONFIG_HOME || join(home, ".config"), "goose", "config.yaml"),
-    format: "yaml", key: "extensions", available: false,
-    server: ({ command, args }) => ({ name: "REWA", type: "stdio", cmd: command, args, enabled: true }),
+    source: "https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/config-files.md#extensions-configuration",
+    pathSource: "https://github.com/aaif-goose/goose/blob/main/crates/goose/src/config/paths.rs",
+    scope: "user",
+    file: ({ home, env, platform }) => {
+      if (env.GOOSE_PATH_ROOT && isAbsolute(env.GOOSE_PATH_ROOT)) return join(env.GOOSE_PATH_ROOT, "config", "config.yaml");
+      return platform === "win32"
+        ? join(env.APPDATA || join(home, "AppData", "Roaming"), "Block", "goose", "config", "config.yaml")
+        : join(env.XDG_CONFIG_HOME || join(home, ".config"), "goose", "config.yaml");
+    },
+    format: "yaml", key: "extensions",
+    server: ({ command, args }) => ({ name: "rewa", type: "stdio", cmd: command, args, enabled: true, timeout: 300 }),
   },
   {
     id: "amp", name: "Amp", tier: 2, detection: "amp",

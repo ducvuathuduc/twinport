@@ -12,7 +12,10 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.6.0",
     "typescript": "^5.9.3",
+    "yaml": "2.8.2",
     "zod": "^3.25"
   },
   "description": "Review Go, Rust and Python ports against pinned JavaScript behavior. Reproduce failures and replay the exact candidate through CLI or MCP.",
