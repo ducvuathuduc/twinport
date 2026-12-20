@@ -1,15 +1,35 @@
 import { spawnSync } from "node:child_process";
 import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, posix, resolve } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { snapshotCargoVendor, validateCargoVendor } from "./cargo-deps.js";
 
 type CargoFile = { name: string; code: string };
+
+interface CompilerSpan {
+  file: string;
+  lineStart: number;
+  lineEnd: number;
+  columnStart: number;
+  columnEnd: number;
+  primary: boolean;
+  replacement?: string;
+  applicability?: string;
+}
+
+export interface CompilerDiagnostic {
+  level: string;
+  message: string;
+  code?: string;
+  spans: CompilerSpan[];
+  children: Omit<CompilerDiagnostic, "children">[];
+}
 
 export class CargoError extends Error {
   constructor(
     readonly kind: "unsupported-candidate" | "build-failure" | "toolchain-unavailable" | "invalid-input",
     message: string,
+    readonly diagnostics?: CompilerDiagnostic[],
   ) {
     super(message);
     this.name = "CargoError";
@@ -374,19 +394,55 @@ function toolEnvironment(dir: string): NodeJS.ProcessEnv {
 function runTool(dir: string, tool: "cargo" | "rustc", args: string[], env: NodeJS.ProcessEnv, checkingVersion = false) {
   const result = spawnSync(tool, args, { cwd: dir, env, encoding: "utf8", timeout: 30000, killSignal: "SIGKILL", windowsHide: true });
   if (result.status !== 0) {
-    const diagnostics = tool === "cargo" && args.includes("--message-format=json")
-      ? (result.stdout ?? "").split(/\r?\n/).map(buildMessage).filter(msg => msg?.reason === "compiler-message")
-        .map(msg => msg?.message?.rendered ?? "").join("\n")
-      : "";
-    const message = (result.error?.message ?? (diagnostics || result.stderr) ?? "").trim().slice(0, 1200);
+    const reported = tool === "cargo" && args.includes("--message-format=json")
+      ? (result.stdout ?? "").split(/\r?\n/).map(buildMessage)
+        .filter(msg => msg?.reason === "compiler-message").flatMap(msg => msg?.message ? [msg.message] : [])
+      : [];
+    const diagnostics = reported.filter(msg => msg.level === "error" || msg.level === "error: internal compiler error")
+      .slice(0, 20).map(msg => ({
+        ...reportDiagnostic(dir, msg),
+        children: Array.isArray(msg.children) ? msg.children.slice(0, 8).map(child => reportDiagnostic(dir, child)) : [],
+      }));
+    const rendered = reported.map(msg => msg.rendered ?? "").join("\n");
+    const message = (result.error?.message ?? (rendered || result.stderr) ?? "").trim().slice(0, 1200);
     const missing = checkingVersion || (result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" ||
       /no default (?:is )?configured|toolchain .* is not installed|could not execute process `rustc/i.test(message);
-    throw new CargoError(missing ? "toolchain-unavailable" : "build-failure", tool + " failed. " + message);
+    throw new CargoError(missing ? "toolchain-unavailable" : "build-failure", tool + " failed. " + message,
+      diagnostics.length ? diagnostics : undefined);
   }
   return result.stdout.trim();
 }
 
-function buildMessage(line: string): { reason?: string; filenames?: string[]; message?: { rendered?: string } } | undefined {
+interface RustDiagnostic {
+  rendered?: string;
+  level: string;
+  message: string;
+  code?: { code?: string } | null;
+  children?: RustDiagnostic[];
+  spans?: {
+    file_name: string; line_start: number; line_end: number; column_start: number; column_end: number;
+    is_primary: boolean; suggested_replacement?: string | null; suggestion_applicability?: string | null;
+  }[];
+}
+
+function reportDiagnostic(dir: string, msg: RustDiagnostic): Omit<CompilerDiagnostic, "children"> {
+  const spans = Array.isArray(msg.spans) ? msg.spans.slice(0, 16).flatMap(span => {
+    if (typeof span.file_name !== "string") return [];
+    const path = relative(dir, resolve(dir, span.file_name));
+    if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path)) return [];
+    return [{
+      file: path.split(sep).join("/"),
+      lineStart: span.line_start, lineEnd: span.line_end,
+      columnStart: span.column_start, columnEnd: span.column_end,
+      primary: span.is_primary,
+      replacement: span.suggested_replacement?.slice(0, 1000),
+      applicability: span.suggestion_applicability ?? undefined,
+    }];
+  }) : [];
+  return { level: msg.level, message: msg.message.slice(0, 1200), code: msg.code?.code, spans };
+}
+
+function buildMessage(line: string): { reason?: string; filenames?: string[]; message?: RustDiagnostic } | undefined {
   if (!line.startsWith("{")) return undefined;
   try { return JSON.parse(line); }
   catch { return undefined; }
