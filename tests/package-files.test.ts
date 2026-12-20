@@ -47,6 +47,11 @@ describe("npm package contents", () => {
       "skills/rewa-review/SKILL.md",
       "dist/rewa/review.js",
       "dist/rewa/sequence.js",
+      "dist/rewa/escape-targets.js",
+      "review/escape/rust/good/port.rs",
+      "review/escape/rust/bad/port.rs",
+      "review/escape/python/good/port.py",
+      "review/escape/python/bad/port.py",
       "review/escape/main.go",
       "review/date/oracle.cjs",
       "examples/recovered/Recovered.cs",
@@ -60,6 +65,7 @@ describe("npm package contents", () => {
   });
 
   it("leaves out tests, docs, site, specs, benchmark data and local files", () => {
+    expect(files.filter(f => /\.(?:html?|log|zip|exe|pyc)$/i.test(f))).toEqual([]);
     const forbidden = /^(tests|docs|site|\.kiro|bench|src|scripts|demo|vendor|dist-scripts|node_modules)\/|^\.env|\.test\.js$|\.map$/;
     // The README links to a few top-level documents; they ship, the rest of docs/ and bench/ does not.
     const linked = new Set(["docs/README.md", "docs/project.md", "docs/architecture.md", "docs/roadmap.md", "docs/benchmark-plan.md", "docs/legacy/migration-agent.md", "bench/fixed-candidates/README.md"]);

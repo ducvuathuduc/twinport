@@ -1,6 +1,21 @@
 # Benchmark plan
 
-Four questions, four experiments. One experiment never answers more than one question.
+## Reproduce a port review
+
+From a built checkout, use `npm run benchmark` for every target or `npm run benchmark -- rust` for just Rust. Use Node 22+, Go 1.23+, rustc with a linker and Python 3 for the full run. This offline check needs no model or network. Each JSON line identifies the port, its digest, expected and observed decisions, table and sequence failures, and whether a native regression was verified.
+
+| Seeded case | Mistake | Expected observation |
+| --- | --- | --- |
+| correct | Unchanged implementation | Pass |
+| entity | Apostrophe encoded as hex instead of decimal | Fail exact text comparison |
+| unicode | Non-ASCII character discarded | Fail Unicode input |
+| debug | Extra logging | Fail side-effect policy |
+| cache | Repeated call returns raw input | Pass table, fail ordered calls |
+| boundary | Special case for `a<&` | Pass table, fail required reviewer sequence |
+
+On Windows x64, Go, Rust and Python each accepted their control, rejected the five faulty ports and emitted four native regressions. Output-only failures have no value mismatch to reduce. These are deliberately constructed examples. They measure detection on this caller and cannot estimate an AI model's error rate. A missing compiler or a broken fixture fails the benchmark.
+
+## Research questions
 
 | Question | Experiment | Status |
 | --- | --- | --- |
@@ -45,4 +60,4 @@ Twelve blind paired Dev tasks, equal facts, 2,000 retrieval tokens, at most thre
 
 ## Budget
 
-Default is offline and free. The stage caps in Requirement 21 (offline 0, smoke 12, ablation 48, Pilot 180, Dev 1,080, Final 7,500 USD, compute excluded) are design limits, not approvals. A paid run needs an approval file naming the stage, cells, USD cap, per-run cap, expiry and bundle digest. The earlier 120-request Archil budget is spent.
+The public regression benchmark runs locally without a model. Agent experiments require separate authorization and spending limits. Report quota separately from cash cost.

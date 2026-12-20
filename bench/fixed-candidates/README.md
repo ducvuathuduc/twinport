@@ -2,7 +2,7 @@
 
 Question A only: does a detector fail wrong Go ports of Lodash `escape` and pass correct ones? No model is involved. Every arm checks the same 31 files against the same pinned oracle with the same Go and Node.
 
-Run: `node bench/fixed-candidates/run.mjs OUT_DIR` from a built checkout with Go on PATH, and `node bench/fixed-candidates/go-anything.mjs OUT_DIR --exe PATH --sha256 HEX` for the Go Anything arms. Pass `--old-dist` and `--beta-dist` to compare earlier builds. Results of the run below: [ledger](results/2026-12-20/ledger.jsonl), [summary](results/2026-12-20/summary.json), [provenance](results/2026-12-20/provenance.json), [Go Anything ledger](results/2026-12-20/ledger-ga.jsonl) and [its provenance](results/2026-12-20/provenance-ga.json).
+Run `node bench/fixed-candidates/run.mjs OUT_DIR` from a built checkout with Go on PATH, and `node bench/fixed-candidates/go-anything.mjs OUT_DIR --exe PATH --sha256 HEX` for the Go Anything arms. To include historical engines, pass `--arms unified,old-6d2d1fe,beta-378150a --old-dist PATH --beta-dist PATH` with the respective pinned builds. Never point either flag at the current build. Results of the run below: [ledger](results/2026-12-20/ledger.jsonl), [summary](results/2026-12-20/summary.json), [provenance](results/2026-12-20/provenance.json), [Go Anything ledger](results/2026-12-20/ledger-ga.jsonl) and [its provenance](results/2026-12-20/provenance-ga.json).
 
 ## Arms
 
@@ -20,7 +20,15 @@ Run: `node bench/fixed-candidates/run.mjs OUT_DIR` from a built checkout with Go
 
 Script baselines also fail a candidate that writes anything to stdout or stderr. Their witness is the position of the first wrong call, unreduced.
 
-## Results · 2026-12-20, Windows 11, Go 1.27.4, Node 22.23.5
+## Reproduction on Windows x64
+
+The script at 5d64d8c omitted the runner’s clock package, so its script controls could not build. It rounded the per-process call count down and stopped after the first failure while crediting unexecuted calls. The original ledgers below are retained for comparison.
+
+After the repair in b99d9a7, all 31 ports ran with Go 1.27.4 and Node 22.23.5. Both REWA and the fresh random control caught 22 of 25 faulty ports, accepted all six correct ones and left zero incomplete. Each scheduled 105,958 calls excluding reduction and native test validation. The warm control caught 21. The flat table caught seven. Median witness length was three calls for REWA (20 value mismatches, excluding two output effects) and 11 for fresh random (22 first-failure positions). These two witness populations differ. Timing includes different work and does not establish a speed advantage.
+
+Still missed by both were the fault on call 5,000, an unprovided private input and a hardcoded public table. Specify new inputs and a longer schedule before relying on a pass.
+
+## Historical results · 2026-12-20, Windows 11, Go 1.27.4, Node 22.23.5
 
 | Arm | Caught (of 25 wrong) | False PASS | Correct passed (of 6) | False FAIL | Incomplete | Median witness calls | Max witness | Calls | Seconds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
