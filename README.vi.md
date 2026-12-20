@@ -4,15 +4,27 @@
 
 # REWA: Rewrite Anything
 
-**Đối chiếu bản viết lại với bản gốc và giữ lại test cho thấy chỗ sai.**
-
-Coding agent viết bản port. REWA chạy bản gốc và bản port trên cùng các lời gọi, trong tiến trình mới và tiến trình chạy dài, rút gọn sai khác thành một chuỗi ngắn và đưa anh một ca kiểm thử tái hiện được lỗi mà không cần cài REWA.
+**Bạn nói với agent muốn viết lại phần nào. REWA so sánh với bản gốc và chỉ ra ví dụ làm kết quả thay đổi.**
 
 <p><a href="README.md">English</a> · Tiếng Việt</p>
 
 <img src="review/brand.svg" alt="REWA · Rewrite Anything. Một lời gọi lặp trả HTML thô thay vì chuỗi đã escape." width="900" />
 
 </div>
+
+## Bắt đầu
+
+Cần Node.js 22 trở lên. Mở terminal trong thư mục chứa gói beta và chạy
+
+~~~sh
+npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup
+~~~
+
+Chọn agent, xem những tệp sẽ thay đổi rồi xác nhận. Mở lại agent và thử nhắn
+
+> Dùng REWA chuyển hàm escape của Lodash sang Go. Thử gọi hai lần với cùng một đoạn HTML và giữ lại bản chạy đúng.
+
+[Xem các agent đã thử](docs/agents.md) · [Tự tạo gói từ mã nguồn](#chạy-thử)
 
 ## REWA bắt được gì
 
@@ -37,13 +49,15 @@ Cần Node 22+ và bộ công cụ của ngôn ngữ đích. Trong thư mục m�
 ~~~sh
 npm ci
 npm run build
+npm pack
+npx -y ./rewa-mcp-0.2.0-beta.1.tgz demo
 node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
 
 Để kiểm tra Rust nhiều module, chạy `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Mẫu lỗi trả mã 1. Đổi `bad` thành `good` rồi chạy lệnh xác minh được in ra. Thay `rust` bằng `python` hoặc `go` để thử ngôn ngữ khác. Lệnh `node try.mjs` chạy ví dụ Go.
 
-> [!IMPORTANT]
-> Đây là beta cục bộ. Nếu có gói, cài bằng `npm install ./rewa-mcp-0.2.0-beta.1.tgz` trong dự án mới, sau đó chạy `npx --no-install rewa review --suite escape --target rust --example good`.
+<details>
+<summary>Cấu hình thủ công và chạy kiểm tra riêng</summary>
 
 ## Dùng với coding agent
 
@@ -81,6 +95,8 @@ node dist/rewa-cli.js review --suite date --candidate path/to/port --challenge p
 
 File challenge chứa đầu vào agent chưa thấy và có thể liệt kê các chuỗi lời gọi bắt buộc chạy đủ. Mã thoát: 0 qua, 1 sai, 2 sai cách dùng, 3 chưa đủ bằng chứng, 4 bằng chứng không hợp lệ. Chép test được tạo vào package rồi chạy `go test -count=1 -run '^TestREWASequence$' .` để tái hiện không cần REWA. Để kiểm nhiều contract do chủ dự án ghim cùng lúc, dùng [`rewa project`](docs/project.md).
 
+</details>
+
 ## Cách REWA hoạt động
 
 1. **Ghim** nguồn: oracle đóng gói, mã băm, caller công khai và các quan sát phải khớp.
@@ -98,11 +114,11 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 | Receipt gắn với file, đầu vào, lịch chạy và toolchain | Beta, có test | `review --verify`, MCP `verify` |
 | Manifest dự án do chủ ghim, nhiều contract, chạy lại độc lập mọi kết quả qua | Beta, có test | `project` qua CLI và MCP |
 | Contract TypeScript → Go từ trace đã ghi | Beta | `check`, `verify` |
-| Quy tắc C# `Charge` phục dựng → bản xem trước Go | Xem trước, luôn unverified | `handoff` |
+| Quy tắc C# `Charge` phục dựng → bản xem trước Go | Chưa xác minh khi thiếu kết quả của bản gốc | `handoff` |
 | Engine parity TypeScript hoặc Python → Go, JavaScript hoặc Python → TypeScript | Bản phát hành cũ | CLI và MCP `twinport` |
 | Thư viện và workspace Rust | Chọn package, dùng thư viện nội bộ và crate bên ngoài đã lưu trong vendor | [Cargo](review/README.md#cargo-libraries) |
 | Phép nhân cộng số nguyên chính xác | Rust, Cargo và Python | [Kiểm tra biên](review/README.md#exact-integer-arithmetic) |
-| Nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
+| Nâng cấp Node.js | So cùng một tệp trên hai phiên bản Node rồi kiểm tra bản sửa | [Hướng dẫn](docs/upgrade.md) |
 
 ## Bằng chứng
 
@@ -121,8 +137,8 @@ Chạy `npm run benchmark` từ bản đã build để thử ba ngôn ngữ vớ
 ## Giới hạn
 
 - Kết quả qua chỉ áp dụng cho đầu vào, chuỗi và caller đã liệt kê. Không phải tương đương hành vi, không phải duyệt cả dự án.
-- Có hai suite đóng gói. Ngôn ngữ khác đi qua engine parity cũ hoặc chưa hỗ trợ.
-- Candidate mã hóa cứng bảng công khai sẽ qua nếu người duyệt không đưa đầu vào khác.
+- Các bộ kiểm tra đi kèm gồm escape, ngày tháng, số nguyên và phân loại số dấu phẩy động.
+- Bộ dò câu trả lời viết sẵn có thể bỏ sót lỗi. Nên giữ riêng một số ca kiểm tra.
 - Lỗi trạng thái cần lịch sử dài hơn hoặc khác lịch chạy có thể lọt; `coverage` và `limits` ghi rõ phần đã chạy.
 - Bản Go không hỗ trợ goroutine, channel, timer hay đọc stdin. Rust và Python chỉ dùng với mã đồng bộ, tin cậy.
 - Review cô lập file, biến môi trường và tiến trình, không cô lập hệ điều hành hay mạng. Chạy mã lạ trên máy dùng một lần.

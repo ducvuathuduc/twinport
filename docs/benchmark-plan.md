@@ -73,3 +73,15 @@ Twelve blind paired Dev tasks, equal facts, 2,000 retrieval tokens, at most thre
 ## Budget
 
 The public regression benchmark runs locally without a model. Agent experiments require separate authorization and spending limits. Report quota separately from cash cost.
+
+## Adaptive review
+
+On the same 31 Windows Go candidates, the full and adaptive schedules both caught 23 of 25 planted errors and accepted all six correct controls. Four candidates used the shorter schedule. Total scheduled calls dropped from 122,512 to 111,200. The two misses required either a later call or an input outside the sample. End-to-end wall time was 329.520 seconds before and 307.689 seconds after. These single runs shared the machine with other work. Use the call counts when comparing effort.
+
+Reproduce from source with `npm run build` followed by `npm run benchmark:go`. The baseline was c5cb036. The measured change was the Go schedule. Rust and Cargo syntax checks were added later.
+
+## Repair retention
+
+A post-hoc check of 60 frozen Step 5 attempts found three regressions in 48 adjacent comparisons. The Axios draft to A lost held-out behavior. Axios B to B2 regressed on sequence and held-out checks. The jQuery draft to B stopped building. Only 11 transitions had comparable sequence data. Missing dimensions were omitted for each pair. This analysis uses saved observations and cannot predict the next output an agent would produce after a rejection.
+
+From the built source checkout run `node tests/rewa/guard-step5.mjs` to see all pairs.
