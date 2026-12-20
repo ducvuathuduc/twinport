@@ -43,7 +43,7 @@ afterAll(async () => {
 const body = (r: Awaited<ReturnType<Client["callTool"]>>) => r.structuredContent as Record<string, unknown>;
 
 describe("rewa-mcp over stdio", () => {
-  it("lists exactly the twelve tools, each with an object schema naming its fields and required list", async () => {
+  it("lists exactly the thirteen tools, each with an object schema naming its fields and required list", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(TOOLS);
     for (const t of tools) {

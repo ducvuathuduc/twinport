@@ -2,7 +2,7 @@
  * MCP client integration test (task 15.2; Requirements 13.1, 13.7, 13.10).
  *
  * Starts the MCP_Server over stdio with Guard approval (`--approve`) and a
- * temporary `--runs-dir`, lists the twelve tools, records the fixture Unit
+ * temporary `--runs-dir`, lists the thirteen tools, records the fixture Unit
  * `src/pricing.js#lineTotal` (javascript->typescript), then replays the Trace_File
  * against the port with one planted divergence (discount 0.9 changed to 0.8)
  * and expects verdict "failed" with at least one Divergence. Provider key
@@ -49,7 +49,7 @@ afterAll(async () => {
 describe("MCP client over stdio (Requirements 13.1, 13.7, 13.10)", () => {
   let tracePath: string;
 
-  it("starts with write approval on and lists exactly the twelve tools", async () => {
+  it("starts with write approval on and lists exactly the thirteen tools", async () => {
     expect(server.stderr()).toContain("write approval on (--approve)");
     const { tools } = await server.client.listTools();
     expect(tools.map((t) => t.name)).toEqual(TOOLS);
