@@ -2,7 +2,7 @@
 
 REWA has two verification paths that share receipts, exit codes and the CLI/MCP front ends. Review compares a Go, Rust or Python candidate with a pinned bundled oracle. Check, verify and project compare a candidate with a recorded trace under a reviewed contract. Neither path calls a model.
 
-Rust and Python are limited to the standalone escape contract. Their adapters in `src/rewa/escape-targets.ts` share the planner, oracle, reducer and verifier with Go. They execute trusted user code with the user’s OS permissions.
+Rust and Python support escape and integer. The Cargo adapter builds a dependency-free Rust library in a temporary directory. The adapters in `src/rewa/escape-targets.ts` and `src/rewa/cargo.ts` share the planner, oracle, reducer and verifier with Go. They execute trusted user code with the user’s OS permissions.
 
 ## Modules
 
@@ -22,12 +22,12 @@ Rust and Python are limited to the standalone escape contract. Their adapters in
 ## Review data flow
 
 1. Load the suite and refuse it unless contract, oracle and runner match their pins.
-2. Validate inputs and the challenge file. Snapshot the candidate (flat package, allowed imports only). Refuse output inside the candidate.
+2. Validate inputs and the challenge file. Snapshot the candidate, including nested Rust modules and the lockfile for Cargo. Refuse output inside the candidate.
 3. Plan the schedule from the seed and settings: table, anchor sessions, short sessions, required sequences, warm stream. Bind the receipt to the schedule digest, settings, effects policy, toolchain and engine digest.
-4. Copy the candidate to a temporary module, `go list` to check package and imports, `go build` once.
+4. Build the snapshot with Go, standalone rustc or Cargo, or compile the Python source for syntax checks.
 5. Run the oracle once per session with a fresh module instance. Run the candidate once per session in a fresh process; the table and warm stream twice.
 6. Compare every call; record stdout, stderr, leftover files and crashes as effects.
-7. Reduce the first difference with ddmin, confirm, generate a Go test and compile it against the candidate copy.
+7. Reduce the first difference with ddmin, confirm, run the native reproduction against the candidate copy before emitting it.
 8. Re-snapshot the candidate, pins and challenge. Write the receipt, or compare with the given receipt.
 
 ## Trust model
@@ -50,7 +50,8 @@ The MCP server rejects unknown argument fields, strips approval-like fields, con
 | JavaScript (bundled oracle) → Go, review suites | Pinned | Yes | Yes | Public caller | Yes | Via contracts | No | Beta |
 | TypeScript → Go, contract engine | Node adapter | Yes | Yes | Traces | Session obligations not yet | `project` | No | Beta |
 | Python → Go, JavaScript → TypeScript, Python → TypeScript | Adapters | Yes | Yes | Traces | No | No | No | Earlier release |
-| Lodash escape → Rust or Python | Pinned | Single file | Yes | escape | Yes | No | No | Experimental |
+| Lodash escape or exact integers → Rust or Python | Pinned | Single file | Yes | escape or calculate | Yes | No | No | Experimental |
+| JS → Rust library | Pinned | Frozen Cargo, one crate | Yes | escape or calculate | Yes | No | No | Experimental |
 | C# reconstruction → Go | Narrow grammar | Fixture | Fixture | No | No | No | No | Preview |
 
 ## Exit codes

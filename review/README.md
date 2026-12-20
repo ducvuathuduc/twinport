@@ -1,10 +1,31 @@
 # Review a port
 
-REWA review builds a Go package that an agent or a person wrote, runs it against a pinned copy of the original JavaScript, and reports any call or sequence of calls whose return value, error class, error message or output differs. It makes no model calls. Give your coding agent only the source and the public examples. Keep the reviewer's challenge file separate until the candidate is frozen.
+REWA compares a trusted port with pinned JavaScript behavior. It reports calls and sequences that differ in return value, error class, message or output. It makes no model calls. Give your coding agent only the source and the public examples. Keep the reviewer's challenge file separate until the candidate is frozen.
+
+## Cargo libraries
+
+Use `--target cargo` for a Rust library with nested modules. The input is one dependency-free crate with `Cargo.toml`, `Cargo.lock` and `src/lib.rs`. Other Rust source files may live under `src/`. Run `cargo generate-lockfile --offline` yourself if you own the crate and need its first lockfile. REWA never updates the candidate.
+
+~~~sh
+node dist/rewa-cli.js review --target cargo --suite integer --example bad --json
+node dist/rewa-cli.js review --target cargo --suite integer --example good --input=9007199254740993:0 --json
+node dist/rewa-cli.js review --target cargo --suite escape --candidate review/escape/cargo/good --challenge review/escape/unicode.json --json
+~~~
+
+For MCP, pass `{"suite":"integer","target":"cargo","candidate":"path/to/library"}`. Use the returned replay arguments verbatim. The manifest, lockfile, nested modules, Cargo and rustc versions, platform, oracle and inputs are bound to the receipt. Rebuilds in `target/` and the emitted `rewa_regression.rs` are excluded.
+
+The offline build uses [cargo build --frozen --lib](https://doc.rust-lang.org/cargo/commands/cargo-build.html) in a temporary directory. It uses the debug profile. The emitted Rust file includes the build and link commands for that crate. After inspecting the file, place it beside the manifest, run those commands there and execute `./target/check` or `.\target\check.exe`. The comparison uses an external library binding, so a private helper alone cannot pass the public call.
+
+> [!WARNING]
+> Review accepts a narrow manifest subset, at most 32 UTF-8 source files of 128 KiB each, and no other root files except the two outputs above. Workspaces, third-party dependencies, custom build scripts, linked files and nonstandard layouts are unsupported. The input checks are conservative. They do not sandbox code or guarantee absence of external effects.
+
+## Exact integer arithmetic
+
+The `integer` suite checks `calculate("a:b")` against a pinned JavaScript BigInt implementation of `a*b + a`. Inputs are canonical signed 64-bit decimals. The result is an exact decimal string. For example `9223372036854775807:1` must return `18446744073709551614`. Use `pub fn calculate(value: &str) -> String` for Rust or `def calculate(value: str) -> str` for Python. Challenge rows use `{"op":"calculate","value":"-7:3"}`. The examples demonstrate both a narrow wrapping accumulator and loss of floating-point precision. This covers one operation, not arbitrary numeric code.
 
 ## Rust and Python
 
-These experimental targets accept the `escape` suite and a directory containing one UTF-8 file up to 128 KiB. Use trusted, self-contained code. The Rust driver compiles a module with `rustc --edition=2021` and a linker. Python uses `python` on Windows and `python3` elsewhere with `-I -B -S`. No Cargo project, third-party modules, background-task checks or system sandbox are provided.
+The standalone targets accept the `escape` and `integer` suites and a directory containing one UTF-8 file up to 128 KiB. Use trusted, self-contained code. The Rust driver compiles a module with `rustc --edition=2021` and a linker. Python uses `python` on Windows and `python3` elsewhere with `-I -B -S`. Use `--target cargo` for a library. No third-party modules, background-task checks or system sandbox are provided. The signatures below are for `escape`.
 
 | Target | File | Signature | Run the emitted regression next to a copy of the source |
 | --- | --- | --- | --- |
@@ -34,6 +55,10 @@ The first command reproduces a cache bug, writes a Go regression test and verifi
 node dist/rewa-cli.js review --suite escape --candidate review/escape/cache
 node dist/rewa-cli.js review --suite date --candidate PORT --challenge private.json --json
 ~~~
+
+## Unicode checks
+
+The escape sequence pool includes composed and decomposed accents, an emoji variation selector and a joined emoji. Zero anchor and random budgets can remove this coverage. Use `--challenge review/escape/unicode.json` to require seven additional table cases and two explicit sequences. The comparison preserves the original Unicode code points, including combining marks and NUL. For example `✈️` and `✈` have distinct encodings even when they look similar.
 
 ## What one review runs
 
@@ -79,12 +104,12 @@ Every row has exactly `op` and `value`, both strings. Date accepts `format` (mil
 
 ## Output, side effects and exit codes
 
-The runner sends observations through a file, so stdout and stderr belong to the candidate. Both suites pin pure functions, so any output on either stream fails the review as `side-effect`, and so does output beyond the 1 MiB capture limit and any goroutine still running after the last call: in a real program that background work would keep running and could print or change state later. The second table run and the second warm run wait 500 ms before exiting to capture delayed output. The runner pins `time.Local` to UTC before the candidate initializes, because Go on Windows ignores `TZ`. A panic recovered inside a call is compared as `["", "rewa:panic", message]`. Output that is not valid UTF-8 is reported as hex with class `rewa:invalid-utf8` instead of being replaced. A process that crashes outright fails as `candidate-crash`.
+The runner sends observations through a file, so stdout and stderr belong to the candidate. The suites expect pure functions, so any output on either stream fails the review as `side-effect`, and so does output beyond the 1 MiB capture limit and any goroutine still running after the last call: in a real program that background work would keep running and could print or change state later. For Go, the second table run and the second warm run wait 500 ms before exiting to capture delayed output. The runner pins `time.Local` to UTC before the candidate initializes, because Go on Windows ignores `TZ`. A panic recovered inside a call is compared as `["", "rewa:panic", message]`. Output that is not valid UTF-8 is reported as hex with class `rewa:invalid-utf8` instead of being replaced. A process that crashes outright fails as `candidate-crash`.
 
 | Exit | Decision | `failure.kind` | Next action |
 | --- | --- | --- | --- |
 | 0 | passed | none | Inspect `coverage` and `limits`. Re-run with the printed verify command before merge. |
-| 1 | failed | behavioral-mismatch, side-effect, candidate-crash | Read `witness` or `sequence`, run the Go test, fix, review again. |
+| 1 | failed | behavioral-mismatch, side-effect, candidate-crash | Read `witness` or `sequence`, run the emitted test, fix, review again. |
 | 2 | usage | invalid-input, unsupported-candidate, output-inside-candidate | Fix the arguments, the challenge file or the candidate layout. |
 | 3 | incomplete | unsupported-construct, toolchain-unavailable, build-failure, candidate-timeout, oracle-failure, runner-failure, protocol-violation, untrusted-asset, permission-denied | Remove the construct, restore the toolchain or pinned package, or fix the build. Nothing was certified. |
 | 4 | invalid | stale-evidence, candidate-changed | The receipt does not match the current files, inputs, settings or toolchain. Create new evidence. |
@@ -124,16 +149,17 @@ Use an independent trusted installation in CI, outside the candidate's control:
 node dist/rewa-cli.js review --suite date --candidate review/date/good --challenge review/more.json --json
 ```
 
-The v5 receipt binds the candidate files, pinned contract, oracle and runner, the reviewer rows and sequences, the full schedule and its settings, the effects policy, Node, Go and the engine files, plus a digest of every observation. It is unsigned. Verification recomputes everything from trusted package bytes and the current candidate. Older receipts need the build that issued them. A receipt cannot establish authorship or detect every hardcoded answer: a candidate that hardcodes the public table and fails elsewhere passes unless the reviewer supplies other inputs.
+The v5 receipt binds the candidate files, pinned contract, oracle and runner, the reviewer rows and sequences, the full schedule and its settings, the effects policy, Node, the target toolchain and the engine files, plus a digest of every observation. It is unsigned. Verification recomputes everything from trusted package bytes and the current candidate. Older receipts need the build that issued them. A receipt cannot establish authorship or detect every hardcoded answer: a candidate can still special-case the entire known schedule. Keep additional cases private until review.
 
 ## Scope
 
-| Suite | Source | Go API | Observations |
+| Suite | Source | API | Observations |
 | --- | --- | --- | --- |
 | date | [date-fns](https://github.com/date-fns/date-fns/blob/a9739fb3e5384a810e90d7376446f6d84ecc5029/pkgs/core/src/format/index.ts#L368-L371) | IsValid(any) bool, Format(float64) (string, string, string) | 118 range and 27 year rows overlap. Eight UTC calendar checks use yyyy-MM-dd. Invalid Date crosses as NaN. Return value, error class and message compared exactly. |
-| escape | [Lodash](escape/README.md) | Escape(string) string | Eight fixed string cases and a single apostrophe. No JavaScript coercion. |
+| integer | [Integer oracle](integer/oracle.cjs) | calculate(string) → string | Signed 64-bit inputs and exact decimal output. Rust, Cargo and Python only. |
+| escape | [Lodash](escape/README.md) | Escape(string) string for Go, escape for Rust and Python | Eight fixed string cases and a single apostrophe. No JavaScript coercion. |
 
-A pass covers the reviewer's GOOS/GOARCH, which the receipt binds through the Go version string: `int` size, floating-point fusion (FMA on arm64) and similar details may differ on other platforms, so review on each platform you ship. A candidate is a flat directory of production `.go` files in package `port`. The `go.mod` of its module, beside the package or the nearest one above it, sets the language version review builds with (for example loop variables before 1.22, `panic(nil)` before 1.21). Review parses it with `go mod edit -json` and binds it into the candidate digest; a file Go cannot parse, `godebug` lines and go versions below 1.18 (a missing go line means 1.16) are refused. Files named for an OS or architecture (`x_windows.go`, `x_amd64.go`) are refused, because another platform would build a different package. Allowed direct imports are time, math, fmt, strings and strconv. Before the build, review refuses with `incomplete`/`unsupported-construct` anything whose effect depends on scheduling or the host: `go` statements, channels, `select`, timers (`time.AfterFunc`, `NewTimer`, `NewTicker`, `Tick`, `After`), stdin reads (`fmt.Scan`, `Scanln`, `Scanf`) and dot imports. `time.Local` is a UTC zone named `Local` before the candidate package initializes, as on a host set to UTC, so package-level values that capture the zone see UTC too. That leaves stdout, stderr and timing as side channels; REWA captures the first two, and as a second line of defence fails any run that leaves a goroutine behind. The runner copies files to a temporary directory, disables Go downloads and cgo, and limits child runtime. It does not isolate the operating system, network or filesystem. Use a disposable machine for untrusted changes. No evidence covers other formats, locales, concurrency, I/O, transactions or services.
+For Go, a pass covers the reviewer's GOOS/GOARCH, which the receipt binds through the Go version string: `int` size, floating-point fusion (FMA on arm64) and similar details may differ on other platforms, so review on each platform you ship. A candidate is a flat directory of production `.go` files in package `port`. The `go.mod` of its module, beside the package or the nearest one above it, sets the language version review builds with (for example loop variables before 1.22, `panic(nil)` before 1.21). Review parses it with `go mod edit -json` and binds it into the candidate digest; a file Go cannot parse, `godebug` lines and go versions below 1.18 (a missing go line means 1.16) are refused. Files named for an OS or architecture (`x_windows.go`, `x_amd64.go`) are refused, because another platform would build a different package. Allowed direct imports are time, math, fmt, strings and strconv. Before the build, review refuses with `incomplete`/`unsupported-construct` anything whose effect depends on scheduling or the host: `go` statements, channels, `select`, timers (`time.AfterFunc`, `NewTimer`, `NewTicker`, `Tick`, `After`), stdin reads (`fmt.Scan`, `Scanln`, `Scanf`) and dot imports. `time.Local` is a UTC zone named `Local` before the candidate package initializes, as on a host set to UTC, so package-level values that capture the zone see UTC too. That leaves stdout, stderr and timing as side channels; REWA captures the first two, and as a second line of defence fails any run that leaves a goroutine behind. The runner copies files to a temporary directory, disables Go downloads and cgo, and limits child runtime. It does not isolate the operating system, network or filesystem. Use a disposable machine for untrusted changes. No evidence covers other formats, locales, concurrency, I/O, transactions or services.
 
 The earlier `check`, `verify`, `project` and Relate graph use their contract and traces. A review receipt cannot close an older graph obligation.
 

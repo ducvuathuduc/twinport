@@ -40,7 +40,7 @@ npm run build
 node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
 
-Mẫu lỗi trả mã 1. Đổi `bad` thành `good` rồi chạy lệnh xác minh được in ra. Thay `rust` bằng `python` hoặc `go` để thử ngôn ngữ khác. Lệnh `node try.mjs` chạy ví dụ Go.
+Để kiểm tra Rust nhiều module, chạy `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Mẫu lỗi trả mã 1. Đổi `bad` thành `good` rồi chạy lệnh xác minh được in ra. Thay `rust` bằng `python` hoặc `go` để thử ngôn ngữ khác. Lệnh `node try.mjs` chạy ví dụ Go.
 
 > [!IMPORTANT]
 > Đây là beta cục bộ. Nếu có gói, cài bằng `npm install ./rewa-mcp-0.2.0-beta.1.tgz` trong dự án mới, sau đó chạy `npx --no-install rewa review --suite escape --target rust --example good`.
@@ -100,13 +100,17 @@ File challenge chứa đầu vào agent chưa thấy và có thể liệt kê c�
 | Contract TypeScript → Go từ trace đã ghi | Beta | `check`, `verify` |
 | Quy tắc C# `Charge` phục dựng → bản xem trước Go | Xem trước, luôn unverified | `handoff` |
 | Engine parity TypeScript hoặc Python → Go, JavaScript hoặc Python → TypeScript | Bản phát hành cũ | CLI và MCP `twinport` |
-| Dự án Cargo, nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
+| Thư viện Rust nhiều module, không có dependency ngoài | Thử nghiệm | [Cargo](review/README.md#cargo-libraries) |
+| Phép nhân cộng số nguyên chính xác | Rust, Cargo và Python | [Kiểm tra biên](review/README.md#exact-integer-arithmetic) |
+| Cargo workspace, nâng cấp runtime, cả repository | Nghiên cứu, chưa hỗ trợ | [Lộ trình](docs/roadmap.md) |
 
 ## Bằng chứng
 
+Dùng `npm run benchmark:agents` từ repo đã build để chấm lại mười bản Rust do hai agent viết cho năm hàm JavaScript. [Cách chấm](docs/benchmark-plan.md#agent-written-ports).
+
 Chạy `npm run benchmark` từ bản đã build để thử ba ngôn ngữ với cùng các lỗi cài trước. [Cách đo](docs/benchmark-plan.md).
 
-Trên 31 candidate escape cố định (25 sai, 6 đúng), REWA bắt 22 bản sai và không đánh trượt bản đúng nào; hai bản trước bắt 11 và 5. Script ngẫu nhiên cùng ngân sách trong tiến trình mới cũng bắt 22; Go Anything v0.4.2 bắt 22 khi nhận lịch chạy của REWA và 7 khi chỉ có bảng. [Phương pháp, sổ ghi và toàn bộ kết quả](bench/fixed-candidates/README.md). Script ngẫu nhiên với cùng ngân sách cũng bắt được phần lớn lỗi trạng thái. Phần REWA thêm được, đã đo, là chuỗi rút gọn, test Go thất bại trên candidate và receipt chạy lại được. Các case study cũ nằm trong [README tiếng Anh](README.md#evidence).
+Ở lượt đo trước trên 31 candidate escape cố định (25 sai, 6 đúng), REWA bắt 22 bản sai và không đánh trượt bản đúng nào; hai bản trước bắt 11 và 5. Script ngẫu nhiên cùng ngân sách trong tiến trình mới cũng bắt 22; Go Anything v0.4.2 bắt 22 khi nhận lịch chạy của REWA và 7 khi chỉ có bảng. [Phương pháp, sổ ghi và toàn bộ kết quả](bench/fixed-candidates/README.md). Script ngẫu nhiên với cùng ngân sách cũng bắt được phần lớn lỗi trạng thái. Phần REWA thêm được, đã đo, là chuỗi rút gọn, test Go thất bại trên candidate và receipt chạy lại được. Các case study cũ nằm trong [README tiếng Anh](README.md#evidence).
 
 ## Tài liệu
 

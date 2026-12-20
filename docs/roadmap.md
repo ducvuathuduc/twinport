@@ -32,7 +32,7 @@ Needs two runtimes of the same language on one machine (for example two Go or No
 
 - Expand to 24 Dev repositories when the Pilot gate passes.
 - Multi-module verification with shared dependencies and cycles grouped into one step.
-- Extend the single-file Rust escape pilot to Cargo only after dependency pinning, isolated builds and multi-module controls pass without special-case repair rules. The Archil results show build failures that take down whole five-function packs.
+- Extend the single-crate Cargo pilot to workspaces only after the complete dependency graph, features, toolchain and lockfile can be pinned and independently reproduced. The Archil results show build failures that take down whole five-function packs.
 - CI enforcement for pull requests should use reviewer-controlled binaries and manifests. The repository workflow currently checks the build, tests, example ports and package.
 
 ## Long term

@@ -15,6 +15,12 @@ From a built checkout, use `npm run benchmark` for every target or `npm run benc
 
 On Windows x64, Go, Rust and Python each accepted their control, rejected the five faulty ports and emitted four native regressions. Output-only failures have no value mismatch to reduce. These are deliberately constructed examples. They measure detection on this caller and cannot estimate an AI model's error rate. A missing compiler or a broken fixture fails the benchmark.
 
+## Agent-written ports
+
+Run `npm run benchmark:agents` from a built source checkout. This command replays frozen submissions without making new model calls. The source folder `bench/agent-ports` contains the exact inputs, both submissions per task, license notices, SHA-256 pins and the scorer. The npm package omits the benchmark corpus.
+
+Two coding agents independently translated public functions from toidentifier, encodeurl, range-parser, negotiator and ipaddr.js. The first four allowed local comparisons. The last was a separate first-draft task with just the source, compiler and three examples. On Windows with Rust 1.100.1 and Node 22.23.5, all ten submissions matched 22 example checks and 272 additional checks across both agents. No counterexample was found in this pilot. It does not measure the effect of REWA on an agent. Only the original tasks were new to the evaluation set. These inputs are now public regression data.
+
 ## Research questions
 
 | Question | Experiment | Status |

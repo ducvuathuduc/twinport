@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | A minute to try it | `node try.mjs` | Why an escape function can pass the table and fail on a second call |
 | Rust or Python escape port | `node dist/rewa-cli.js review --suite escape --target rust --example bad` | [Standalone port and regression](../review/README.md#rust-and-python) |
+| Rust library | `node dist/rewa-cli.js review --suite integer --target cargo --example good` | [Cargo review](../review/README.md#cargo-libraries) |
 | A trusted Go package | `node try.mjs escape PORT` | [Review](../review/README.md): table, fresh-process and warm sequences, a reduced Go test and a replayable receipt |
 | Several contracts for one project | `node dist/rewa-cli.js project --manifest FILE --sha256 DIGEST` | [Project verification](project.md) with an owner-pinned manifest |
 | A reconstructed pricing rule | `node try.mjs --charge 1751 --bench` | [Windows fixture](../examples/recovered/README.md) with separate checks for reconstruction and translation |

@@ -51,7 +51,7 @@ npm run build
 node dist/rewa-cli.js review --suite escape --target rust --example bad
 ~~~
 
-The example should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The Go-only quick demo is `node try.mjs`.
+For a multi-module Rust example, use `node dist/rewa-cli.js review --suite integer --target cargo --example bad`. Both examples should exit 1. Change `bad` to `good`, run it again and use the printed command to verify the receipt. Replace `rust` with `python` or `go` to use another target. The Go-only quick demo is `node try.mjs`.
 
 > [!IMPORTANT]
 > The new commands are in the local beta. If you have the tarball, run `npm install ./rewa-mcp-0.2.0-beta.1.tgz` in a fresh project, then `npx --no-install rewa review --suite escape --target rust --example good`.
@@ -115,15 +115,19 @@ The challenge file holds inputs the agent never saw, and can list call sequences
 | TypeScript → Go contracts from recorded traces | Beta | `check`, `verify` |
 | Reconstructed C# `Charge` rule → Go preview | Preview, always unverified | `handoff` |
 | TypeScript or Python → Go, JavaScript or Python → TypeScript parity engine | Earlier release | `twinport` CLI and MCP |
-| Cargo projects, runtime upgrades, whole repositories | Research, not supported | [Roadmap](docs/roadmap.md) |
+| Locked Rust library with nested modules | Experimental, dependency-free | [Cargo guide](review/README.md#cargo-libraries) |
+| Exact integer arithmetic | Rust, Cargo and Python | [Boundary checks](review/README.md#exact-integer-arithmetic) |
+| Cargo workspaces, runtime upgrades, whole repositories | Research, not supported | [Roadmap](docs/roadmap.md) |
 
 The published release lists 9<!--@mcp-tools-count--> MCP tools; this build adds `review`, `handoff` and `project` for 12. The earlier parity engine recorded parity on 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> units across four language pairs. The host catalog has 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents.
 
 ## Evidence
 
+Use `npm run benchmark:agents` from the source checkout to replay ten frozen Rust translations against five original JS functions. [Benchmark protocol](docs/benchmark-plan.md#agent-written-ports).
+
 Run `npm run benchmark` from a built checkout to compare [three targets](docs/benchmark-plan.md) on a shared set of seeded bugs. These examples measure detection, not how often agents make each mistake.
 
-On 31 fixed escape candidates (25 wrong, 6 correct), REWA caught 22 wrong ones and failed no correct one; the two earlier builds caught 11 and 5. A random script with the same call budget in fresh processes also caught 22, and Go Anything v0.4.2 caught 22 when fed REWA's schedule and 7 with the table alone. [Method, ledger and every result](bench/fixed-candidates/README.md). The schedule finds these bugs; REWA's measured additions are the reduced sequence, the native test that fails on the candidate and the replayable receipt. The earlier contract and graph workflow is in the [original film](https://github.com/ducvuathuduc/twinport/releases/download/rewa-relate-2026/REWA.mp4).
+In the earlier Windows run on 31 fixed escape candidates (25 wrong, 6 correct), REWA caught 22 wrong ones and failed no correct one; the two earlier builds caught 11 and 5. A random script with the same call budget in fresh processes also caught 22, and Go Anything v0.4.2 caught 22 when fed REWA's schedule and 7 with the table alone. [Method, ledger and every result](bench/fixed-candidates/README.md). The schedule finds these bugs; REWA's measured additions are the reduced sequence, the native test that fails on the candidate and the replayable receipt. The earlier contract and graph workflow is in the [original film](https://github.com/ducvuathuduc/twinport/releases/download/rewa-relate-2026/REWA.mp4).
 
 ### date-fns isValid: catch a Go port that passed its own tests
 
