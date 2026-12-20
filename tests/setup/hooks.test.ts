@@ -27,8 +27,8 @@ test("the stop hook requires a passing review and a successful receipt replay", 
     .mockReturnValueOnce({ decision: "invalid" })
     .mockReturnValueOnce({ decision: "passed" });
   expect(checkHook("stop", {}, project, review)).toBeUndefined();
-  expect(review).toHaveBeenNthCalledWith(1, []);
-  expect(review).toHaveBeenNthCalledWith(2, ["--verify", "runs/test/receipt.json"]);
+  expect(review).toHaveBeenNthCalledWith(1, ["--schedule", "full"]);
+  expect(review).toHaveBeenNthCalledWith(2, ["--schedule", "full", "--verify", "runs/test/receipt.json"]);
   expect(checkHook("stop", {}, project, review)).toContain("did not replay");
   expect(checkHook("stop", {}, project, review)).toContain("without a receipt");
 });

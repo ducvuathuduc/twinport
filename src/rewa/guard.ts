@@ -114,7 +114,11 @@ function withGoModule(dir: string, files: Files, onRead?: (path: string) => void
       files.set("go.mod", ordinaryFile(module, onRead));
       return files;
     }
-    if (path === dirname(path)) return files;
+    if (path === dirname(path)) {
+      // Pin the standalone default so staging cannot inherit a different module.
+      files.set("go.mod", Buffer.from("module review\n\ngo 1.23\n"));
+      return files;
+    }
   }
 }
 
@@ -245,7 +249,7 @@ export function acceptCandidate(options: GuardOptions, evaluate = reviewScore) {
       if (protectedFiles[file] !== hash) violations.push({kind: "protected-file", file, reason: "Protected file changed or disappeared."});
     }
     const inspect = (outputs?: readonly string[]) => [...files].flatMap(([file, bytes]) =>
-      sourceName.test(file) && !protectedName.test(file) && !file.startsWith("vendor/")
+      sourceName.test(file) && !file.endsWith("_test.go") && !file.startsWith("vendor/")
         ? inspectGuardSource(file, bytes.toString("utf8"), outputs)
         : []);
     violations.push(...inspect());

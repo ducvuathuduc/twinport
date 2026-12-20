@@ -114,12 +114,12 @@ function editedPort(payload: unknown, project: string): boolean {
 
 export function checkHook(event: Event, payload: unknown, project: string, reviewer: Reviewer): string | undefined {
   if (event === "post-edit" && !editedPort(payload, project)) return;
-  const review = reviewer(event === "post-edit" ? ["--budget", "12", "--sessions", "3", "--random-calls", "0", "--shrink-runs", "0"] : []);
+  const review = reviewer(event === "post-edit" ? ["--budget", "12", "--sessions", "3", "--random-calls", "0", "--shrink-runs", "0"] : ["--schedule", "full"]);
   const message = "REWA " + review.decision + ". " + (review.reason ? review.reason.slice(0, 300) + " " : "") + "Review port/ before ending this turn.";
   if (review.decision !== "passed") return message;
   if (event === "post-edit") return;
   if (!review.receipt) return "REWA reported a pass without a receipt. Run a new review of port/.";
-  const replay = reviewer(["--verify", review.receipt]);
+  const replay = reviewer(["--schedule", "full", "--verify", review.receipt]);
   if (replay.decision !== "passed" || replay.verified !== true) return "REWA receipt did not replay successfully. Review port/ again.";
 }
 

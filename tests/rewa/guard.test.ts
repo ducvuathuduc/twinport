@@ -24,6 +24,31 @@ describe("Repair Guard", () => {
     expect(inspectGuardSource(file, code, ["alpha", "beta", "gamma"])).toContainEqual(expect.objectContaining({kind}));
   });
 
+  it.each(["oracle.go", "contracts.go", "challenge.go"])("still scans compiled source named %s", file => {
+    const root = mkdtempSync(join(tmpdir(), "rewa-guard-source-"));
+    work.push(root);
+    const candidate = join(root, "port");
+    mkdirSync(candidate);
+    writeFileSync(join(candidate, file), "package port\nfunc placeholder() {}\n");
+    const result = acceptCandidate({candidate, store: join(root, "store"), suite: "escape"},
+      () => ({score, binding: "fixed"}));
+    expect(result).toMatchObject({accepted: false, violations: [{kind: "stub", file}]});
+  });
+
+  it("does not inherit the module enclosing the store for a standalone port", () => {
+    const root = mkdtempSync(join(tmpdir(), "rewa-module-"));
+    work.push(root);
+    const candidate = join(root, "port");
+    const unrelated = join(root, "other");
+    mkdirSync(candidate);
+    mkdirSync(unrelated);
+    writeFileSync(join(candidate, "escape.go"), "package port\nfunc Escape(s string) string { return s }");
+    writeFileSync(join(unrelated, "go.mod"), "module unrelated\n\ngo 1.17\n");
+    const result = acceptCandidate({candidate, store: join(unrelated, "store"), suite: "escape"},
+      () => ({score, binding: "fixed"}));
+    expect(readFileSync(join(result.best!.path, "go.mod"), "utf8")).toContain("go 1.23");
+  });
+
   it("ignores stub text in comments and returned strings", () => {
     expect(inspectGuardSource("port.rs", 'fn port() -> String { /* todo!() */ "unimplemented!()".into() }')).toEqual([]);
   });

@@ -55,4 +55,3 @@ The historical float control returned exit 1 because the suite did not exist. Th
 ## Limits
 
 Python retains the full schedule. Rust analysis is conservative and does not expand macros or resolve imports. The float suite compares classifications instead of exact mantissas. The integer caller accepts canonical signed 64-bit integer pairs. The string boundary supports Unicode scalar values and rejects lone UTF-16 surrogates. A short schedule still samples finite histories. Request the full schedule or supply required sequences for a known state transition. Full-suite verification belongs to integration.
-
