@@ -4,16 +4,18 @@
 
 # REWA: Rewrite Anything
 
-**Ask your coding agent to rewrite a function. REWA compares it with the original and shows the smallest failing example it found.**
+**REWA checks your agent’s rewrite against the original and shows a failing example when the results differ.**
+
+Run `npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup` from the beta package folder. Choose your agent, confirm the changes and restart it.
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
-[![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#get-started)
+[![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#quickstart)
 [![MIT license](https://img.shields.io/badge/license-MIT-bb9cff?style=flat-square)](LICENSE)
 [![Follow on X](https://img.shields.io/badge/X-%40vtech_studio-202020?style=flat-square)](https://x.com/vtech_studio)
 
 <p>English · <a href="README.vi.md">Tiếng Việt</a></p>
 
-<a href="#get-started"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="bench/fixed-candidates/README.md"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
+<a href="#quickstart"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="docs/README.md"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="bench/fixed-candidates/README.md"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
 
 <br />
 
@@ -22,20 +24,6 @@
 <sub>Node 22+ · CLI, MCP and agent skill · Go, Rust and Python</sub>
 
 </div>
-
-## Get started
-
-With Node 22+ installed, open a terminal in the folder containing the beta package and run
-
-~~~sh
-npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup
-~~~
-
-Choose your agent, review the changes and confirm. Restart the agent and ask it in your own words.
-
-> Use REWA to port Lodash escape to Go. Check what happens if I call it twice with the same HTML. Keep the working version.
-
-[Agent guide](docs/agents.md) · [Build the package from source](#quickstart)
 
 ## What REWA catches
 
@@ -54,6 +42,18 @@ Go regression test   runs/review-…/rewa_regression_test.go   (fails on this ca
 A receipt binds the files, toolchain and call schedule. A pass covers the calls that ran. A later call or an unseen input may still fail.
 
 ## Quickstart
+
+With Node 22+ installed, open a terminal in the folder containing the beta package and run
+
+~~~sh
+npx -y ./rewa-mcp-0.2.0-beta.1.tgz setup
+~~~
+
+Choose your agent, review the changes and confirm. Restart the agent and ask it in your own words.
+
+> Use REWA to port Lodash escape to Go. Check what happens if I call it twice with the same HTML. Keep the working version.
+
+[Agent guide](docs/agents.md) · [Build the package from source](#quickstart)
 
 <details>
 <summary>Build locally or run the example without an agent</summary>
@@ -90,7 +90,7 @@ node dist/rewa-cli.js guard accept review/date/bad --store ../date-guard
 
 The second command should exit 1. Read `best.path` to recover the retained source. Acceptance means the candidate met the store's policy and did not regress. Inspect the scores before shipping. The first buildable candidate can still have behavioral failures. Use `--held-out` for a private challenge and `--protect` to pin an owner-controlled file from the first run onward.
 
-### Configure manually
+## Use with your agent
 
 Preview changes with `rewa setup --agent all --dry-run`. Choose one host with `rewa setup --agent codex`, for example. See [agent checks and limitations](docs/agents.md) before changing your configuration.
 
@@ -122,7 +122,7 @@ claude mcp add rewa -- npx -y rewa-mcp@0.1.0
 
 </details>
 
-### Review your own Go port
+## Review your own Go port
 
 Put the port in a flat directory as package `port`, then run
 
