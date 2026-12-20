@@ -63,6 +63,23 @@ describe.skipIf(!go)("review never changes the candidate it checks", () => {
     expect(manifest(dir)).toBe(before);
   }, 240000);
 
+  it("replays the explicit full schedule for a stateless candidate", () => {
+    const dir = copy("schedule");
+    const path = join(dir, "escape.go");
+    const source = readFileSync(path, "utf8");
+    writeFileSync(path, source.replace(/var htmlEscapes = ([\s\S]+?\r?\n\))/, "func replacer() *strings.Replacer { return $1 }")
+      .replace("htmlEscapes.Replace", "replacer().Replace"));
+    const args = ["--suite", "escape", "--candidate", dir, "--runs-dir", join(work, "schedule-runs")];
+    const short = cli(work, ...args);
+    expect(short).toMatchObject({status:0, json:{coverage:{scheduleMode:"short"}}});
+    expect(argv(work, short.json.replayArgv)).toMatchObject({status:0,json:{verified:true,coverage:{scheduleMode:"short"}}});
+    const full = cli(work, ...args, "--schedule", "full");
+    expect(full).toMatchObject({status:0,json:{coverage:{scheduleMode:"full"}}});
+    expect(full.json.replayArgv).toContain("--schedule");
+    expect(argv(work, full.json.replayArgv)).toMatchObject({status:0,json:{verified:true,coverage:{scheduleMode:"full"}}});
+    expect(cli(work, ...args, "--verify", full.json.receipt)).toMatchObject({status:4,json:{failure:{kind:"stale-evidence"}}});
+  }, 120000);
+
   it("refuses --runs-dir equal to or inside the candidate and writes nothing", () => {
     const dir = copy("overlap");
     for (const runs of [".", "results", join(dir, "nested", "runs")]) {

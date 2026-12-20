@@ -159,6 +159,7 @@ export const TOOL_SCHEMAS = {
       budget: z.number().int().min(0).max(200000).describe("Calls across fresh anchor sessions. Default 12000.").optional(),
       sessions: z.number().int().min(0).max(1024).describe("Fresh processes for anchor and A,A,B sessions. Default 160.").optional(),
       randomCalls: z.number().int().min(0).max(20000).describe("Seeded random calls in the warm stream. Default 512.").optional(),
+      schedule: z.literal("full").describe("Always run the full sequence schedule.").optional(),
       shrinkRuns: z.number().int().min(0).max(5000).describe("Candidate runs spent on reduction. Default 300.").optional(),
     },
   },
@@ -794,7 +795,8 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   const challenge = args.challenge === undefined ? undefined : reviewPath(call, "challenge", args.challenge, resolve(cwd));
   if (args.target !== "cargo") guardCandidateTree(call, candidate);
   const result = review({ suite: args.suite, target: args.target, member: args.member, onCargoRead: path => { call.read(path); }, candidate, input: args.input, challenge, verify, runsDir,
-    seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns });
+    seed: args.seed, budget: args.budget, sessions: args.sessions, randomCalls: args.randomCalls, shrinkRuns: args.shrinkRuns,
+    schedule: args.schedule });
   // Arguments an agent can send back unchanged to recheck this exact receipt.
   const replay = typeof result.receipt === "string" ? { tool: "review", arguments: { ...args, verify: result.receipt } } : undefined;
   return { ...result, replay, status: "ok" };

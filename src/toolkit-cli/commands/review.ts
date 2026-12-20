@@ -35,6 +35,7 @@ export const reviewCommand: CommandSpec = {
     {name:"candidate",kind:"dir",value:"<dir>",description:"Your source directory or locked Cargo package, instead of --example.",example:"--candidate review/date/good"},
     {name:"input",kind:"string",allowEmpty:true,value:"<value>",description:"Append a timestamp in ms or invalid for date, text for escape or a:b for integer. Use --input=VALUE for values that start with -.",example:"--input 1e21"},
     {name:"challenge",kind:"path",value:"<file>",description:"Reviewer rows, or an object with cases and required sequences.",example:"--challenge review/more.json"},
+    {name:"schedule",kind:"string",value:"full",description:"Always run the full sequence schedule.",example:"--schedule full"},
     {name:"verify",kind:"path",value:"<file>",description:"Check a receipt and repeat the comparison.",example:"--verify runs/review-ID/receipt.json"},
     {name:"runs-dir",kind:"path",value:"<dir>",description:"Output parent, outside the candidate. Defaults to runs/, or ~/.rewa/runs when runs/ would fall inside the candidate.",example:"--runs-dir runs"},
     ...SETTINGS.map(s => ({ name: s.flag, kind: "int" as const, value: "<n>", description: s.description + " Default " + REVIEW_DEFAULTS[s.key] + ".", example: "--" + s.flag + " " + REVIEW_DEFAULTS[s.key] })),
@@ -55,6 +56,7 @@ export const reviewCommand: CommandSpec = {
       fileURLToPath(new URL("../../../review/" + suite + "/" + (target === "go" ? "" : target + "/") + example,import.meta.url));
     const input = flags.input as string | undefined;
     const challenge = flags.challenge === undefined ? undefined : resolve(ctx.cwd, String(flags.challenge));
+    const schedule = flags.schedule as "full" | undefined;
     const verify = flags.verify === undefined ? undefined : resolve(ctx.cwd, String(flags.verify));
     let runsDir = flags["runs-dir"] === undefined ? join(ctx.cwd, "runs") : resolve(ctx.cwd, String(flags["runs-dir"]));
     let movedRuns = false;
@@ -64,7 +66,7 @@ export const reviewCommand: CommandSpec = {
     }
     const settings: Record<string, number> = {};
     for (const s of SETTINGS) if (flags[s.flag] !== undefined) settings[s.key] = Number(flags[s.flag]);
-    const r = review({suite, target, member, candidate, input, challenge, runsDir, verify, ...settings});
+    const r = review({suite, target, member, candidate, input, challenge, runsDir, verify, schedule, ...settings});
 
     let script = process.argv[1] ?? "";
     try { script = realpathSync.native(script); } catch { /* keep the given path */ }
@@ -73,6 +75,7 @@ export const reviewCommand: CommandSpec = {
       ...(member === undefined ? [] : ["--member", member]),
       ...(example ? ["--example", String(example)] : ["--candidate", candidate]),
       ...(challenge ? ["--challenge", challenge] : []),
+      ...(schedule ? ["--schedule", schedule] : []),
       ...(input === undefined ? [] : ["--input=" + input]),
       "--runs-dir", runsDir,
       ...SETTINGS.flatMap(s => flags[s.flag] === undefined ? [] : ["--" + s.flag, String(flags[s.flag])])];
