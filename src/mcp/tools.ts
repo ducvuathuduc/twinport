@@ -48,6 +48,7 @@ import type { Case, UnitRef, UnitSignature } from "../engine/types.js";
 import { runEvidenceCheck, toOptions } from "../evidence/check.js";
 import { Guard } from "../guard.js";
 import { review } from "../rewa/review.js";
+import { acceptCandidate } from "../rewa/guard.js";
 import { handoff } from "../rewa/handoff.js";
 import { reviewProject } from "../rewa/project.js";
 import type { GuardAction, GuardDecision } from "../types.js";
@@ -162,6 +163,18 @@ export const TOOL_SCHEMAS = {
       shrinkRuns: z.number().int().min(0).max(5000).describe("Candidate runs spent on reduction. Default 300.").optional(),
     },
   },
+  guard: {
+    description: "Score a trusted repair and retain the best candidate in a named store. Requires startup with --approve. Read the accepted field for the verdict.",
+    shape: {
+      candidate: str("Candidate directory inside the server working directory."),
+      suite: z.enum(["date", "escape", "integer"]).optional(),
+      target: z.enum(["go", "rust", "python", "cargo"]).optional(),
+      member: str("Cargo workspace package name.").optional(),
+      heldOut: str("Protected reviewer challenge file inside the server working directory.").optional(),
+      protect: str("Additional owner-controlled file to protect.").optional(),
+      pool: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/).optional(),
+    },
+  },
   project: {
     description: "Check every contract pinned in an owner-reviewed rewa.project/1 manifest and independently rerun each pass. The owner supplies the SHA-256 of the exact manifest bytes. Requires server startup with --approve. status ok only means the tool ran: read decision and exitCode.",
     shape: {
@@ -173,7 +186,7 @@ export const TOOL_SCHEMAS = {
 
 export type ToolName = keyof typeof TOOL_SCHEMAS;
 
-export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project"];
+export const TOOL_NAMES: readonly ToolName[] = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project", "guard"];
 
 export function isToolName(name: string): name is ToolName {
   return (TOOL_NAMES as readonly string[]).includes(name);
@@ -763,7 +776,7 @@ function denyReviewRead(call: Call, path: string, reason: string): void {
   call.recordAction({ kind: "read", path }, { decision: "denied", ruleId: "MCP-REVIEW-PATH", reason });
 }
 
-function reviewPath(call: Call, field: "candidate" | "verify" | "challenge" | "manifest", value: string, base: string): string {
+function reviewPath(call: Call, field: "candidate" | "verify" | "challenge" | "manifest" | "heldOut" | "protect", value: string, base: string): string {
   const path = call.read(value);
   if (!containsPath(base, path)) denyReviewRead(call, path, `${field} must stay inside ${base}`);
   const correctType = field === "candidate" ? isDir(path) : isFile(path);
@@ -800,6 +813,29 @@ const reviewTool: Handler<"review"> = async (call, args) => {
   return { ...result, replay, status: "ok" };
 };
 
+const guardTool: Handler<"guard"> = async (call, args) => {
+  const {approved, cwd, runsDir} = call.ctx;
+  const output = resolve(runsDir);
+  const store = join(output, "repair-guard", args.pool ?? "default");
+  const guard = new Guard({sourceDir: cwd, sandboxDir: output, allowedHosts: [], approved, dryRun: false});
+  call.propose(guard, {kind: "write", path: store});
+  const base = resolve(cwd);
+  const candidate = reviewPath(call, "candidate", args.candidate, base);
+  const heldOut = args.heldOut === undefined ? undefined : reviewPath(call, "heldOut", args.heldOut, base);
+  const protect = args.protect === undefined ? undefined : reviewPath(call, "protect", args.protect, base);
+  const result = acceptCandidate({
+    suite: args.suite ?? "date", candidate, store, target: args.target, member: args.member, heldOut, protect,
+    onRead: path => {
+      call.read(path);
+      if (!containsPath(base, path)) denyReviewRead(call, path, "Guard input must stay inside the working directory.");
+      const real = realpathSync.native(path);
+      if (real !== path) call.read(real);
+      if (!containsPath(realpathSync.native(base), real)) denyReviewRead(call, path, "Guard input resolves outside the working directory.");
+    },
+  });
+  return {...result, status: "ok"};
+};
+
 const projectTool: Handler<"project"> = async (call, args) => {
   const { approved, cwd, runsDir } = call.ctx;
   const output = resolve(runsDir);
@@ -831,6 +867,7 @@ const HANDLERS: { [N in ToolName]: Handler<N> } = {
   audit_verify: auditVerify,
   evidence_check: evidenceCheck,
   review: reviewTool,
+  guard: guardTool,
   project: projectTool,
   handoff: async (_call, args) => {
     try {

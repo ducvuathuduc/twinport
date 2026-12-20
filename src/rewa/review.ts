@@ -48,6 +48,8 @@ export interface ReviewOptions {
   target?: "go" | "cargo" | escape.ExtraTarget;
   member?: string;
   onCargoRead?: (path: string) => void;
+  /** Local consumers may inspect oracle outputs after the review verifies the pinned assets. */
+  onOracleTable?: (values: readonly string[]) => void;
   suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string;
   /** Seed for partner order and the random tail. */
   seed?: number;
@@ -429,6 +431,7 @@ function run(o: ReviewOptions, cwd: string) {
   const fresh = [...plan.anchors, ...plan.short, ...plan.required];
   const oracleRows = expectFor([tableCalls, ...fresh, warm]);
   const expected = oracleRows[0];
+  o.onOracleTable?.(expected.filter(([, kind]) => !kind).map(([value]) => value));
   const freshExpected = oracleRows.slice(1, 1 + fresh.length);
   const warmExpected = oracleRows[1 + fresh.length];
 
