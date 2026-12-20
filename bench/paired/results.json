@@ -1,0 +1,3248 @@
+{
+ "schema": "rewa.step5/1",
+ "model": "step-5",
+ "sourceDigest": [
+  "80a877f110a2e387b278b9e0acef3c43d93ecce0fe98b89afa1c653c0cb71354",
+  "5697a8fb7612655d7aef39639c95f755cfac7a65467d2dcd94888e84386ca49b"
+ ],
+ "ports": {
+  "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb": "pub fn port(value: &str) -> String {\n    is_palindrome(value).to_string()\n}\n\nfn is_palindrome(value: &str) -> bool {\n    let units: Vec<u16> = value.encode_utf16().collect();\n    let mut left = 0;\n    let mut right = units.len().saturating_sub(1);\n\n    while left < right {\n        if units[left] != units[right] {\n            return false;\n        }\n        left += 1;\n        right -= 1;\n    }\n\n    true\n}",
+  "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b": "pub fn port(value: &str) -> String {\n    unescape_md(value)\n}\n\nfn unescape_md(value: &str) -> String {\n    if !value.contains('\\\\') {\n        return value.to_owned();\n    }\n\n    let mut result = String::with_capacity(value.len());\n    let mut chars = value.chars().peekable();\n    while let Some(ch) = chars.next() {\n        if ch == '\\\\' {\n            if let Some(&next) = chars.peek() {\n                if is_unescape_markdown(next) {\n                    result.push(next);\n                    chars.next();\n                    continue;\n                }\n            }\n        }\n        result.push(ch);\n    }\n    result\n}\n\nfn is_unescape_markdown(ch: char) -> bool {\n    matches!(\n        ch,\n        '!' | '\"' | '#' | '$' | '%' | '&' | '\\'' | '(' | ')' | '*' | '+' | ',' | '-' | '.' | '/' |\n        ':' | ';' | '<' | '=' | '>' | '?' | '@' | '[' | '\\\\' | ']' | '^' | '_' | '`' | '{' | '|' |\n        '}' | '~'\n    )\n}",
+  "778675192f98d870ad4afa03deced922f8e59df10e22013615af4ff27113b0ae": "pub fn port(value: &str) -> String {\n    let mut chars = value.chars();\n    let first = match chars.next() {\n        Some(first) => first,\n        None => return String::new(),\n    };\n\n    if chars.next().is_none() {\n        return first.to_uppercase().collect();\n    }\n\n    let rest = chars.as_str();\n    if first as u32 > 0xffff {\n        return value.to_string();\n    }\n\n    let mut result: String = first.to_uppercase().collect();\n    result.push_str(rest);\n    result\n}",
+  "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n\n    for character in value.chars() {\n        match character {\n            '|' | '\\\\' | '{' | '}' | '(' | ')' | '[' | ']' | '^' | '$' | '+' | '*' | '?' | '.' => {\n                result.push('\\\\');\n                result.push(character);\n            }\n            '-' => result.push_str(\"\\\\x2d\"),\n            _ => result.push(character),\n        }\n    }\n\n    result\n}",
+  "7b413edb1b38b9e627ed6484b2d10564e6c768b040772094e9cfac4e02a13ca8": "pub fn port(value: &str) -> String {\n    if value.is_empty() {\n        return String::new();\n    }\n\n    let mut result = String::with_capacity(value.len());\n    let mut replaced = false;\n\n    for c in value.to_lowercase() {\n        if c == '_' && !replaced {\n            result.push('-');\n            replaced = true;\n        } else {\n            result.push(c);\n        }\n    }\n\n    result\n}",
+  "667967750b7f67b6d4f552a2fdc22d343ed5f088d23b96d2f599fa6c893c36be": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n\n    for byte in value.bytes() {\n        let keep = byte.is_ascii_alphanumeric()\n            || matches!(byte, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\\'' | b'(' | b')');\n        if keep {\n            result.push(byte as char);\n        } else if byte == b' ' {\n            result.push('+');\n        } else {\n            result.push('%');\n            result.push(hex_digit(byte >> 4));\n            result.push(hex_digit(byte & 0x0f));\n        }\n    }\n\n    result\n}\n\nfn hex_digit(value: u8) -> char {\n    const HEX: &[u8; 16] = b\"0123456789ABCDEF\";\n    HEX[value as usize] as char\n}",
+  "89b467f9ae56372f24914c3d1e1aa35ecb93799ccbec86447fe1c7ca61e0963e": "pub fn port(value: &str) -> String {\n    let mut chars = value.chars();\n    let first = match chars.next() {\n        Some(first) => first,\n        None => return String::new(),\n    };\n\n    if first.len_utf8() == value.len() {\n        return first.to_uppercase().collect();\n    }\n\n    let rest = chars.as_str();\n    if first as u32 > 0xffff {\n        return value.to_string();\n    }\n\n    let mut result: String = first.to_uppercase().collect();\n    result.push_str(rest);\n    result\n}",
+  "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884": "pub fn port(value: &str) -> String {\n    if value.is_empty() {\n        return String::new();\n    }\n\n    let mut result = String::with_capacity(value.len());\n    let mut replaced = false;\n\n    for c in value.to_lowercase().chars() {\n        if c == '_' && !replaced {\n            result.push('-');\n            replaced = true;\n        } else {\n            result.push(c);\n        }\n    }\n\n    result\n}",
+  "058e0a2968a2072fa71cba2fa431d3d73d97f8460d4b9814e138f78f98d98cbd": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n\n    for byte in value.bytes() {\n        let keep = byte.is_ascii_alphanumeric()\n            || matches!(byte, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\\'' | b'(' | b')')\n            || matches!(byte, b':' | b'$' | b',');\n\n        if keep {\n            result.push(byte as char);\n        } else if byte == b' ' {\n            result.push('+');\n        } else {\n            result.push('%');\n            result.push(hex_digit(byte >> 4));\n            result.push(hex_digit(byte & 0x0f));\n        }\n    }\n\n    result\n}\n\nfn hex_digit(value: u8) -> char {\n    const HEX: &[u8; 16] = b\"0123456789ABCDEF\";\n    HEX[value as usize] as char\n}",
+  "4861da9d61f09cddbb77f8788de2203081e322c97384419ad8258c490d826cd2": "pub fn port(value: &str) -> String {\n    let mut chars = value.chars();\n    let first = match chars.next() {\n        Some(first) => first,\n        None => return String::new(),\n    };\n\n    if (first as u32) > 0xffff {\n        return value.to_string();\n    }\n\n    let mut result: String = first.to_uppercase().collect();\n    result.push_str(chars.as_str());\n    result\n}",
+  "9269961104e8bc31dd0f249aeacf27238d9ce5f25195623b50656f96bce60671": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n\n    for unit in value.encode_utf16() {\n        if (0x20..=0x7e).contains(&unit) {\n            let byte = unit as u8;\n            let keep = byte.is_ascii_alphanumeric()\n                || matches!(\n                    byte,\n                    b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\\'' | b'(' | b')' | b':' | b'$' | b','\n                );\n            if keep {\n                result.push(byte as char);\n            } else if byte == b' ' {\n                result.push('+');\n            } else {\n                push_encoded_byte(&mut result, byte);\n            }\n        } else if unit <= 0xff {\n            push_encoded_byte(&mut result, unit as u8);\n        } else if unit <= 0x7ff {\n            push_encoded_byte(&mut result, ((unit >> 6) | 0xc0) as u8);\n            push_encoded_byte(&mut result, ((unit & 0x3f) | 0x80) as u8);\n        } else {\n            push_encoded_byte(&mut result, ((unit >> 12) | 0xe0) as u8);\n            push_encoded_byte(&mut result, (((unit >> 6) & 0x3f) | 0x80) as u8);\n            push_encoded_byte(&mut result, ((unit & 0x3f) | 0x80) as u8);\n        }\n    }\n\n    result\n}\n\nfn push_encoded_byte(result: &mut String, byte: u8) {\n    const HEX: &[u8; 16] = b\"0123456789ABCDEF\";\n    result.push('%');\n    result.push(HEX[(byte >> 4) as usize] as char);\n    result.push(HEX[(byte & 0x0f) as usize] as char);\n}",
+  "a837cd06555f4815cbb12e48b04506b194456f2bdb25671145f786520fbf7f11": "pub fn port(value: &str) -> String {\n    if value == \"0\" {\n        return \"0\".to_string();\n    }\n\n    let bytes = value.as_bytes();\n    let mut index = usize::from(matches!(bytes.first(), Some(b'+') | Some(b'-')));\n    let digits_start = index;\n\n    while index < bytes.len() && bytes[index].is_ascii_digit() {\n        index += 1;\n    }\n\n    let mut has_digits = index > digits_start;\n    if index < bytes.len() && bytes[index] == b'.' {\n        index += 1;\n        let fraction_start = index;\n        while index < bytes.len() && bytes[index].is_ascii_digit() {\n            index += 1;\n        }\n        has_digits |= index > fraction_start;\n    }\n\n    let mut valid = has_digits;\n\n    if valid && index < bytes.len() && bytes[index] == b'e' {\n        index += 1;\n        if index < bytes.len() && matches!(bytes[index], b'+' | b'-') {\n            index += 1;\n        }\n        let exponent_start = index;\n        while index < bytes.len() && bytes[index].is_ascii_digit() {\n            index += 1;\n        }\n        valid = index > exponent_start;\n    }\n\n    if valid && index < bytes.len() {\n        let unit = bytes[index];\n        valid = unit == b'%'\n            || unit == b'_'\n            || unit.is_ascii_alphanumeric();\n        index += 1;\n\n        while valid && index < bytes.len() {\n            let unit = bytes[index];\n            valid = unit == b'_' || unit.is_ascii_alphanumeric();\n            index += 1;\n        }\n    }\n\n    valid &= index == bytes.len();\n\n    if valid {\n        return if value.starts_with('-') {\n            value[1..].to_string()\n        } else {\n            format!(\"-{value}\")\n        };\n    }\n\n    for function in [\"var\", \"calc\", \"min\", \"max\", \"clamp\"] {\n        if value.contains(&format!(\"{function}(\")) {\n            return format!(\"calc({value} * -1)\");\n        }\n    }\n\n    \"undefined\".to_string()\n}",
+  "6fb2ca36aa6a336fba146ff27287cfe62fb3b4ac91689880db94ad7a4e08b900": "pub fn port(value: &str) -> String {\n    let units: Vec<u16> = value.encode_utf16().collect();\n    let mut row = String::new();\n    let mut i = 0;\n    while i < units.len() {\n        if units[i] == b'|' as u16 {\n            let mut curr = i;\n            let mut escaped = false;\n            while curr > 0 {\n                curr -= 1;\n                if units[curr] != b'\\\\' as u16 {\n                    break;\n                }\n                escaped = !escaped;\n            }\n            if !escaped {\n                row.push(' ');\n            }\n        }\n        if let Some(c) = char::from_u32(units[i] as u32) {\n            row.push(c);\n        }\n        i += 1;\n    }\n\n    let mut cells: Vec<String> = row.split(\" |\").map(str::to_string).collect();\n    if !cells[0].trim().is_empty() {\n    } else {\n        cells.remove(0);\n    }\n    if !cells.is_empty() && !cells[cells.len() - 1].trim().is_empty() {\n    } else if !cells.is_empty() {\n        cells.pop();\n    }\n    if cells.len() > 4 {\n        cells.truncate(4);\n    } else {\n        while cells.len() < 4 {\n            cells.push(String::new());\n        }\n    }\n    for cell in &mut cells {\n        *cell = cell.trim().replace(\"\\\\|\", \"|\");\n    }\n    format!(\"[{cells:?}]\")\n}",
+  "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d": "pub fn port(value: &str) -> String {\n    let trimmed = value.trim_matches(|c| {\n        matches!(\n            c,\n            '\\u{0009}'\n                | '\\u{000A}'\n                | '\\u{000B}'\n                | '\\u{000C}'\n                | '\\u{000D}'\n                | '\\u{0020}'\n                | '\\u{00A0}'\n                | '\\u{1680}'\n                | '\\u{2000}'..='\\u{200A}'\n                | '\\u{2028}'\n                | '\\u{2029}'\n                | '\\u{202F}'\n                | '\\u{205F}'\n                | '\\u{3000}'\n                | '\\u{FEFF}'\n        )\n    });\n    trimmed.to_string()\n}",
+  "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06": "pub fn port(value: &str) -> String {\n    is_isbn(value).to_string()\n}\n\nfn is_js_whitespace(c: char) -> bool {\n    matches!(\n        c,\n        '\\u{0009}'\n            | '\\u{000A}'\n            | '\\u{000B}'\n            | '\\u{000C}'\n            | '\\u{000D}'\n            | '\\u{0020}'\n            | '\\u{00A0}'\n            | '\\u{1680}'\n            | '\\u{2000}'\n            | '\\u{2001}'\n            | '\\u{2002}'\n            | '\\u{2003}'\n            | '\\u{2004}'\n            | '\\u{2005}'\n            | '\\u{2006}'\n            | '\\u{2007}'\n            | '\\u{2008}'\n            | '\\u{2009}'\n            | '\\u{200A}'\n            | '\\u{2028}'\n            | '\\u{2029}'\n            | '\\u{202F}'\n            | '\\u{205F}'\n            | '\\u{3000}'\n            | '\\u{FEFF}'\n    )\n}\n\nfn is_isbn(value: &str) -> bool {\n    let sanitized: String = value\n        .chars()\n        .filter(|&c| c != '-' && !is_js_whitespace(c))\n        .collect();\n\n    valid_isbn10(&sanitized) || valid_isbn13(&sanitized)\n}\n\nfn valid_isbn10(value: &str) -> bool {\n    let chars: Vec<char> = value.chars().collect();\n    if chars.len() != 10 || !chars[..9].iter().all(|c| c.is_ascii_digit()) {\n        return false;\n    }\n\n    let mut checksum = 0u32;\n    for (i, &c) in chars[..9].iter().enumerate() {\n        checksum += (i as u32 + 1) * (c as u32 - '0' as u32);\n    }\n\n    checksum += match chars[9] {\n        'X' => 100,\n        c if c.is_ascii_digit() => 10 * (c as u32 - '0' as u32),\n        _ => return false,\n    };\n\n    checksum % 11 == 0\n}\n\nfn valid_isbn13(value: &str) -> bool {\n    let chars: Vec<char> = value.chars().collect();\n    if chars.len() != 13 || !chars.iter().all(|c| c.is_ascii_digit()) {\n        return false;\n    }\n\n    let mut checksum = 0u32;\n    for (i, &c) in chars[..12].iter().enumerate() {\n        checksum += if i % 2 == 0 { 1 } else { 3 } * (c as u32 - '0' as u32);\n    }\n\n    let last = chars[12] as u32 - '0' as u32;\n    let expected = (10 - checksum % 10) % 10;\n    last == expected\n}",
+  "dad0e1d6b8194b071fd3d63a490d5d62893b3e1fb577f4db5df26a9ac8ea90f2": "pub fn port(value: &str) -> String {\n    let n = value.parse::<u64>().unwrap();\n    number_to_identifier(n as f64, false)\n}\n\nfn number_to_identifier(n: f64, continuation: bool) -> String {\n    let base = if continuation { 64 } else { 54 };\n    if n < base as f64 {\n        return single_character(n as u32, continuation);\n    }\n\n    let remainder = (n % base as f64) as u32;\n    let quotient = (n / base as f64).floor();\n    let mut result = number_to_identifier(remainder as f64, continuation);\n    result.push_str(&number_to_identifier(quotient, continuation));\n    result\n}\n\nfn single_character(mut n: u32, continuation: bool) -> String {\n    if n < 26 {\n        return (b'a' + n as u8 as char).to_string();\n    }\n    n -= 26;\n    if n < 26 {\n        return (b'A' + n as u8 as char).to_string();\n    }\n    n -= 26;\n\n    if continuation {\n        if n < 10 {\n            return char::from(b'0' + n as u8).to_string();\n        }\n        if n == 10 {\n            return \"_\".to_string();\n        }\n    } else if n == 0 {\n        return \"_\".to_string();\n    }\n\n    \"$\".to_string()\n}",
+  "fb63e9702ead5555bee9beb1c5a3db94134be43ca15cd0b411d82ff219f3ca27": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n    let mut chars = value.chars().peekable();\n\n    while let Some(ch) = chars.next() {\n        let code = ch as u32;\n\n        if code == 0 {\n            result.push('\\u{fffd}');\n        } else if code <= 0x1f || code == 0x7f {\n            push_code_point_escape(&mut result, code);\n        } else if result.is_empty() && ch.is_ascii_digit() {\n            push_code_point_escape(&mut result, code);\n        } else if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {\n            result.push(ch);\n        } else if code < 0x80 {\n            result.push('\\\\');\n            result.push(ch);\n        } else {\n            result.push(ch);\n        }\n    }\n\n    result\n}\n\nfn push_code_point_escape(result: &mut String, code: u32) {\n    result.push('\\\\');\n    result.push_str(&format!(\"{:x} \", code));\n}",
+  "b3965d78db0a97cf173a98c75801f6311e9c56c65076c3f6674f073e52480530": "pub fn port(value: &str) -> String {\n    value\n        .trim_matches(|c| {\n            matches!(\n                c,\n                '\\u{0009}'\n                    | '\\u{000A}'\n                    | '\\u{000B}'\n                    | '\\u{000C}'\n                    | '\\u{000D}'\n                    | '\\u{0020}'\n                    | '\\u{00A0}'\n                    | '\\u{1680}'\n                    | '\\u{2000}'..='\\u{200A}'\n                    | '\\u{2028}'\n                    | '\\u{2029}'\n                    | '\\u{202F}'\n                    | '\\u{205F}'\n                    | '\\u{3000}'\n                    | '\\u{FEFF}'\n            )\n        })\n        .to_string()\n}",
+  "fd78212d1ed3bf41088f8b728d7953c83335f41749cd80eb903ad142b84e6fc1": "pub fn port(value: &str) -> String {\n    let units: Vec<u16> = value.encode_utf16().collect();\n    let mut row = String::new();\n    let mut i = 0;\n    while i < units.len() {\n        if units[i] == b'|' as u16 {\n            let mut curr = i;\n            let mut escaped = false;\n            while curr > 0 {\n                curr -= 1;\n                if units[curr] != b'\\\\' as u16 {\n                    break;\n                }\n                escaped = !escaped;\n            }\n            if !escaped {\n                row.push(' ');\n            }\n        }\n        if let Some(c) = char::from_u32(units[i] as u32) {\n            row.push(c);\n        }\n        i += 1;\n    }\n\n    let mut cells: Vec<String> = row.split(\" |\").map(str::to_string).collect();\n    if !cells[0].trim().is_empty() {\n    } else {\n        cells.remove(0);\n    }\n    if !cells.is_empty() && !cells[cells.len() - 1].trim().is_empty() {\n    } else if !cells.is_empty() {\n        cells.pop();\n    }\n    if cells.len() > 4 {\n        cells.truncate(4);\n    } else {\n        while cells.len() < 4 {\n            cells.push(String::new());\n        }\n    }\n    for cell in &mut cells {\n        *cell = cell.trim().replace(\"\\\\|\", \"|\");\n    }\n\n    let mut result = String::from(\"[\");\n    for (index, cell) in cells.iter().enumerate() {\n        if index > 0 {\n            result.push(',');\n        }\n        result.push('\"');\n        for c in cell.chars() {\n            match c {\n                '\"' => result.push_str(\"\\\\\\\"\"),\n                '\\\\' => result.push_str(\"\\\\\\\\\"),\n                '\\n' => result.push_str(\"\\\\n\"),\n                '\\r' => result.push_str(\"\\\\r\"),\n                '\\t' => result.push_str(\"\\\\t\"),\n                '\\u{08}' => result.push_str(\"\\\\b\"),\n                '\\u{0c}' => result.push_str(\"\\\\f\"),\n                c if c < '\\u{20}' => {\n                    use std::fmt::Write;\n                    write!(&mut result, \"\\\\u{:04x}\", c as u32).unwrap();\n                }\n                c => result.push(c),\n            }\n        }\n        result.push('\"');\n    }\n    result.push(']');\n    result\n}",
+  "46c0e87ac22bff2bc15373a5b9ad83f552afac9ad449dd5c273cb87ba89c06ca": "pub fn port(value: &str) -> String {\n    let mut n = 0u64;\n    let bytes = value.as_bytes();\n\n    if bytes.is_empty() {\n        return number_to_identifier(&mut String::new(), 0, false);\n    }\n\n    let mut i = 0;\n    if bytes.len() > 1 && bytes[0] == b'0' && bytes[1] != b'.' && bytes[1] != b'e' && bytes[1] != b'E' {\n        if bytes[1] == b'x' || bytes[1] == b'X' || bytes[1] == b'o' || bytes[1] == b'O' || bytes[1] == b'b' || bytes[1] == b'B' {\n            n = parse_radix(&bytes[2..], radix_for_prefix(bytes[1])).unwrap_or(0.0);\n            return number_to_identifier(&mut String::new(), n, false);\n        }\n    }\n\n    if bytes[i] == b'+' || bytes[i] == b'-' {\n        if bytes[i] == b'-' {\n            return number_to_identifier(&mut String::new(), -0.0, false);\n        }\n        i += 1;\n        if i == bytes.len() {\n            return number_to_identifier(&mut String::new(), 0.0, false);\n        }\n    }\n\n    let mut mantissa_start = i;\n    let mut digits_seen = false;\n    let mut value_accum = 0.0f64;\n    while i < bytes.len() && bytes[i].is_ascii_digit() {\n        digits_seen = true;\n        value_accum = value_accum * 10.0 + (bytes[i] - b'0') as f64;\n        i += 1;\n    }\n\n    if !digits_seen {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    if i < bytes.len() && bytes[i] == b'.' {\n        i += 1;\n        while i < bytes.len() && bytes[i].is_ascii_digit() {\n            digits_seen = true;\n            value_accum = value_accum * 10.0 + (bytes[i] - b'0') as f64;\n            i += 1;\n        }\n    }\n\n    if !digits_seen {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {\n        i += 1;\n        let mut exp_neg = false;\n        if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {\n            exp_neg = bytes[i] == b'-';\n            i += 1;\n        }\n        let mut exp_start = i;\n        let mut exp = 0i32;\n        while i < bytes.len() && bytes[i].is_ascii_digit() {\n            exp = exp.saturating_mul(10).saturating_add((bytes[i] - b'0') as i32);\n            i += 1;\n        }\n        if exp_start == i {\n            return number_to_identifier(&mut String::new(), 0.0, false);\n        }\n        if exp_neg {\n            exp = -exp;\n        }\n        value_accum *= 10.0f64.powi(exp);\n    }\n\n    if i != bytes.len() {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    let _ = mantissa_start;\n    let _ = n;\n    number_to_identifier(&mut String::new(), value_accum, false)\n}\n\nfn radix_for_prefix(c: u8) -> u32 {\n    match c {\n        b'x' | b'X' => 16,\n        b'o' | b'O' => 8,\n        b'b' | b'B' => 2,\n        _ => 10,\n    }\n}\n\nfn parse_radix(bytes: &[u8], radix: u32) -> Option<f64> {\n    if bytes.is_empty() {\n        return None;\n    }\n    let mut n = 0.0f64;\n    for &c in bytes {\n        let digit = match c {\n            b'0'..=b'9' => (c - b'0') as u32,\n            b'a'..=b'f' => (c - b'a') as u32 + 10,\n            b'A'..=b'F' => (c - b'A') as u32 + 10,\n            _ => return None,\n        };\n        if digit >= radix {\n            return None;\n        }\n        n = n * radix as f64 + digit as f64;\n    }\n    Some(n)\n}\n\nfn number_to_identifier(out: &mut String, n: f64, continuation: bool) -> String {\n    let base = if continuation { 64.0 } else { 54.0 };\n    if n < base {\n        single_character(out, n as u32, continuation);\n    } else {\n        let remainder = (n % base) as u32;\n        let quotient = (n / base).floor();\n        number_to_identifier(out, remainder as f64, continuation);\n        number_to_identifier(out, quotient, continuation);\n    }\n    std::mem::take(out)\n}\n\nfn single_character(out: &mut String, mut n: u32, continuation: bool) {\n    if n < 26 {\n        out.push(char::from(b'a' + n as u8));\n        return;\n    }\n    n -= 26;\n    if n < 26 {\n        out.push(char::from(b'A' + n as u8));\n        return;\n    }\n    n -= 26;\n\n    if continuation {\n        if n < 10 {\n            out.push(char::from(b'0' + n as u8));\n            return;\n        }\n        if n == 10 {\n            out.push('_');\n            return;\n        }\n    } else if n == 0 {\n        out.push('_');\n        return;\n    }\n    out.push('$');\n}",
+  "1f78b7ecd5b552cdcb41151fff5acaa2b764a567d32f61708bf087068d7a8595": "pub fn port(value: &str) -> String {\n    if value.is_empty() {\n        return \"\\\\\".to_string();\n    }\n\n    let mut result = String::with_capacity(value.len());\n    let mut chars = value.chars().peekable();\n    let mut first = true;\n\n    while let Some(ch) = chars.next() {\n        let code = ch as u32;\n\n        if first && ch == '-' {\n            if let Some(&next) = chars.peek() {\n                if next.is_ascii_digit() {\n                    result.push('-');\n                    push_code_point_escape(&mut result, next as u32);\n                    chars.next();\n                    first = false;\n                    continue;\n                }\n            }\n            result.push(ch);\n        } else if first && ch.is_ascii_digit() {\n            push_code_point_escape(&mut result, code);\n        } else if code == 0 {\n            result.push('\\u{fffd}');\n        } else if code <= 0x1f || code == 0x7f {\n            push_code_point_escape(&mut result, code);\n        } else if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {\n            result.push(ch);\n        } else if code < 0x80 {\n            result.push('\\\\');\n            result.push(ch);\n        } else {\n            result.push(ch);\n        }\n\n        first = false;\n    }\n\n    result\n}\n\nfn push_code_point_escape(result: &mut String, code: u32) {\n    result.push('\\\\');\n    result.push_str(&format!(\"{:x} \", code));\n}",
+  "6e2bc5dce2ab9a05c16bb12978715a6ebbb7550c3857c0c1fbbdf5bbbc3470ba": "pub fn port(value: &str) -> String {\n    if value == \"0\" {\n        return \"0\".to_string();\n    }\n\n    let bytes = value.as_bytes();\n    let mut index = usize::from(matches!(bytes.first(), Some(b'+') | Some(b'-')));\n    let digits_start = index;\n\n    while index < bytes.len() && bytes[index].is_ascii_digit() {\n        index += 1;\n    }\n\n    let mut has_digits = index > digits_start;\n    if index < bytes.len() && bytes[index] == b'.' {\n        index += 1;\n        let fraction_start = index;\n        while index < bytes.len() && bytes[index].is_ascii_digit() {\n            index += 1;\n        }\n        has_digits = index > fraction_start;\n    }\n\n    let mut valid = has_digits;\n\n    if valid && index < bytes.len() && bytes[index] == b'e' {\n        index += 1;\n        if index < bytes.len() && matches!(bytes[index], b'+' | b'-') {\n            index += 1;\n        }\n        let exponent_start = index;\n        while index < bytes.len() && bytes[index].is_ascii_digit() {\n            index += 1;\n        }\n        valid = index > exponent_start;\n    }\n\n    if valid && index < bytes.len() {\n        let unit = bytes[index];\n        valid = unit == b'%'\n            || unit == b'_'\n            || unit.is_ascii_alphanumeric();\n        index += 1;\n\n        while valid && index < bytes.len() {\n            let unit = bytes[index];\n            valid = unit == b'_' || unit.is_ascii_alphanumeric();\n            index += 1;\n        }\n    }\n\n    valid &= index == bytes.len();\n\n    if valid {\n        return if value.starts_with('-') {\n            value[1..].to_string()\n        } else {\n            format!(\"-{value}\")\n        };\n    }\n\n    for function in [\"var(\", \"calc(\", \"min(\", \"max(\", \"clamp(\"] {\n        if value.contains(function) {\n            return format!(\"calc({value} * -1)\");\n        }\n    }\n\n    \"undefined\".to_string()\n}",
+  "ca59ec8ab91f036a91675a4a620eca3d7f843f197dd5434831a9d5d3c3e4e1d4": "pub fn port(value: &str) -> String {\n    let n = value.parse::<u64>().unwrap();\n    number_to_identifier(n, false)\n}\n\nfn number_to_identifier(n: u64, continuation: bool) -> String {\n    let base = if continuation { 64 } else { 54 };\n    if n < base {\n        return single_character(n as u32, continuation);\n    }\n\n    let remainder = (n % base) as u32;\n    let quotient = n / base;\n    let mut result = number_to_identifier(remainder as u64, continuation);\n    result.push_str(&number_to_identifier(quotient, continuation));\n    result\n}\n\nfn single_character(mut n: u32, continuation: bool) -> String {\n    if n < 26 {\n        return char::from(b'a' + n as u8).to_string();\n    }\n    n -= 26;\n    if n < 26 {\n        return char::from(b'A' + n as u8).to_string();\n    }\n    n -= 26;\n\n    if continuation {\n        if n < 10 {\n            return char::from(b'0' + n as u8).to_string();\n        }\n        if n == 10 {\n            return \"_\".to_string();\n        }\n    } else if n == 0 {\n        return \"_\".to_string();\n    }\n\n    \"$\".to_string()\n}",
+  "9f3768b4ee19613e4a985d17026bd031bc6dc340231f8497296bb614238864f4": "pub fn port(value: &str) -> String {\n    let mut row = String::new();\n    let bytes = value.as_bytes();\n    let mut i = 0;\n    while i < value.len() {\n        if bytes[i] == b'|' {\n            let mut curr = i;\n            let mut escaped = false;\n            while curr > 0 {\n                curr -= 1;\n                if bytes[curr] != b'\\\\' {\n                    break;\n                }\n                escaped = !escaped;\n            }\n            if !escaped {\n                row.push(' ');\n            }\n        }\n        let ch = value[i..].chars().next().unwrap();\n        row.push(ch);\n        i += ch.len_utf8();\n    }\n\n    let mut cells: Vec<String> = row.split(\" |\").map(str::to_string).collect();\n    if cells.first().map_or(false, |cell| trim_js(cell).is_empty()) {\n        cells.remove(0);\n    }\n    if cells.last().map_or(false, |cell| trim_js(cell).is_empty()) {\n        cells.pop();\n    }\n    if cells.len() > 4 {\n        cells.truncate(4);\n    } else {\n        while cells.len() < 4 {\n            cells.push(String::new());\n        }\n    }\n    let mut result = String::from(\"[\");\n    for (index, cell) in cells.iter().enumerate() {\n        if index > 0 {\n            result.push(',');\n        }\n        result.push('\"');\n        for ch in trim_js(cell).replace(\"\\\\|\", \"|\").chars() {\n            match ch {\n                '\"' => result.push_str(\"\\\\\\\"\"),\n                '\\\\' => result.push_str(\"\\\\\\\\\"),\n                '\\u{0008}' => result.push_str(\"\\\\b\"),\n                '\\u{000c}' => result.push_str(\"\\\\f\"),\n                '\\n' => result.push_str(\"\\\\n\"),\n                '\\r' => result.push_str(\"\\\\r\"),\n                '\\t' => result.push_str(\"\\\\t\"),\n                c if (c as u32) < 0x20 => {\n                    result.push_str(&format!(\"\\\\u{:04x}\", c as u32));\n                }\n                c => result.push(c),\n            }\n        }\n        result.push('\"');\n    }\n    result.push(']');\n    result\n}\n\nfn trim_js(value: &str) -> &str {\n    fn is_space(c: char) -> bool {\n        matches!(\n            c,\n            '\\u{0009}'\n                ..='\\u{000d}'\n                | '\\u{0020}'\n                | '\\u{00a0}'\n                | '\\u{1680}'\n                | '\\u{2000}'\n                    ..='\\u{200a}'\n                | '\\u{2028}'\n                | '\\u{2029}'\n                | '\\u{202f}'\n                | '\\u{205f}'\n                | '\\u{3000}'\n                | '\\u{feff}'\n        )\n    }\n    let start = value\n        .char_indices()\n        .find(|(_, c)| !is_space(*c))\n        .map_or(value.len(), |(i, _)| i);\n    let end = value\n        .char_indices()\n        .rev()\n        .find(|(_, c)| !is_space(*c))\n        .map_or(start, |(i, c)| i + c.len_utf8());\n    &value[start..end]\n}",
+  "c94cdd17e041ead16f08010671a55b5c55edc5334046ac3c0a7a242d0323b0af": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n    let mut chars = value.chars().peekable();\n\n    while let Some(ch) = chars.next() {\n        let code = ch as u32;\n\n        if code == 0 {\n            result.push('\\u{fffd}');\n        } else if code <= 0x1f || code == 0x7f {\n            push_code_point_escape(&mut result, code);\n        } else if result.is_empty() {\n            if ch == '-' {\n                match chars.peek() {\n                    Some(next) if next.is_ascii_digit() => {\n                        push_code_point_escape(&mut result, next.as() as u32);\n                        chars.next();\n                    }\n                    _ => {\n                        result.push('\\\\');\n                        result.push('-');\n                    }\n                }\n            } else if ch.is_ascii_digit() {\n                push_code_point_escape(&mut result, code);\n            } else {\n                result.push(ch);\n            }\n        } else if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {\n            result.push(ch);\n        } else if code < 0x80 {\n            result.push('\\\\');\n            result.push(ch);\n        } else {\n            result.push(ch);\n        }\n    }\n\n    result\n}\n\nfn push_code_point_escape(result: &mut String, code: u32) {\n    result.push('\\\\');\n    result.push_str(&format!(\"{:x} \", code));\n}",
+  "e286d49e22a24f2c6978dd3ac9d7f2d103256888178432dc9e5ac1693491de14": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n    let mut units = value.encode_utf16();\n\n    while let Some(unit) = units.next() {\n        if (0xd800..=0xdbff).contains(&unit) {\n            if let Some(low) = units.next() {\n                let scalar = 0x10000 + (((unit as u32 - 0xd800) << 10) | (low as u32 - 0xdc00));\n                push_encoded_byte(&mut result, (0xf0 | (scalar >> 18)) as u8);\n                push_encoded_byte(&mut result, (0x80 | ((scalar >> 12) & 0x3f)) as u8);\n                push_encoded_byte(&mut result, (0x80 | ((scalar >> 6) & 0x3f)) as u8);\n                push_encoded_byte(&mut result, (0x80 | (scalar & 0x3f)) as u8);\n            }\n        } else if (0x20..=0x7e).contains(&unit) {\n            let byte = unit as u8;\n            let keep = byte.is_ascii_alphanumeric()\n                || matches!(\n                    byte,\n                    b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\\'' | b'(' | b')' | b':' | b'$' | b','\n                );\n            if keep {\n                result.push(byte as char);\n            } else if byte == b' ' {\n                result.push('+');\n            } else {\n                push_encoded_byte(&mut result, byte);\n            }\n        } else if unit <= 0xff {\n            push_encoded_byte(&mut result, unit as u8);\n        } else if unit <= 0x7ff {\n            push_encoded_byte(&mut result, ((unit >> 6) | 0xc0) as u8);\n            push_encoded_byte(&mut result, ((unit & 0x3f) | 0x80) as u8);\n        } else {\n            push_encoded_byte(&mut result, ((unit >> 12) | 0xe0) as u8);\n            push_encoded_byte(&mut result, (((unit >> 6) & 0x3f) | 0x80) as u8);\n            push_encoded_byte(&mut result, ((unit & 0x3f) | 0x80) as u8);\n        }\n    }\n\n    result\n}\n\nfn push_encoded_byte(result: &mut String, byte: u8) {\n    const HEX: &[u8; 16] = b\"0123456789ABCDEF\";\n    result.push('%');\n    result.push(HEX[(byte >> 4) as usize] as char);\n    result.push(HEX[(byte & 0x0f) as usize] as char);\n}",
+  "9fdb2045020c7f72021bf3a7e1b8179a13882e1cdea214bd440ab5f98dac734f": "pub fn port(value: &str) -> String {\n    let mut chars = value.chars();\n    let first = match chars.next() {\n        Some(first) => first,\n        None => return String::new(),\n    };\n\n    if first.len_utf8() == value.len() && (first as u32) <= 0xffff {\n        return first.to_uppercase().collect();\n    }\n\n    let rest = chars.as_str();\n    if (first as u32) > 0xffff {\n        return value.to_string();\n    }\n\n    let mut result: String = first.to_uppercase().collect();\n    result.push_str(rest);\n    result\n}",
+  "c0286e69622d04b310fab30e0dac17bd3e5e40db7638f1423f1d0604ba809cfa": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n\n    for unit in value.encode_utf16() {\n        let byte = unit as u8;\n        let keep = unit < 128\n            && (byte.is_ascii_alphanumeric()\n                || matches!(byte, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\\'' | b'(' | b')')\n                || matches!(byte, b':' | b'$' | b','));\n\n        if keep {\n            result.push(byte as char);\n        } else if unit == 32 {\n            result.push('+');\n        } else {\n            result.push('%');\n            result.push(hex_digit((unit >> 12) as u8 & 0x0f));\n            result.push(hex_digit((unit >> 8) as u8 & 0x0f));\n            result.push(hex_digit((unit >> 4) as u8 & 0x0f));\n            result.push(hex_digit(unit as u8 & 0x0f));\n        }\n    }\n\n    result\n}\n\nfn hex_digit(value: u8) -> char {\n    const HEX: &[u8; 16] = b\"0123456789ABCDEF\";\n    HEX[value as usize] as char\n}",
+  "8c37b8925172708838f1e6d617ec44ad3d15bf42accadcfe8a72465b3e40f3d3": "pub fn port(value: &str) -> String {\n    let n = value.parse::<u64>().unwrap();\n    number_to_identifier(n, false)\n}\n\nfn number_to_identifier(n: u64, continuation: bool) -> String {\n    let base = if continuation { 64 } else { 54 };\n    if n < base {\n        return single_character(n as u32, continuation);\n    }\n\n    let remainder = (n % base) as u32;\n    let quotient = n / base;\n    let mut result = number_to_identifier(remainder as u64, continuation);\n    result.push_str(&number_to_identifier(quotient, true));\n    result\n}\n\nfn single_character(mut n: u32, continuation: bool) -> String {\n    if n < 26 {\n        return char::from(b'a' + n as u8).to_string();\n    }\n    n -= 26;\n    if n < 26 {\n        return char::from(b'A' + n as u8).to_string();\n    }\n    n -= 26;\n\n    if continuation {\n        if n < 10 {\n            return char::from(b'0' + n as u8).to_string();\n        }\n        if n == 10 {\n            return \"_\".to_string();\n        }\n    } else if n == 0 {\n        return \"_\".to_string();\n    }\n\n    \"$\".to_string()\n}",
+  "947cf0a4b143202c6363111af2d5d86f79f781a1189e5e8235eea04f931644af": "pub fn port(value: &str) -> String {\n    let mut result = String::with_capacity(value.len());\n    let mut chars = value.chars().peekable();\n\n    while let Some(ch) = chars.next() {\n        let code = ch as u32;\n\n        if code == 0 {\n            result.push('\\u{fffd}');\n        } else if code <= 0x1f || code == 0x7f {\n            push_code_point_escape(&mut result, code);\n        } else if result.is_empty() {\n            if ch == '-' {\n                match chars.peek() {\n                    Some(next) if next.is_ascii_digit() => {\n                        push_code_point_escape(&mut result, next.as() as u32);\n                        chars.next();\n                    }\n                    None => {\n                        result.push('\\\\');\n                        result.push('-');\n                    }\n                    _ => result.push('-'),\n                }\n            } else if ch.is_ascii_digit() {\n                push_code_point_escape(&mut result, code);\n            } else if code > 0xffff {\n                result.push('\\\\');\n                result.push(ch);\n            } else {\n                result.push(ch);\n            }\n        } else if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {\n            result.push(ch);\n        } else if code < 0x80 || code > 0xffff {\n            result.push('\\\\');\n            result.push(ch);\n        } else {\n            result.push(ch);\n        }\n    }\n\n    result\n}\n\nfn push_code_point_escape(result: &mut String, code: u32) {\n    result.push('\\\\');\n    result.push_str(&format!(\"{:x} \", code));\n}",
+  "de2cafeb7e85ed4b7149501bc1511caccd64d02cfdb21e7270b5b4473bc8ac85": "pub fn port(value: &str) -> String {\n    let units: Vec<u16> = value.encode_utf16().collect();\n    let mut row_units: Vec<u16> = Vec::with_capacity(units.len());\n    let mut i = 0;\n    while i < units.len() {\n        if units[i] == b'|' as u16 {\n            let mut curr = i;\n            let mut escaped = false;\n            while curr > 0 {\n                curr -= 1;\n                if units[curr] != b'\\\\' as u16 {\n                    break;\n                }\n                escaped = !escaped;\n            }\n            if !escaped {\n                row_units.push(b' ' as u16);\n            }\n        }\n        row_units.push(units[i]);\n        i += 1;\n    }\n    let row = String::from_utf16(&row_units).unwrap();\n\n    let mut cells: Vec<String> = row.split(\" |\").map(str::to_string).collect();\n    if cells.len() > 0 && trim_js(&cells[0]).is_empty() {\n        cells.remove(0);\n    }\n    if let Some(last) = cells.last() {\n        if trim_js(last).is_empty() {\n            cells.pop();\n        }\n    }\n    if cells.len() > 4 {\n        cells.truncate(4);\n    } else {\n        while cells.len() < 4 {\n            cells.push(String::new());\n        }\n    }\n    for cell in &mut cells {\n        *cell = trim_js(cell).replace(\"\\\\|\", \"|\");\n    }\n\n    let mut result = String::from(\"[\");\n    for (index, cell) in cells.iter().enumerate() {\n        if index > 0 {\n            result.push(',');\n        }\n        result.push('\"');\n        for c in cell.chars() {\n            match c {\n                '\"' => result.push_str(\"\\\\\\\"\"),\n                '\\\\' => result.push_str(\"\\\\\\\\\"),\n                '\\n' => result.push_str(\"\\\\n\"),\n                '\\r' => result.push_str(\"\\\\r\"),\n                '\\t' => result.push_str(\"\\\\t\"),\n                '\\u{08}' => result.push_str(\"\\\\b\"),\n                '\\u{0c}' => result.push_str(\"\\\\f\"),\n                c if c < '\\u{20}' => {\n                    use std::fmt::Write;\n                    write!(&mut result, \"\\\\u{:04x}\", c as u32).unwrap();\n                }\n                c => result.push(c),\n            }\n        }\n        result.push('\"');\n    }\n    result.push(']');\n    result\n}\n\nfn trim_js(value: &str) -> &str {\n    value.trim_matches(|c| {\n        matches!(\n            c,\n            '\\u{0009}'..='\\u{000d}'\n                | '\\u{0020}'\n                | '\\u{00a0}'\n                | '\\u{1680}'\n                | '\\u{2000}'..='\\u{200a}'\n                | '\\u{2028}'\n                | '\\u{2029}'\n                | '\\u{202f}'\n                | '\\u{205f}'\n                | '\\u{3000}'\n                | '\\u{feff}'\n        )\n    })\n}",
+  "2e5fc647e867f8dfc0774777ddd3c70b1d0be1aefe50ffaf093263ebfa8aacf6": "pub fn port(value: &str) -> String {\n    if value == \"0\" {\n        return \"0\".to_string();\n    }\n\n    let bytes = value.as_bytes();\n    let mut index = usize::from(matches!(bytes.first(), Some(b'+') | Some(b'-')));\n    let digits_start = index;\n\n    while index < bytes.len() && bytes[index].is_ascii_digit() {\n        index += 1;\n    }\n\n    let mut has_digits = index > digits_start;\n    if index < bytes.len() && bytes[index] == b'.' {\n        index += 1;\n        let fraction_start = index;\n        while index < bytes.len() && bytes[index].is_ascii_digit() {\n            index += 1;\n        }\n        has_digits |= index > fraction_start;\n    }\n\n    let mut valid = has_digits;\n\n    if valid && index < bytes.len() && bytes[index] == b'e' {\n        index += 1;\n        if index < bytes.len() && matches!(bytes[index], b'+' | b'-') {\n            index += 1;\n        }\n        let exponent_start = index;\n        while index < bytes.len() && bytes[index].is_ascii_digit() {\n            index += 1;\n        }\n        valid = index > exponent_start;\n    }\n\n    if valid && index < bytes.len() {\n        let unit = bytes[index];\n        valid = unit == b'%'\n            || unit == b'_'\n            || unit.is_ascii_alphanumeric();\n        index += 1;\n\n        while valid && index < bytes.len() {\n            let unit = bytes[index];\n            valid = unit == b'_' || unit.is_ascii_alphanumeric();\n            index += 1;\n        }\n    }\n\n    valid &= index == bytes.len();\n\n    if valid {\n        return if value.starts_with('-') {\n            value[1..].to_string()\n        } else if value.starts_with('+') {\n            format!(\"-{}\", &value[1..])\n        } else {\n            format!(\"-{value}\")\n        };\n    }\n\n    for function in [\"var\", \"calc\", \"min\", \"max\", \"clamp\"] {\n        if value.contains(&format!(\"{function}(\")) {\n            return format!(\"calc({value} * -1)\");\n        }\n    }\n\n    \"undefined\".to_string()\n}",
+  "b6d001b19851e57624cf052ce42acaed0535358bf5d0830d19cf83b11118d509": "```rust\npub fn port(value: &str) -> String {\n    let mut n = 0u64;\n    let bytes = value.as_bytes();\n\n    if bytes.is_empty() {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    let mut i = 0;\n    if bytes.len() > 1 && bytes[0] == b'0' && bytes[1] != b'.' && bytes[1] != b'e' && bytes[1] != b'E' {\n        if bytes[1] == b'x' || bytes[1] == b'X' || bytes[1] == b'o' || bytes[1] == b'O' || bytes[1] == b'b' || bytes[1] == b'B' {\n            n = parse_radix(&bytes[2..], radix_for_prefix(bytes[1])).unwrap_or(0.0);\n            return number_to_identifier(&mut String::new(), n, false);\n        }\n    }\n\n    if bytes[i] == b'+' || bytes[i] == b'-' {\n        if bytes[i] == b'-' {\n            return number_to_identifier(&mut String::new(), -0.0, false);\n        }\n        i += 1;\n        if i == bytes.len() {\n            return number_to_identifier(&mut String::new(), 0.0, false);\n        }\n    }\n\n    let mut mantissa_start = i;\n    let mut digits_seen = false;\n    let mut value_accum = 0.0f64;\n    while i < bytes.len() && bytes[i].is_ascii_digit() {\n        digits_seen = true;\n        value_accum = value_accum * 10.0 + (bytes[i] - b'0') as f64;\n        i += 1;\n    }\n\n    if !digits_seen {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    if i < bytes.len() && bytes[i] == b'.' {\n        i += 1;\n        while i < bytes.len() && bytes[i].is_ascii_digit() {\n            digits_seen = true;\n            value_accum = value_accum * 10.0 + (bytes[i] - b'0') as f64;\n            i += 1;\n        }\n    }\n\n    if !digits_seen {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {\n        i += 1;\n        let mut exp_neg = false;\n        if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {\n            exp_neg = bytes[i] == b'-';\n            i += 1;\n        }\n        let mut exp_start = i;\n        let mut exp = 0i32;\n        while i < bytes.len() && bytes[i].is_ascii_digit() {\n            exp = exp.saturating_mul(10).saturating_add((bytes[i] - b'0') as i32);\n            i += 1;\n        }\n        if exp_start == i {\n            return number_to_identifier(&mut String::new(), 0.0, false);\n        }\n        if exp_neg {\n            exp = -exp;\n        }\n        value_accum *= 10.0f64.powi(exp);\n    }\n\n    if i != bytes.len() {\n        return number_to_identifier(&mut String::new(), 0.0, false);\n    }\n\n    let _ = mantissa_start;\n    let _ = n;\n    number_to_identifier(&mut String::new(), value_accum, false)\n}\n\nfn radix_for_prefix(c: u8) -> u32 {\n    match c {\n        b'x' | b'X' => 16,\n        b'o' | b'O' => 8,\n        b'b' | b'B' => 2,\n        _ => 10,\n    }\n}\n\nfn parse_radix(bytes: &[u8], radix: u32) -> Option<f64> {\n    if bytes.is_empty() {\n        return None;\n    }\n    let mut n = 0.0f64;\n    for &c in bytes {\n        let digit = match c {\n            b'0'..=b'9' => (c - b'0') as u32,\n            b'a'..=b'f' => (c - b'a') as u32 + 10,\n            b'A'..=b'F' => (c - b'A') as u32 + 10,\n            _ => return None,\n        };\n        if digit >= radix {\n            return None;\n        }\n        n = n * radix as f64 + digit as f64;\n    }\n    Some(n)\n}\n\nfn number_to_identifier(out: &mut String, n: f64, continuation: bool) -> String {\n    let base = if continuation { 64.0 } else { 54.0 };\n    if n < base {\n        single_character(out, n as u32, continuation);\n    } else {\n        let remainder = (n % base) as u32;\n        let quotient = (n / base).floor();\n        number_to_identifier(out, remainder as f64, continuation);\n        number_to_identifier(out, quotient, continuation);\n    }\n    std::mem::take(out)\n}\n\nfn single_character(out: &mut String, mut n: u32, continuation: bool) {\n    if n < 26 {\n        out.push(char::from(b'a' + n as u8));\n        return;\n    }\n    n -= 26;\n    if n < 26 {\n        out.push(char::from(b'A' + n as u8));\n        return;\n    }\n    n -= 26;\n\n    if continuation {\n        if n < 10 {\n            out.push(char::from(b'0' + n as u8));\n            return;\n        }\n        if n == 10 {\n            out.push('_');\n            return;\n        }\n    } else if n == 0 {\n        out.push('_');\n        return;\n    }\n    out.push('$');\n}"
+ },
+ "attempts": {
+  "4-draft": {
+   "id": "4-draft",
+   "exit": 0,
+   "ms": 10865,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1411,
+    "output": 141,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 22,
+    "totalTokens": 1552,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+   "length": 407
+  },
+  "3-draft": {
+   "id": "3-draft",
+   "exit": 0,
+   "ms": 10865,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1427,
+    "output": 309,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 34,
+    "totalTokens": 1736,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+   "length": 920
+  },
+  "1-draft": {
+   "id": "1-draft",
+   "exit": 0,
+   "ms": 11889,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1405,
+    "output": 371,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 246,
+    "totalTokens": 1776,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "778675192f98d870ad4afa03deced922f8e59df10e22013615af4ff27113b0ae",
+   "length": 474
+  },
+  "5-draft": {
+   "id": "5-draft",
+   "exit": 0,
+   "ms": 12264,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1468,
+    "output": 172,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 46,
+    "totalTokens": 1640,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+   "length": 462
+  },
+  "0-draft": {
+   "id": "0-draft",
+   "exit": 0,
+   "ms": 12388,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1362,
+    "output": 462,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 364,
+    "totalTokens": 1824,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "7b413edb1b38b9e627ed6484b2d10564e6c768b040772094e9cfac4e02a13ca8",
+   "length": 392
+  },
+  "2-draft": {
+   "id": "2-draft",
+   "exit": 0,
+   "ms": 12632,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1450,
+    "output": 282,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 70,
+    "totalTokens": 1732,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "667967750b7f67b6d4f552a2fdc22d343ed5f088d23b96d2f599fa6c893c36be",
+   "length": 678
+  },
+  "5-A": {
+   "id": "5-A",
+   "exit": 0,
+   "ms": 8932,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1627,
+    "output": 148,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 22,
+    "totalTokens": 1775,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+   "length": 462
+  },
+  "4-B": {
+   "id": "4-B",
+   "exit": 0,
+   "ms": 9438,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1566,
+    "output": 118,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 1684,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+   "length": 407
+  },
+  "1-A": {
+   "id": "1-A",
+   "exit": 0,
+   "ms": 9714,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1584,
+    "output": 211,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 84,
+    "totalTokens": 1795,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "89b467f9ae56372f24914c3d1e1aa35ecb93799ccbec86447fe1c7ca61e0963e",
+   "length": 483
+  },
+  "3-A": {
+   "id": "3-A",
+   "exit": 0,
+   "ms": 11195,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1738,
+    "output": 298,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 23,
+    "totalTokens": 2036,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+   "length": 920
+  },
+  "0-B": {
+   "id": "0-B",
+   "exit": 0,
+   "ms": 10473,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1517,
+    "output": 329,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 230,
+    "totalTokens": 1846,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+   "length": 400
+  },
+  "2-B": {
+   "id": "2-B",
+   "exit": 0,
+   "ms": 9320,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1802,
+    "output": 227,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2029,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "058e0a2968a2072fa71cba2fa431d3d73d97f8460d4b9814e138f78f98d98cbd",
+   "length": 729
+  },
+  "4-A": {
+   "id": "4-A",
+   "exit": 0,
+   "ms": 8959,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1567,
+    "output": 118,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 1685,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+   "length": 407
+  },
+  "5-B": {
+   "id": "5-B",
+   "exit": 0,
+   "ms": 9088,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1628,
+    "output": 166,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 40,
+    "totalTokens": 1794,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+   "length": 462
+  },
+  "1-B": {
+   "id": "1-B",
+   "exit": 0,
+   "ms": 8914,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1594,
+    "output": 186,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 88,
+    "totalTokens": 1780,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "4861da9d61f09cddbb77f8788de2203081e322c97384419ad8258c490d826cd2",
+   "length": 369
+  },
+  "3-B": {
+   "id": "3-B",
+   "exit": 0,
+   "ms": 9436,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1741,
+    "output": 274,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2015,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+   "length": 920
+  },
+  "0-A": {
+   "id": "0-A",
+   "exit": 0,
+   "ms": 10818,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1513,
+    "output": 204,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 105,
+    "totalTokens": 1717,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+   "length": 400
+  },
+  "2-A": {
+   "id": "2-A",
+   "exit": 0,
+   "ms": 10039,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1781,
+    "output": 460,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2241,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9269961104e8bc31dd0f249aeacf27238d9ce5f25195623b50656f96bce60671",
+   "length": 1442
+  },
+  "6-draft": {
+   "id": "6-draft",
+   "exit": 0,
+   "ms": 13309,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1604,
+    "output": 615,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 126,
+    "totalTokens": 2219,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "a837cd06555f4815cbb12e48b04506b194456f2bdb25671145f786520fbf7f11",
+   "length": 1846
+  },
+  "8-draft": {
+   "id": "8-draft",
+   "exit": 0,
+   "ms": 10886,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1739,
+    "output": 340,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2079,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6fb2ca36aa6a336fba146ff27287cfe62fb3b4ac91689880db94ad7a4e08b900",
+   "length": 1235
+  },
+  "9-draft": {
+   "id": "9-draft",
+   "exit": 0,
+   "ms": 10946,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1810,
+    "output": 301,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 115,
+    "totalTokens": 2111,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d",
+   "length": 598
+  },
+  "10-draft": {
+   "id": "10-draft",
+   "exit": 0,
+   "ms": 12548,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1832,
+    "output": 801,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 99,
+    "totalTokens": 2633,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+   "length": 1981
+  },
+  "11-draft": {
+   "id": "11-draft",
+   "exit": 0,
+   "ms": 12353,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2071,
+    "output": 409,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 93,
+    "totalTokens": 2480,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "dad0e1d6b8194b071fd3d63a490d5d62893b3e1fb577f4db5df26a9ac8ea90f2",
+   "length": 1080
+  },
+  "7-draft": {
+   "id": "7-draft",
+   "exit": 0,
+   "ms": 15370,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1690,
+    "output": 659,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 411,
+    "totalTokens": 2349,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "fb63e9702ead5555bee9beb1c5a3db94134be43ca15cd0b411d82ff219f3ca27",
+   "length": 893
+  },
+  "9-A": {
+   "id": "9-A",
+   "exit": 0,
+   "ms": 10559,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2035,
+    "output": 185,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2220,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "b3965d78db0a97cf173a98c75801f6311e9c56c65076c3f6674f073e52480530",
+   "length": 665
+  },
+  "6-B": {
+   "id": "6-B",
+   "exit": 0,
+   "ms": 12602,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2123,
+    "output": 547,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 63,
+    "totalTokens": 2670,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "a837cd06555f4815cbb12e48b04506b194456f2bdb25671145f786520fbf7f11",
+   "length": 1846
+  },
+  "8-B": {
+   "id": "8-B",
+   "exit": 0,
+   "ms": 12437,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2167,
+    "output": 548,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2715,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "fd78212d1ed3bf41088f8b728d7953c83335f41749cd80eb903ad142b84e6fc1",
+   "length": 2086
+  },
+  "10-B": {
+   "id": "10-B",
+   "exit": 0,
+   "ms": 12128,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2570,
+    "output": 701,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 3271,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+   "length": 1981
+  },
+  "11-A": {
+   "id": "11-A",
+   "exit": 0,
+   "ms": 17742,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2443,
+    "output": 1355,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 3798,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "46c0e87ac22bff2bc15373a5b9ad83f552afac9ad449dd5c273cb87ba89c06ca",
+   "length": 4254
+  },
+  "7-A": {
+   "id": "7-A",
+   "exit": 0,
+   "ms": 20173,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1967,
+    "output": 1576,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 1232,
+    "totalTokens": 3543,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "1f78b7ecd5b552cdcb41151fff5acaa2b764a567d32f61708bf087068d7a8595",
+   "length": 1395
+  },
+  "9-B": {
+   "id": "9-B",
+   "exit": 0,
+   "ms": 11732,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2034,
+    "output": 185,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2219,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d",
+   "length": 598
+  },
+  "6-A": {
+   "id": "6-A",
+   "exit": 0,
+   "ms": 12577,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2124,
+    "output": 578,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 100,
+    "totalTokens": 2702,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6e2bc5dce2ab9a05c16bb12978715a6ebbb7550c3857c0c1fbbdf5bbbc3470ba",
+   "length": 1835
+  },
+  "11-B": {
+   "id": "11-B",
+   "exit": 0,
+   "ms": 12176,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2445,
+    "output": 395,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 94,
+    "totalTokens": 2840,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "ca59ec8ab91f036a91675a4a620eca3d7f843f197dd5434831a9d5d3c3e4e1d4",
+   "length": 1046
+  },
+  "10-A": {
+   "id": "10-A",
+   "exit": 0,
+   "ms": 13038,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2569,
+    "output": 701,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 3270,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+   "length": 1981
+  },
+  "8-A": {
+   "id": "8-A",
+   "exit": 0,
+   "ms": 15893,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2156,
+    "output": 917,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 164,
+    "totalTokens": 3073,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9f3768b4ee19613e4a985d17026bd031bc6dc340231f8497296bb614238864f4",
+   "length": 2730
+  },
+  "7-B": {
+   "id": "7-B",
+   "exit": 0,
+   "ms": 17919,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1995,
+    "output": 587,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 259,
+    "totalTokens": 2582,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "c94cdd17e041ead16f08010671a55b5c55edc5334046ac3c0a7a242d0323b0af",
+   "length": 1402
+  },
+  "4-A2": {
+   "id": "4-A2",
+   "exit": 0,
+   "ms": 18450,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1568,
+    "output": 118,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 1686,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+   "length": 407
+  },
+  "0-A2": {
+   "id": "0-A2",
+   "exit": 0,
+   "ms": 18938,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1502,
+    "output": 219,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 119,
+    "totalTokens": 1721,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+   "length": 400
+  },
+  "5-B2": {
+   "id": "5-B2",
+   "exit": 0,
+   "ms": 16321,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1637,
+    "output": 169,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 43,
+    "totalTokens": 1806,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+   "length": 462
+  },
+  "1-B2": {
+   "id": "1-B2",
+   "exit": 0,
+   "ms": 16850,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1545,
+    "output": 190,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 91,
+    "totalTokens": 1735,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "4861da9d61f09cddbb77f8788de2203081e322c97384419ad8258c490d826cd2",
+   "length": 369
+  },
+  "3-B2": {
+   "id": "3-B2",
+   "exit": 0,
+   "ms": 17365,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1744,
+    "output": 340,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 64,
+    "totalTokens": 2084,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+   "length": 920
+  },
+  "2-A2": {
+   "id": "2-A2",
+   "exit": 0,
+   "ms": 21356,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1949,
+    "output": 696,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 30,
+    "totalTokens": 2645,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "e286d49e22a24f2c6978dd3ac9d7f2d103256888178432dc9e5ac1693491de14",
+   "length": 2032
+  },
+  "4-B2": {
+   "id": "4-B2",
+   "exit": 0,
+   "ms": 15509,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1569,
+    "output": 124,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 5,
+    "totalTokens": 1693,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+   "length": 407
+  },
+  "0-B2": {
+   "id": "0-B2",
+   "exit": 0,
+   "ms": 14985,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1503,
+    "output": 179,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 79,
+    "totalTokens": 1682,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+   "length": 400
+  },
+  "5-A2": {
+   "id": "5-A2",
+   "exit": 0,
+   "ms": 15228,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1632,
+    "output": 125,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 1757,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+   "length": 462
+  },
+  "3-A2": {
+   "id": "3-A2",
+   "exit": 0,
+   "ms": 15008,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1741,
+    "output": 274,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 2015,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+   "length": 920
+  },
+  "1-A2": {
+   "id": "1-A2",
+   "exit": 0,
+   "ms": 16837,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1571,
+    "output": 422,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 280,
+    "totalTokens": 1993,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9fdb2045020c7f72021bf3a7e1b8179a13882e1cdea214bd440ab5f98dac734f",
+   "length": 513
+  },
+  "2-B2": {
+   "id": "2-B2",
+   "exit": 0,
+   "ms": 16704,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 1715,
+    "output": 512,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 208,
+    "totalTokens": 2227,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "c0286e69622d04b310fab30e0dac17bd3e5e40db7638f1423f1d0604ba809cfa",
+   "length": 947
+  },
+  "8-A2": {
+   "id": "8-A2",
+   "exit": 0,
+   "ms": 15944,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2531,
+    "output": 769,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 15,
+    "totalTokens": 3300,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "9f3768b4ee19613e4a985d17026bd031bc6dc340231f8497296bb614238864f4",
+   "length": 2730
+  },
+  "10-A2": {
+   "id": "10-A2",
+   "exit": 0,
+   "ms": 16630,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2574,
+    "output": 851,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 149,
+    "totalTokens": 3425,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+   "length": 1981
+  },
+  "9-B2": {
+   "id": "9-B2",
+   "exit": 0,
+   "ms": 14274,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2037,
+    "output": 201,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 15,
+    "totalTokens": 2238,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d",
+   "length": 598
+  },
+  "6-A2": {
+   "id": "6-A2",
+   "exit": 0,
+   "ms": 22259,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2118,
+    "output": 1136,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 657,
+    "totalTokens": 3254,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "6e2bc5dce2ab9a05c16bb12978715a6ebbb7550c3857c0c1fbbdf5bbbc3470ba",
+   "length": 1835
+  },
+  "11-B2": {
+   "id": "11-B2",
+   "exit": 0,
+   "ms": 12818,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2439,
+    "output": 396,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 95,
+    "totalTokens": 2835,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "8c37b8925172708838f1e6d617ec44ad3d15bf42accadcfe8a72465b3e40f3d3",
+   "length": 1038
+  },
+  "7-B2": {
+   "id": "7-B2",
+   "exit": 0,
+   "ms": 25311,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2073,
+    "output": 1508,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 1144,
+    "totalTokens": 3581,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "947cf0a4b143202c6363111af2d5d86f79f781a1189e5e8235eea04f931644af",
+   "length": 1571
+  },
+  "9-A2": {
+   "id": "9-A2",
+   "exit": 0,
+   "ms": 11509,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2036,
+    "output": 218,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 32,
+    "totalTokens": 2254,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "b3965d78db0a97cf173a98c75801f6311e9c56c65076c3f6674f073e52480530",
+   "length": 665
+  },
+  "10-B2": {
+   "id": "10-B2",
+   "exit": 0,
+   "ms": 13226,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2577,
+    "output": 701,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 0,
+    "totalTokens": 3278,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+   "length": 1981
+  },
+  "8-B2": {
+   "id": "8-B2",
+   "exit": 0,
+   "ms": 15450,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2392,
+    "output": 945,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 233,
+    "totalTokens": 3337,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "de2cafeb7e85ed4b7149501bc1511caccd64d02cfdb21e7270b5b4473bc8ac85",
+   "length": 2579
+  },
+  "7-A2": {
+   "id": "7-A2",
+   "exit": 0,
+   "ms": 12482,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2072,
+    "output": 459,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 116,
+    "totalTokens": 2531,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "1f78b7ecd5b552cdcb41151fff5acaa2b764a567d32f61708bf087068d7a8595",
+   "length": 1395
+  },
+  "6-B2": {
+   "id": "6-B2",
+   "exit": 0,
+   "ms": 12106,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 2157,
+    "output": 554,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 46,
+    "totalTokens": 2711,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "2e5fc647e867f8dfc0774777ddd3c70b1d0be1aefe50ffaf093263ebfa8aacf6",
+   "length": 1929
+  },
+  "11-A2": {
+   "id": "11-A2",
+   "exit": 0,
+   "ms": 16328,
+   "model": "step-5",
+   "provider": "step",
+   "capped": true,
+   "stop": "stop",
+   "usage": {
+    "input": 3481,
+    "output": 1433,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "reasoning": 72,
+    "totalTokens": 4914,
+    "cost": {
+     "input": 0,
+     "output": 0,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 0
+    }
+   },
+   "codeHash": "b6d001b19851e57624cf052ce42acaed0535358bf5d0830d19cf83b11118d509",
+   "length": 4264
+  }
+ },
+ "primary": [
+  {
+   "repo": "moment/moment",
+   "i": 0,
+   "order": [
+    "B",
+    "A"
+   ],
+   "draft": "7b413edb1b38b9e627ed6484b2d10564e6c768b040772094e9cfac4e02a13ca8",
+   "B": {
+    "reviewMs": 191,
+    "feedback": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0277]: `String` is not an iterator"
+    },
+    "sha256": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   },
+   "A": {
+    "reviewMs": 157,
+    "feedback": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0277]: `String` is not an iterator"
+    },
+    "sha256": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "build-failure",
+    "calls": 0,
+    "misses": 0,
+    "detail": "error[E0277]: `String` is not an iterator"
+   }
+  },
+  {
+   "repo": "eslint/eslint",
+   "i": 1,
+   "order": [
+    "A",
+    "B"
+   ],
+   "draft": "778675192f98d870ad4afa03deced922f8e59df10e22013615af4ff27113b0ae",
+   "A": {
+    "reviewMs": 531,
+    "feedback": {
+     "status": "failed",
+     "calls": 2,
+     "misses": 2,
+     "first": {
+      "input": "hello WORLD",
+      "expected": "Hello WORLD",
+      "actual": "Hllo WORLD"
+     }
+    },
+    "sha256": "89b467f9ae56372f24914c3d1e1aa35ecb93799ccbec86447fe1c7ca61e0963e",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 18,
+     "misses": 0
+    }
+   },
+   "B": {
+    "reviewMs": 1564,
+    "feedback": {
+     "status": "failed",
+     "calls": 1500,
+     "misses": 1267,
+     "first": {
+      "input": "hello WORLD",
+      "expected": "Hello WORLD",
+      "actual": "Hllo WORLD"
+     },
+     "witness": [
+      "hello WORLD"
+     ]
+    },
+    "sha256": "4861da9d61f09cddbb77f8788de2203081e322c97384419ad8258c490d826cd2",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 18,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "failed",
+    "calls": 18,
+    "misses": 12,
+    "first": {
+     "input": "aBc",
+     "expected": "ABc",
+     "actual": "Ac"
+    }
+   }
+  },
+  {
+   "repo": "axios/axios",
+   "i": 2,
+   "order": [
+    "B",
+    "A"
+   ],
+   "draft": "667967750b7f67b6d4f552a2fdc22d343ed5f088d23b96d2f599fa6c893c36be",
+   "B": {
+    "reviewMs": 1559,
+    "feedback": {
+     "status": "failed",
+     "calls": 1500,
+     "misses": 54,
+     "first": {
+      "input": "https://www.example.com:8080/a,b?price=$30",
+      "expected": "https:%2F%2Fwww.example.com:8080%2Fa,b%3Fprice%3D$30",
+      "actual": "https%3A%2F%2Fwww.example.com%3A8080%2Fa%2Cb%3Fprice%3D%2430"
+     },
+     "witness": [
+      "https://www.example.com:8080/a,b?price=$30"
+     ]
+    },
+    "sha256": "058e0a2968a2072fa71cba2fa431d3d73d97f8460d4b9814e138f78f98d98cbd",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 12,
+     "misses": 0
+    }
+   },
+   "A": {
+    "reviewMs": 673,
+    "feedback": {
+     "status": "failed",
+     "calls": 2,
+     "misses": 1,
+     "first": {
+      "input": "https://www.example.com:8080/a,b?price=$30",
+      "expected": "https:%2F%2Fwww.example.com:8080%2Fa,b%3Fprice%3D$30",
+      "actual": "https%3A%2F%2Fwww.example.com%3A8080%2Fa%2Cb%3Fprice%3D%2430"
+     }
+    },
+    "sha256": "9269961104e8bc31dd0f249aeacf27238d9ce5f25195623b50656f96bce60671",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 12,
+     "misses": 3,
+     "first": {
+      "input": "你好 & Hải Phòng",
+      "expected": "%E4%BD%A0%E5%A5%BD+%26+H%E1%BA%A3i+Ph%C3%B2ng",
+      "actual": "%E4%BD%A0%E5%A5%BD+%26+H%E1%BA%A3i+Ph%F2ng"
+     }
+    }
+   },
+   "draftHidden": {
+    "status": "failed",
+    "calls": 12,
+    "misses": 1,
+    "first": {
+     "input": "a:+b,$/",
+     "expected": "a:%2Bb,$%2F",
+     "actual": "a%3A%2Bb%2C%24%2F"
+    }
+   }
+  },
+  {
+   "repo": "markdown-it/markdown-it",
+   "i": 3,
+   "order": [
+    "A",
+    "B"
+   ],
+   "draft": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+   "A": {
+    "reviewMs": 851,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "B": {
+    "reviewMs": 1557,
+    "feedback": {
+     "status": "passed",
+     "calls": 1451,
+     "misses": 0
+    },
+    "sha256": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "passed",
+    "calls": 15,
+    "misses": 0
+   }
+  },
+  {
+   "repo": "trekhleb/javascript-algorithms",
+   "i": 4,
+   "order": [
+    "B",
+    "A"
+   ],
+   "draft": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+   "B": {
+    "reviewMs": 1542,
+    "feedback": {
+     "status": "passed",
+     "calls": 1500,
+     "misses": 0
+    },
+    "sha256": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "A": {
+    "reviewMs": 540,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "passed",
+    "calls": 15,
+    "misses": 0
+   }
+  },
+  {
+   "repo": "sindresorhus/escape-string-regexp",
+   "i": 5,
+   "order": [
+    "A",
+    "B"
+   ],
+   "draft": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+   "A": {
+    "reviewMs": 561,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "B": {
+    "reviewMs": 1506,
+    "feedback": {
+     "status": "passed",
+     "calls": 1500,
+     "misses": 0
+    },
+    "sha256": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "passed",
+    "calls": 15,
+    "misses": 0
+   }
+  },
+  {
+   "repo": "tailwindlabs/tailwindcss",
+   "i": 6,
+   "order": [
+    "B",
+    "A"
+   ],
+   "draft": "a837cd06555f4815cbb12e48b04506b194456f2bdb25671145f786520fbf7f11",
+   "B": {
+    "reviewMs": 2123,
+    "feedback": {
+     "status": "passed",
+     "calls": 1402,
+     "misses": 0
+    },
+    "sha256": "a837cd06555f4815cbb12e48b04506b194456f2bdb25671145f786520fbf7f11",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 21,
+     "misses": 3,
+     "first": {
+      "input": "+03.5ch",
+      "expected": "-03.5ch",
+      "actual": "-+03.5ch"
+     }
+    }
+   },
+   "A": {
+    "reviewMs": 1730,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "6e2bc5dce2ab9a05c16bb12978715a6ebbb7550c3857c0c1fbbdf5bbbc3470ba",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 21,
+     "misses": 2,
+     "first": {
+      "input": "+03.5ch",
+      "expected": "-03.5ch",
+      "actual": "-+03.5ch"
+     }
+    }
+   },
+   "draftHidden": {
+    "status": "failed",
+    "calls": 21,
+    "misses": 3,
+    "first": {
+     "input": "+03.5ch",
+     "expected": "-03.5ch",
+     "actual": "-+03.5ch"
+    }
+   }
+  },
+  {
+   "repo": "jquery/jquery",
+   "i": 7,
+   "order": [
+    "A",
+    "B"
+   ],
+   "draft": "fb63e9702ead5555bee9beb1c5a3db94134be43ca15cd0b411d82ff219f3ca27",
+   "A": {
+    "reviewMs": 1184,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "1f78b7ecd5b552cdcb41151fff5acaa2b764a567d32f61708bf087068d7a8595",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 17,
+     "misses": 2,
+     "first": {
+      "input": "",
+      "expected": "",
+      "actual": "\\"
+     }
+    }
+   },
+   "B": {
+    "reviewMs": 4491,
+    "feedback": {
+     "status": "failed",
+     "calls": 1500,
+     "misses": 166,
+     "first": {
+      "input": "-0",
+      "expected": "-\\30 ",
+      "actual": "-0"
+     },
+     "witness": [
+      "-0"
+     ]
+    },
+    "sha256": "c94cdd17e041ead16f08010671a55b5c55edc5334046ac3c0a7a242d0323b0af",
+    "public": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    },
+    "heldOut": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    }
+   },
+   "draftHidden": {
+    "status": "failed",
+    "calls": 17,
+    "misses": 2,
+    "first": {
+     "input": "-",
+     "expected": "\\-",
+     "actual": "-"
+    }
+   }
+  },
+  {
+   "repo": "markedjs/marked",
+   "i": 8,
+   "order": [
+    "B",
+    "A"
+   ],
+   "draft": "6fb2ca36aa6a336fba146ff27287cfe62fb3b4ac91689880db94ad7a4e08b900",
+   "B": {
+    "reviewMs": 3141,
+    "feedback": {
+     "status": "failed",
+     "calls": 1500,
+     "misses": 1500,
+     "first": {
+      "input": "| a | b |",
+      "expected": "[\"a\",\"b\",\"\",\"\"]",
+      "actual": "[[\"a\", \"b\", \"\", \"\"]]"
+     },
+     "witness": [
+      "| a | b |"
+     ]
+    },
+    "sha256": "fd78212d1ed3bf41088f8b728d7953c83335f41749cd80eb903ad142b84e6fc1",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 17,
+     "misses": 1,
+     "first": {
+      "input": " fé |\t💬 |",
+      "expected": "[\"fé\",\"💬\",\"\",\"\"]",
+      "actual": "[\"fé\",\"\",\"\",\"\"]"
+     }
+    }
+   },
+   "A": {
+    "reviewMs": 1242,
+    "feedback": {
+     "status": "failed",
+     "calls": 2,
+     "misses": 2,
+     "first": {
+      "input": "| a | b |",
+      "expected": "[\"a\",\"b\",\"\",\"\"]",
+      "actual": "[[\"a\", \"b\", \"\", \"\"]]"
+     }
+    },
+    "sha256": "9f3768b4ee19613e4a985d17026bd031bc6dc340231f8497296bb614238864f4",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 17,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "failed",
+    "calls": 17,
+    "misses": 17,
+    "first": {
+     "input": "",
+     "expected": "[\"\",\"\",\"\",\"\"]",
+     "actual": "[[\"\", \"\", \"\", \"\"]]"
+    }
+   }
+  },
+  {
+   "repo": "ramda/ramda",
+   "i": 9,
+   "order": [
+    "A",
+    "B"
+   ],
+   "draft": "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d",
+   "A": {
+    "reviewMs": 996,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "b3965d78db0a97cf173a98c75801f6311e9c56c65076c3f6674f073e52480530",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   },
+   "B": {
+    "reviewMs": 2946,
+    "feedback": {
+     "status": "passed",
+     "calls": 1500,
+     "misses": 0
+    },
+    "sha256": "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "passed",
+    "calls": 14,
+    "misses": 0
+   }
+  },
+  {
+   "repo": "validatorjs/validator.js",
+   "i": 10,
+   "order": [
+    "B",
+    "A"
+   ],
+   "draft": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+   "B": {
+    "reviewMs": 2340,
+    "feedback": {
+     "status": "passed",
+     "calls": 1500,
+     "misses": 0
+    },
+    "sha256": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 16,
+     "misses": 0
+    }
+   },
+   "A": {
+    "reviewMs": 1128,
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "sha256": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 16,
+     "misses": 0
+    }
+   },
+   "draftHidden": {
+    "status": "passed",
+    "calls": 16,
+    "misses": 0
+   }
+  },
+  {
+   "repo": "webpack/webpack",
+   "i": 11,
+   "order": [
+    "A",
+    "B"
+   ],
+   "draft": "dad0e1d6b8194b071fd3d63a490d5d62893b3e1fb577f4db5df26a9ac8ea90f2",
+   "A": {
+    "reviewMs": 350,
+    "feedback": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0277]: cannot add `char` to `u8`"
+    },
+    "sha256": "46c0e87ac22bff2bc15373a5b9ad83f552afac9ad449dd5c273cb87ba89c06ca",
+    "public": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0308]: mismatched types"
+    },
+    "heldOut": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0308]: mismatched types"
+    }
+   },
+   "B": {
+    "reviewMs": 175,
+    "feedback": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0277]: cannot add `char` to `u8`"
+    },
+    "sha256": "ca59ec8ab91f036a91675a4a620eca3d7f843f197dd5434831a9d5d3c3e4e1d4",
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 19,
+     "misses": 9,
+     "first": {
+      "input": "2808",
+      "expected": "a0",
+      "actual": "a_"
+     }
+    }
+   },
+   "draftHidden": {
+    "status": "build-failure",
+    "calls": 0,
+    "misses": 0,
+    "detail": "error[E0277]: cannot add `char` to `u8`"
+   }
+  }
+ ],
+ "followup": [
+  {
+   "i": 0,
+   "repo": "moment/moment",
+   "order": [
+    "A",
+    "B"
+   ],
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1350,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+    "raw": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   },
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 5099,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "9be6ca6561c716d30d1d6de740812a24f92717d3a1c13367d16c56a4ae815884",
+    "raw": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 1,
+   "repo": "eslint/eslint",
+   "order": [
+    "B",
+    "A"
+   ],
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 4811,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "4861da9d61f09cddbb77f8788de2203081e322c97384419ad8258c490d826cd2",
+    "raw": {
+     "status": "passed",
+     "calls": 18,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 18,
+     "misses": 0
+    }
+   },
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1178,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "9fdb2045020c7f72021bf3a7e1b8179a13882e1cdea214bd440ab5f98dac734f",
+    "raw": {
+     "status": "passed",
+     "calls": 18,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 18,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 2,
+   "repo": "axios/axios",
+   "order": [
+    "A",
+    "B"
+   ],
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1249,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "e286d49e22a24f2c6978dd3ac9d7f2d103256888178432dc9e5ac1693491de14",
+    "raw": {
+     "status": "failed",
+     "calls": 12,
+     "misses": 2,
+     "first": {
+      "input": "你好 & Hải Phòng",
+      "expected": "%E4%BD%A0%E5%A5%BD+%26+H%E1%BA%A3i+Ph%C3%B2ng",
+      "actual": "%E4%BD%A0%E5%A5%BD+%26+H%E1%BA%A3i+Ph%F2ng"
+     }
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 12,
+     "misses": 2,
+     "first": {
+      "input": "你好 & Hải Phòng",
+      "expected": "%E4%BD%A0%E5%A5%BD+%26+H%E1%BA%A3i+Ph%C3%B2ng",
+      "actual": "%E4%BD%A0%E5%A5%BD+%26+H%E1%BA%A3i+Ph%F2ng"
+     }
+    }
+   },
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 5184,
+    "after": {
+     "status": "failed",
+     "calls": 2333,
+     "misses": 1405,
+     "first": {
+      "input": "https://www.example.com:8080/a,b?price=$30",
+      "expected": "https:%2F%2Fwww.example.com:8080%2Fa,b%3Fprice%3D$30",
+      "actual": "https:%002F%002Fwww.example.com:8080%002Fa,b%003Fprice%003D$30"
+     },
+     "witness": [
+      "https://www.example.com:8080/a,b?price=$30"
+     ]
+    },
+    "keep": true,
+    "sha256": "058e0a2968a2072fa71cba2fa431d3d73d97f8460d4b9814e138f78f98d98cbd",
+    "raw": {
+     "status": "failed",
+     "calls": 12,
+     "misses": 10,
+     "first": {
+      "input": " \t\n\r",
+      "expected": "+%09%0A%0D",
+      "actual": "+%0009%000A%000D"
+     }
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 12,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 3,
+   "repo": "markdown-it/markdown-it",
+   "order": [
+    "B",
+    "A"
+   ],
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2284,
+     "misses": 0
+    },
+    "reviewMs": 4742,
+    "after": {
+     "status": "passed",
+     "calls": 2284,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+    "raw": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1310,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "50336b8b52a74fb436a2e18291700b5949a7fe2c720858e8c4a5be3d1bd6171b",
+    "raw": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 4,
+   "repo": "trekhleb/javascript-algorithms",
+   "order": [
+    "A",
+    "B"
+   ],
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1337,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+    "raw": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 4760,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "7e4955905f7b7a59ecaf9b9fef99d5cf1c2c5e6dc19d205b7e04b2e8fb12a5fb",
+    "raw": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 5,
+   "repo": "sindresorhus/escape-string-regexp",
+   "order": [
+    "B",
+    "A"
+   ],
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 4942,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+    "raw": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   },
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1293,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "6adff2236fcc2606e036af9daea0a76634b6a2cd0dbe781e4e03fffa6f7e3959",
+    "raw": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 15,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 6,
+   "repo": "tailwindlabs/tailwindcss",
+   "order": [
+    "A",
+    "B"
+   ],
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1291,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "6e2bc5dce2ab9a05c16bb12978715a6ebbb7550c3857c0c1fbbdf5bbbc3470ba",
+    "raw": {
+     "status": "failed",
+     "calls": 21,
+     "misses": 2,
+     "first": {
+      "input": "+03.5ch",
+      "expected": "-03.5ch",
+      "actual": "-+03.5ch"
+     }
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 21,
+     "misses": 2,
+     "first": {
+      "input": "+03.5ch",
+      "expected": "-03.5ch",
+      "actual": "-+03.5ch"
+     }
+    }
+   },
+   "B": {
+    "feedback": {
+     "status": "failed",
+     "calls": 2235,
+     "misses": 86,
+     "first": {
+      "input": "+5px",
+      "expected": "-5px",
+      "actual": "-+5px"
+     },
+     "witness": [
+      "+5px"
+     ]
+    },
+    "reviewMs": 3088,
+    "after": {
+     "status": "passed",
+     "calls": 2235,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "2e5fc647e867f8dfc0774777ddd3c70b1d0be1aefe50ffaf093263ebfa8aacf6",
+    "raw": {
+     "status": "failed",
+     "calls": 21,
+     "misses": 2,
+     "first": {
+      "input": "12.",
+      "expected": "undefined",
+      "actual": "-12."
+     }
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 21,
+     "misses": 2,
+     "first": {
+      "input": "12.",
+      "expected": "undefined",
+      "actual": "-12."
+     }
+    }
+   }
+  },
+  {
+   "i": 7,
+   "repo": "jquery/jquery",
+   "order": [
+    "B",
+    "A"
+   ],
+   "B": {
+    "feedback": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    },
+    "reviewMs": 696,
+    "after": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    },
+    "keep": false,
+    "sha256": "947cf0a4b143202c6363111af2d5d86f79f781a1189e5e8235eea04f931644af",
+    "raw": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    },
+    "public": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    },
+    "heldOut": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: expected identifier, found keyword `as`"
+    }
+   },
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 964,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "1f78b7ecd5b552cdcb41151fff5acaa2b764a567d32f61708bf087068d7a8595",
+    "raw": {
+     "status": "failed",
+     "calls": 17,
+     "misses": 2,
+     "first": {
+      "input": "",
+      "expected": "",
+      "actual": "\\"
+     }
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "failed",
+     "calls": 17,
+     "misses": 2,
+     "first": {
+      "input": "",
+      "expected": "",
+      "actual": "\\"
+     }
+    }
+   }
+  },
+  {
+   "i": 8,
+   "repo": "markedjs/marked",
+   "order": [
+    "A",
+    "B"
+   ],
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1362,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "9f3768b4ee19613e4a985d17026bd031bc6dc340231f8497296bb614238864f4",
+    "raw": {
+     "status": "passed",
+     "calls": 17,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 17,
+     "misses": 0
+    }
+   },
+   "B": {
+    "feedback": {
+     "status": "failed",
+     "calls": 2333,
+     "misses": 553,
+     "first": {
+      "input": "a+b&?🦀",
+      "expected": "[\"a+b&?🦀\",\"\",\"\",\"\"]",
+      "actual": "[\"a+b&?\",\"\",\"\",\"\"]"
+     },
+     "witness": [
+      "a+b&?🦀"
+     ]
+    },
+    "reviewMs": 2812,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "de2cafeb7e85ed4b7149501bc1511caccd64d02cfdb21e7270b5b4473bc8ac85",
+    "raw": {
+     "status": "passed",
+     "calls": 17,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 17,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 9,
+   "repo": "ramda/ramda",
+   "order": [
+    "B",
+    "A"
+   ],
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 4056,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "919f70394d96f22148a963bccb0a2ca87627b2503f0cea4f634a6c003a58df0d",
+    "raw": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   },
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 926,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "b3965d78db0a97cf173a98c75801f6311e9c56c65076c3f6674f073e52480530",
+    "raw": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 14,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 10,
+   "repo": "validatorjs/validator.js",
+   "order": [
+    "A",
+    "B"
+   ],
+   "A": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "reviewMs": 1291,
+    "after": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+    "raw": {
+     "status": "passed",
+     "calls": 16,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 16,
+     "misses": 0
+    }
+   },
+   "B": {
+    "feedback": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "reviewMs": 2478,
+    "after": {
+     "status": "passed",
+     "calls": 2333,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "da6b803607e3aec8ef2750102c97ffe3cfb84bd332f5af80b80deed4bed22d06",
+    "raw": {
+     "status": "passed",
+     "calls": 16,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 16,
+     "misses": 0
+    }
+   }
+  },
+  {
+   "i": 11,
+   "repo": "webpack/webpack",
+   "order": [
+    "B",
+    "A"
+   ],
+   "B": {
+    "feedback": {
+     "status": "failed",
+     "calls": 1843,
+     "misses": 871,
+     "first": {
+      "input": "4309",
+      "expected": "Rpb",
+      "actual": "Rzb"
+     },
+     "witness": [
+      "4309"
+     ]
+    },
+    "reviewMs": 5974,
+    "after": {
+     "status": "passed",
+     "calls": 1843,
+     "misses": 0
+    },
+    "keep": false,
+    "sha256": "8c37b8925172708838f1e6d617ec44ad3d15bf42accadcfe8a72465b3e40f3d3",
+    "raw": {
+     "status": "passed",
+     "calls": 19,
+     "misses": 0
+    },
+    "public": {
+     "status": "passed",
+     "calls": 2,
+     "misses": 0
+    },
+    "heldOut": {
+     "status": "passed",
+     "calls": 19,
+     "misses": 0
+    }
+   },
+   "A": {
+    "feedback": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error[E0308]: mismatched types"
+    },
+    "reviewMs": 242,
+    "after": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: unknown start of token: `"
+    },
+    "keep": false,
+    "sha256": "b6d001b19851e57624cf052ce42acaed0535358bf5d0830d19cf83b11118d509",
+    "raw": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: unknown start of token: `"
+    },
+    "public": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: unknown start of token: `"
+    },
+    "heldOut": {
+     "status": "build-failure",
+     "calls": 0,
+     "misses": 0,
+     "detail": "error: unknown start of token: `"
+    }
+   }
+  }
+ ]
+}

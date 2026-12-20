@@ -16,16 +16,17 @@ function dev(t){
  const extra=t.fn==="numberToIdentifier"?["2","49","56","57","101","4309","1048576","3100000000"]:controls;
  return [...t.examples,...extra.filter(x=>!t.hidden.includes(x)&&!t.examples.includes(x))];
 }
-const ids=tasks.flatMap((_,i)=>["draft","A","B"].map(arm=>i+"-"+arm));
+const second=process.argv.includes("--second");
+const ids=tasks.flatMap((_,i)=>(second?["A2","B2"]:["draft","A","B"]).map(arm=>i+"-"+arm));
 const bundle=sha(["sources-a.json","sources-b.json","cap.ts","probe.mjs","experiment.mjs","../../dist/rewa/sequence.js","../../dist/rewa/escape-targets.js"].map(x=>sha(read(x))).join("/"));
-const plan={stage:"StepCode matched one-repair pilot",model,bundle,ids,seed:20261220,outputCap:10000,inputByteCap:24000,timeoutMs:270000};
-const dir=resolve("dist-release/step5");
+const plan={stage:second?"StepCode exploratory second repair":"StepCode matched one-repair pilot",model,bundle,ids,seed:20261220,outputCap:10000,inputByteCap:24000,timeoutMs:270000};
+const dir=resolve(second?"dist-release/step5-extra":"dist-release/step5");
 const log=(file,o)=>appendFileSync(join(dir,file),JSON.stringify(o)+"\n");
 const ledger="attempts.jsonl";
 if(process.argv[2]==="plan"){
  for(const t of tasks){
   if(t.examples.some(x=>t.hidden.includes(x)))throw Error(t.repo+" public/hidden overlap");
-  for(const x of [...dev(t),...t.hidden])oracle(t,x);
+  for(const x of [...(second?more(t):dev(t)),...t.hidden])oracle(t,x);
  }
  console.log(JSON.stringify(plan));process.exit(0);
 }
@@ -35,8 +36,9 @@ const prompt=t=>"Write exactly pub fn port(value: &str) -> String and any privat
 function step(id,text){
  if(approval.bundle!==bundle||JSON.stringify(approval.ids)!==JSON.stringify(ids)||!ids.includes(id)||
    approval.model!==model||!(Date.parse(approval.expires)>Date.now())||approval.perRunUSD!==1||
-   approval.stageUSD!==36||past().filter(e=>e.start).length>=36||past().some(e=>e.start===id)) throw Error("Authorization, budget or duplicate guard: "+id);
+   approval.stageUSD!==ids.length||past().filter(e=>e.start).length>=ids.length||past().some(e=>e.start===id)) throw Error("Authorization, budget or duplicate guard: "+id);
  const start=Date.now();
+ writeFileSync(join(dir,id+".reserved"),bundle,{flag:"wx"});
  log(ledger,{start:id,reservedUSD:1,time:new Date().toISOString(),promptHash:sha(text)});
  const cwd=mkdtempSync(join(tmpdir(),"rewa-step-"));
  try{
@@ -69,6 +71,38 @@ function report(t,code,inputs,rewa=false){
  if(!code)return {status:"no-result",calls:0};
  return probe(t,code,inputs,{rewa,seed:plan.seed});
 }
+// Separate post-hoc trial. Never select a candidate using the held-out score.
+function more(t) {
+ const edges=t.fn==="numberToIdentifier"
+   ? [10,26,52,54,64,128,256,1024,65536].flatMap(n=>[-1,0,1].map(k=>String(n*n+k)))
+   : ["+5px","+0.20%", "-.09rem", "\\u0000🐣", "𠮷aé", "Ł|🚀|\\\\|c", "8💬","e\\u0301",
+      "ab:ç", "A+B🛠️", "😀x|z","1020.30USD"," \u2003é 🐈 ", "0.3e2","a\\\\\\\\|b", "💬|é|z", "-9_#é"];
+ return [...new Set([...dev(t),...edges.filter(v=>!t.hidden.includes(v))])];
+}
+function continuation(i){
+ const t=tasks[i];
+ const dir1=resolve("dist-release/step5");
+ const first=readFileSync(join(dir1,"results.jsonl"),"utf8").trim().split("\n").map(JSON.parse).find(row=>row.i===i);
+ const pair={i,repo:t.repo,order:[...first.order].reverse()};
+ for(const arm of pair.order){
+  const prev=readFileSync(join(dir1,i+"-"+arm+".rs"),"utf8");
+  if(sha(prev)!==first[arm].sha256)throw Error("prior submission changed");
+  const started=Date.now();
+  const extended=arm==="B";
+  const inputs=extended?more(t):t.examples;
+  const feedback=report(t,prev,inputs,extended);
+  const reviewMs=Date.now()-started;
+  const text=prompt(t)+"\nOne final repair. Keep correct behavior, fix remaining differences. If correct return the entire function unchanged. No explanations.\n"+prev+"\nTest feedback:\n"+JSON.stringify(feedback);
+  const next=get(i+"-"+arm+"2",text);
+  const after=report(t,next,inputs,extended);
+  const rank=r=>r.status==="passed"?0:r.status==="failed"?1:2;
+  const keep=rank(feedback)<rank(after);
+  const selected=keep?prev:next;
+  pair[arm]={feedback,reviewMs,after,keep,sha256:sha(selected),raw:report(t,next,t.hidden),
+    public:report(t,selected,t.examples),heldOut:report(t,selected,t.hidden)};
+ }
+ log("results.jsonl",pair);console.log(t.repo,pair.A.heldOut.status,pair.B.heldOut.status);
+}
 function run(i){
  const t=tasks[i];
  const draft=get(i+"-draft",prompt(t));
@@ -87,4 +121,4 @@ function run(i){
 }
 const index=Number(process.argv[2]);
 if(!Number.isInteger(index)||!tasks[index])throw Error("Choose task index");
-run(index);
+if(second)continuation(index);else run(index);
