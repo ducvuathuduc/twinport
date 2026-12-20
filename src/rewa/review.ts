@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canonicalDigest, canonicalJson, sha256Hex } from "./canonical.js";
-import { CargoError, buildCargo, cargoVersion, formatCargoRegression, snapshotCargo } from "./cargo.js";
+import { type CompilerDiagnostic, CargoError, buildCargo, cargoVersion, formatCargoRegression, snapshotCargo } from "./cargo.js";
 import * as escape from "./escape-targets.js";
-import { type Call, PATTERNS, ddmin, planSequences } from "./sequence.js";
+import { type Call, type ScheduleMode, PATTERNS, ddmin, planSequences, scheduleOptions } from "./sequence.js";
 
 const root = fileURLToPath(new URL("../../review/", import.meta.url));
 const assets = ["contract.json", "oracle.cjs", "main.go"];
@@ -49,6 +49,8 @@ export interface ReviewOptions {
   member?: string;
   onCargoRead?: (path: string) => void;
   suite: Suite; candidate: string; input?: string; challenge?: string; verify?: string; runsDir: string;
+  /** Request the full schedule even when static analysis finds no state. */
+  schedule?: "full";
   /** Seed for partner order and the random tail. */
   seed?: number;
   /** Calls across anchor sessions. */
@@ -317,10 +319,14 @@ function run(o: ReviewOptions, cwd: string) {
     seed: option(o, "seed"), budget: option(o, "budget"), sessions: option(o, "sessions"),
     randomCalls: option(o, "randomCalls"), shrinkRuns: option(o, "shrinkRuns"),
   };
-  const cases = [...contract.cases];
-  if (suite === "escape") cases.push({op:"escape", value:"'", group:"single character"});
+  const builtInCases = [...contract.cases];
+  if (suite === "escape") builtInCases.push({op:"escape", value:"'", group:"single character"});
+  if (suite === "integer") {
+    for (const value of ["2147483647:1", "2147483648:0", "-2147483648:1", "-2147483649:0"])
+      builtInCases.push({op:"calculate", value, group:"signed 32-bit boundary"});
+  }
   const reviewer = o.challenge === undefined ? { cases: [], sequences: [] } : challenges(o.challenge, suite);
-  cases.push(...reviewer.cases);
+  const cases = [...builtInCases, ...reviewer.cases];
   let extra: Sample | undefined;
   if (input !== undefined) {
     const op = suite === "date" ? "format" : operation;
@@ -354,13 +360,17 @@ function run(o: ReviewOptions, cwd: string) {
   const candidateDigest = canonicalDigest(mod ? { files, goMod: mod.text } : files);
 
   // Priority order: reviewer rows, the literal input, then the pinned table.
-  const values = [...reviewer.cases, ...(extra ? [extra] : []), ...contract.cases, ...cases.filter(c => c.group === "single character"), ...(suite === "escape" ? [UNICODE_PROBE] : [])]
+  const sourceProbes = suite !== "escape" ? [] : target === "rust" || target === "cargo"
+    ? [UNICODE_PROBE, { op: "escape", value: "Hải Phòng 👩🏽‍💻<&" }] : [UNICODE_PROBE];
+  const values = [...reviewer.cases, ...(extra ? [extra] : []), ...builtInCases, ...sourceProbes]
     .map(({ op, value }) => ({ op, value }));
-  const plan = planSequences(values, reviewer.cases.length + (extra ? 1 : 0), reviewer.sequences, settings);
-  const warm = [...plan.anchors.flat(), ...plan.required.flat(), ...plan.random];
+  if (o.schedule !== undefined && o.schedule !== "full")
+    throw new Stop("usage", "invalid-input", "The explicit schedule must be full.");
+  const fullRequested = o.schedule === "full" || o.challenge !== undefined ||
+    o.budget !== undefined || o.sessions !== undefined || o.randomCalls !== undefined;
   const binding = {
     schema: "rewa.review-receipt/5", suite, source: contract.source, pins: pins[suite], candidate: candidateDigest,
-    cases: canonicalDigest(cases), schedule: canonicalDigest({ anchors: plan.anchors, short: plan.short, required: plan.required, random: plan.random }),
+    cases: canonicalDigest(cases), reviewer: canonicalDigest(reviewer), fullRequested,
     settings, effects: contract.effects,
     policy: "exact return, class and message; UTC; table twice; fresh-process anchor, short and required sessions; warm stream twice; stdout and stderr empty",
     target, member:o.member, platform, toolchain: { node: process.version, [target]: runtime, engine: engineDigest() },
@@ -370,12 +380,15 @@ function run(o: ReviewOptions, cwd: string) {
     try {
       if (!lstatSync(verify).isFile() || lstatSync(verify).size > 65536) throw Error();
       previous = JSON.parse(readFileSync(verify,"utf8"));
-      if (!same((previous as {binding:unknown}).binding, binding)) throw Error();
+      const { schedule, scheduleMode, ...saved } = (previous as {binding: Record<string, unknown>}).binding;
+      if (!same(saved, binding) || typeof schedule !== "string" ||
+          (scheduleMode !== "full" && scheduleMode !== "short")) throw Error();
     } catch {
       throw new Stop("invalid", "stale-evidence", "Receipt missing or stale. Check candidate, suite, inputs, settings and toolchain, then run a new review.");
     }
   }
   let cargo: ReturnType<typeof buildCargo> | undefined;
+  let requiresFullSchedule = true;
   const portDir = join(cwd, "port");
   const binary = join(cwd, process.platform === "win32" ? "port.exe" : "port-bin");
   if (target === "go") {
@@ -392,7 +405,7 @@ function run(o: ReviewOptions, cwd: string) {
     if (info.Name !== "port" || info.GoFiles?.length !== files.length ||
         imports.some(x => !["time","math","fmt","strings","strconv"].includes(x)))
       throw new Stop("usage", "unsupported-candidate", "Only package port with time, math, fmt, strings and strconv imports is supported. Remove external calls and platform-specific files.");
-    checkConstructs(cwd, files.map(f => join(portDir, f.name)));
+    requiresFullSchedule = checkConstructs(cwd, files.map(f => join(portDir, f.name)));
     const build = spawn(cwd, "go", ["build", "-o", binary, "."], "", 120000);
     if (build.status !== 0) throw new Stop("incomplete", "build-failure", "Go build failed. " + build.stderr.slice(0, 500));
   } else if (target === "cargo") {
@@ -426,11 +439,6 @@ function run(o: ReviewOptions, cwd: string) {
     return out as Outcome[][];
   };
   const tableCalls = cases.map(({ op, value }) => ({ op, value }));
-  const fresh = [...plan.anchors, ...plan.short, ...plan.required];
-  const oracleRows = expectFor([tableCalls, ...fresh, warm]);
-  const expected = oracleRows[0];
-  const freshExpected = oracleRows.slice(1, 1 + fresh.length);
-  const warmExpected = oracleRows[1 + fresh.length];
 
   const exec = join(cwd, "exec");
   mkdirSync(exec);
@@ -486,8 +494,22 @@ function run(o: ReviewOptions, cwd: string) {
     return got;
   };
 
+  const scheduleMode: ScheduleMode = requiresFullSchedule || fullRequested ? "full" : "short";
+  const activeSchedule = scheduleOptions(settings, scheduleMode);
+  const plan = planSequences(values, reviewer.cases.length + (extra ? 1 : 0), reviewer.sequences, activeSchedule);
+  const fresh = [...plan.anchors, ...plan.short, ...plan.required];
+  const warm = [...plan.anchors.flat(), ...plan.required.flat(), ...plan.random];
+  const scheduledBinding = { ...binding, scheduleMode,
+    schedule: canonicalDigest({ anchors: plan.anchors, short: plan.short, required: plan.required, random: plan.random }) };
+  if (verify !== undefined && !same((previous as {binding: unknown}).binding, scheduledBinding))
+    throw new Stop("invalid", "stale-evidence", "Schedule disagrees with receipt. Run a new review.");
+
   const actual = replay(tableCalls, "table run 1");
   const repeat = replay(tableCalls, "table run 2", true, 500);
+  const oracleRows = expectFor([tableCalls, ...fresh, warm]);
+  const expected = oracleRows[0];
+  const freshExpected = oracleRows.slice(1, 1 + fresh.length);
+  const warmExpected = oracleRows[1 + fresh.length];
   const freshActual = fresh.map((s, i) => replay(s, i < plan.anchors.length ? "anchor session " + (i + 1) :
     i < plan.anchors.length + plan.short.length ? "short session " + (i + 1 - plan.anchors.length) :
     "required sequence " + (i + 1 - plan.anchors.length - plan.short.length)));
@@ -570,7 +592,7 @@ function run(o: ReviewOptions, cwd: string) {
   const observations = canonicalDigest({ expected, actual: actual ?? null, repeat: repeat ?? null, freshActual: freshActual.map(x => x ?? null),
     warmFirst: warmFirst ?? null, warmSecond: warmSecond ?? null, sequence: sequence ?? null, effects, crashes,
     regression: regressionText === undefined ? null : sha256Hex(regressionText), regressionCheck: regressionCheck ?? null });
-  const record = { binding, decision, observations };
+  const record = { binding: scheduledBinding, decision, observations };
   if (verify !== undefined && !same(previous, record))
     throw new Stop("invalid", "stale-evidence", "Receipt disagrees with fresh observations. Run a new review.");
   const dir = resolve(o.runsDir);
@@ -598,7 +620,7 @@ function run(o: ReviewOptions, cwd: string) {
     regression, regressionCheck, crashes: crashes.slice(0, 10), crashCount: crashes.length, sideEffects: effects.slice(0, 10), sideEffectCount: effects.length,
     coverage: {
       ...plan.coverage, patterns: PATTERNS, tableRuns: 2, freshProcesses: fresh.length, freshCalls,
-      requiredSequences: plan.required.length, warmCalls: warm.length, warmRuns: 2, ...settings,
+      requiredSequences: plan.required.length, warmCalls: warm.length, warmRuns: 2, ...settings, ...activeSchedule, scheduleMode,
     },
     limits: [
       "Anchor sessions pair each value with " + (plan.coverage.anchorSessions ? Math.round(plan.coverage.pairsCovered / plan.coverage.anchorSessions) : 0) +
@@ -693,13 +715,15 @@ function checkConstructs(cwd: string, paths: string[]) {
   const b = spawn(dir, "go", ["build", "-o", exe, "."], "", 120000);
   if (b.status !== 0) throw new Stop("incomplete", "runner-failure", "The construct checker did not build. " + b.stderr.slice(0, 300));
   const r = spawn(dir, exe, paths, "", 30000);
-  let found: { file: string; line: number; construct: string }[];
-  try { found = JSON.parse(r.stdout); } catch { throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300)); }
-  if (r.status !== 0 || !Array.isArray(found)) throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300));
+  let result: { findings: { file: string; line: number; construct: string }[]; state: boolean };
+  try { result = JSON.parse(r.stdout); } catch { throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300)); }
+  if (r.status !== 0 || !Array.isArray(result?.findings) || typeof result.state !== "boolean") throw new Stop("incomplete", "runner-failure", "The construct checker failed. " + r.stderr.slice(0, 300));
+  const found = result.findings;
   if (found.length) {
     const list = found.slice(0, 5).map(f => basename(f.file) + ":" + f.line + " " + f.construct).join("; ");
     throw new Stop("incomplete", "unsupported-construct", "Review cannot certify " + (found.length === 1 ? "this construct" : found.length + " constructs") + ": " + list + ". Concurrency, timers and stdin are outside both suites.");
   }
+  return result.state;
 }
 
 const checker = String.raw`package main
@@ -722,11 +746,20 @@ type finding struct {
 func main() {
 	fset := token.NewFileSet()
 	out := []finding{}
+	state := false
 	for _, path := range os.Args[1:] {
 		f, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			os.Stderr.WriteString(err.Error())
 			os.Exit(2)
+		}
+		for _, decl := range f.Decls {
+			switch d := decl.(type) {
+			case *ast.GenDecl:
+				if d.Tok == token.VAR { state = true }
+			case *ast.FuncDecl:
+				if d.Recv == nil && d.Name.Name == "init" { state = true }
+			}
 		}
 		names := map[string]string{}
 		add := func(n ast.Node, what string) {
@@ -734,6 +767,7 @@ func main() {
 		}
 		for _, imp := range f.Imports {
 			p, _ := strconv.Unquote(imp.Path.Value)
+			if p == "time" { state = true }
 			name := p
 			if imp.Name != nil {
 				name = imp.Name.Name
@@ -745,6 +779,8 @@ func main() {
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch x := n.(type) {
+			case *ast.FuncLit:
+				state = true
 			case *ast.GoStmt:
 				add(x, "go statement")
 			case *ast.SelectStmt:
@@ -770,7 +806,7 @@ func main() {
 			return true
 		})
 	}
-	json.NewEncoder(os.Stdout).Encode(out)
+	json.NewEncoder(os.Stdout).Encode(map[string]any{"findings": out, "state": state})
 }
 `;
 
@@ -839,7 +875,7 @@ function regressionTest(suite: Suite, calls: Call[], expected: Outcome[]) {
 }
 
 export type ReviewResult = ReturnType<typeof run> | {
-  decision: Exclude<Decision, "passed" | "failed">; exitCode: number; reason: string; failure: { kind: FailureKind; detail: string };
+  decision: Exclude<Decision, "passed" | "failed">; exitCode: number; reason: string; failure: { kind: FailureKind; detail: string; diagnostics?: CompilerDiagnostic[] };
   verified?: undefined; receipt?: undefined; checked?: undefined;
 };
 
@@ -851,7 +887,7 @@ export function review(o: ReviewOptions): ReviewResult & Record<string, unknown>
   } catch(e) {
     if (e instanceof CargoError) {
       const decision = e.kind === "unsupported-candidate" || e.kind === "invalid-input" ? "usage" : "incomplete";
-      return { decision, exitCode: EXIT_CODES[decision], reason: e.message, failure: { kind: e.kind, detail: e.message } };
+      return { decision, exitCode: EXIT_CODES[decision], reason: e.message, failure: { kind: e.kind, detail: e.message, ...(e.diagnostics ? { diagnostics: e.diagnostics } : {}) } };
     }
     if (e instanceof Stop) return { decision: e.decision, exitCode: EXIT_CODES[e.decision], reason: e.message, failure: { kind: e.kind, detail: e.message } };
     return { decision: "incomplete", exitCode: 3, reason: (e as Error).message, failure: { kind: "runner-failure", detail: (e as Error).message } };
