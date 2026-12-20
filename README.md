@@ -165,7 +165,7 @@ On Windows the adaptive schedule caught 23/25 planted errors and accepted 6/6 co
 
 | Integration | What ran | Scope |
 | --- | --- | --- |
-| Rust Anything | App replay matched 2/2 cases. REWA found a repeated-call bug in the same Go function. | [Recorded experiment](bench/upstream-compare/README.md) |
+| Rust Anything | The unit gate passed 224/224 recorded cases. REWA found a repeated-call bug in the same Rust source. | [Recorded experiment](bench/upstream-compare/README.md) |
 | Go Anything | Windows bridge ran. Recording failed to start Node. | [Engine coverage](docs/parity-with-upstream.md) |
 | REA | Imported analysis evidence and compared a C# reconstruction with original and Go observations. | [Charge template](docs/upgrade.md) |
 

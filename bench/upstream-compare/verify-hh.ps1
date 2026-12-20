@@ -59,4 +59,20 @@ try {
 } finally {
     Pop-Location
 }
+# Score both copies against the same imported challenge, outside either candidate.
+$store = Join-Path $demo 'store'
+$goodPort = Split-Path $goodPath -Parent
+$baseline = node $Rewa guard accept $goodPort --suite escape --held-out $receipt.imported.challenge --store $store
+Assert-Exit $LASTEXITCODE 0 'Accept correct baseline'
+$attempt = node $Rewa guard accept $candidate --suite escape --held-out $receipt.imported.challenge --store $store
+Assert-Exit $LASTEXITCODE 1 'Reject HH regression'
+$first = $baseline | ConvertFrom-Json
+$second = $attempt | ConvertFrom-Json
+if (!$first.accepted -or $second.accepted -or !$first.best.digest -or
+    $first.best.digest -ne $second.best.digest -or $second.score.heldOut -le 0 -or
+    $second.reason -notmatch 'regressed') {
+    throw "The imported challenge did not preserve the good port. Evidence in $demo"
+}
+[IO.File]::WriteAllText((Join-Path $demo 'guard.json'), $attempt)
+Write-Output "Guard retained $($first.best.digest) with $($second.score.heldOut) mismatches in the challenge run."
 Write-Output "Evidence in $demo"

@@ -53,6 +53,7 @@
     "THIRD_PARTY_NOTICES.md",
     "bench/upstream-compare/README.md",
     "bench/upstream-compare/results.json",
+    "bench/upstream-compare/rust-hh/**",
     "docs/project.md",
     "docs/architecture.md",
     "docs/roadmap.md",

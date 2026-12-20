@@ -18,6 +18,14 @@ function npm(args: string[]): string {
   return r.stdout;
 }
 
+const comparison = [
+  "bench/upstream-compare/rust-hh/gate.json",
+  "bench/upstream-compare/rust-hh/candidate/port.rs",
+  "bench/upstream-compare/rust-hh/escape.ts",
+  "bench/upstream-compare/rust-hh/hh-calls.jsonl",
+  "bench/upstream-compare/rust-hh/rewa_regression.rs",
+];
+
 let files: string[] = [];
 
 beforeAll(() => {
@@ -40,6 +48,7 @@ describe("npm package contents", () => {
       "docs/parity-with-upstream.md",
       "bench/upstream-compare/README.md",
       "bench/upstream-compare/results.json",
+      ...comparison,
       "dist/toolkit-cli.js",
       "dist/mcp/main.js",
       "dist/mcp/rewa-mcp.js",
@@ -82,7 +91,7 @@ describe("npm package contents", () => {
     expect(files.filter(f => /\.(?:html?|log|zip|exe|pyc)$/i.test(f))).toEqual([]);
     const forbidden = /^(tests|docs|site|\.kiro|bench|src|scripts|demo|vendor|dist-scripts|node_modules)\/|^\.env|\.test\.js$|\.map$/;
     // The README links to a few top-level documents; they ship, the rest of docs/ and bench/ does not.
-    const linked = new Set(["docs/agents.md", "docs/upgrade.md", "docs/parity-with-upstream.md", "bench/upstream-compare/README.md", "bench/upstream-compare/results.json", "docs/README.md", "docs/project.md", "docs/architecture.md", "docs/roadmap.md", "docs/benchmark-plan.md", "docs/legacy/migration-agent.md", "bench/fixed-candidates/README.md"]);
+    const linked = new Set([...comparison, "docs/agents.md", "docs/upgrade.md", "docs/parity-with-upstream.md", "bench/upstream-compare/README.md", "bench/upstream-compare/results.json", "docs/README.md", "docs/project.md", "docs/architecture.md", "docs/roadmap.md", "docs/benchmark-plan.md", "docs/legacy/migration-agent.md", "bench/fixed-candidates/README.md"]);
     expect(files.filter((f) => forbidden.test(f) && !linked.has(f))).toEqual([]);
     expect(files.filter((f) => f.startsWith("bench/paired/") || f.includes("/target/") || f.includes("/.cache/") || f.startsWith("runs/"))).toEqual([]);
   });
