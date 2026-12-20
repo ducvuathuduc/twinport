@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AuditLog } from "../../src/audit.js";
 import { PROJECT_ROOT, type StartedServer, startMcpServer, toolBody } from "../helpers/mcp-client.js";
 
-const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project"];
+const TOOLS = ["list_pairs", "plan", "record", "replay", "fuzz", "gate", "parity_report", "audit_verify", "evidence_check", "review", "handoff", "project", "guard"];
 const FIXTURE = join(PROJECT_ROOT, "tests", "fixtures", "pairs", "js-ts");
 const PAIR = "javascript->typescript";
 const UNIT = "src/pricing.js#lineTotal";
