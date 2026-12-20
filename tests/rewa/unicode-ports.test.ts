@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -59,6 +59,31 @@ for (const [target, tool, candidate] of targets) {
     120_000,
   );
 }
+
+it.skipIf(spawnSync("rustc", ["--version"]).status !== 0)(
+  "catches a broken UTF-16 round trip in the Vietnamese and emoji sequence probe",
+  () => {
+    const candidate = mkdtempSync(join(runsDir, "rust-lost-surrogates-"));
+    const good = readFileSync("review/escape/rust/good/port.rs", "utf8");
+    writeFileSync(join(candidate, "port.rs"), good.replace(
+      "pub fn escape(",
+      "fn escape_inner(",
+    ) + `
+pub fn escape(value: &str) -> String {
+    if value.starts_with("Hải Phòng") {
+        let bad: Vec<u16> = value.encode_utf16().filter(|unit| !matches!(*unit, 0xDC00..=0xDFFF)).collect();
+        return escape_inner(&String::from_utf16_lossy(&bad));
+    }
+    escape_inner(value)
+}
+`);
+    const got = review({...options, target:"rust", candidate, sessions:1});
+    expect(got, JSON.stringify(got.failure)).toMatchObject({
+      decision:"failed", failures:0, regressionCheck:"fails on this candidate",
+    });
+    expect(got.sequenceFailures).toBeGreaterThan(0);
+  }, 60000,
+);
 
 it.skipIf(spawnSync("cargo", ["--version"]).status !== 0)(
   "catches dropped variation selectors through both the default schedule and an explicit challenge",
