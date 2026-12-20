@@ -54,7 +54,7 @@ describe("rewa-mcp over stdio", () => {
     expect(Object.keys(fuzz.inputSchema.properties ?? {})).toEqual(["pair", "unit", "seed", "budget", "portDir", "repoRoot", "configPath"]);
     expect(fuzz.inputSchema.required).toEqual(["pair", "unit", "seed", "budget", "portDir"]);
     const review = tools.find((t) => t.name === "review")!;
-    expect(Object.keys(review.inputSchema.properties ?? {})).toEqual(["suite", "target", "member", "candidate", "input", "challenge", "verify", "seed", "budget", "sessions", "randomCalls", "shrinkRuns"]);
+    expect(Object.keys(review.inputSchema.properties ?? {})).toEqual(["suite", "target", "member", "candidate", "input", "challenge", "verify", "seed", "budget", "sessions", "randomCalls", "schedule", "shrinkRuns"]);
     expect(review.inputSchema.required).toEqual(["suite", "candidate"]);
     expect(client.getServerVersion()?.name).toBe("rewa-mcp");
     expect(stderr).toContain("listening on stdio");
