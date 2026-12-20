@@ -12,6 +12,9 @@ test("the npm-selected entry dispatches explicit REWA commands", () => {
   expect(result.stderr).not.toMatch(/unknown option/);
   expect(result.status).toBe(0);
   expect(result.stdout).toContain("rewa review");
+  const demo = entry("demo", "--help");
+  expect(demo.status).toBe(0);
+  expect(demo.stdout).toContain("rewa demo");
 });
 
 test("MCP flags still select the stdio server", () => {
