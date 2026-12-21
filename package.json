@@ -128,5 +128,5 @@
     "benchmark:paired": "node bench/paired/replay.mjs"
   },
   "type": "module",
-  "version": "0.2.0-beta.1"
+  "version": "0.2.0-beta.2"
 }

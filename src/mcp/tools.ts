@@ -829,10 +829,12 @@ const guardTool: Handler<"guard"> = async (call, args) => {
     suite: args.suite ?? "date", candidate, store, target: args.target, member: args.member, heldOut, protect,
     onRead: path => {
       call.read(path);
-      if (!containsPath(base, path)) denyReviewRead(call, path, "Guard input must stay inside the working directory.");
+      // Inputs come back from reviewPath as real paths, so a working directory reached through an alias or a link contains them by its real path only.
+      const realBase = realpathSync.native(base);
+      if (!containsPath(base, path) && !containsPath(realBase, path)) denyReviewRead(call, path, "Guard input must stay inside the working directory.");
       const real = realpathSync.native(path);
       if (real !== path) call.read(real);
-      if (!containsPath(realpathSync.native(base), real)) denyReviewRead(call, path, "Guard input resolves outside the working directory.");
+      if (!containsPath(realBase, real)) denyReviewRead(call, path, "Guard input resolves outside the working directory.");
     },
   });
   return {...result, status: "ok"};
