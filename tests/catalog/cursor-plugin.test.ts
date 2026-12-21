@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(__dirname, "..", "..");
 const CURSOR = join(ROOT, "plugins", "cursor");
 const CLAUDE = join(ROOT, "plugins", "claude");
-const INSTALL_PAGE = join(ROOT, "site", "docs-src", "install.md");
+const INSTALL_PAGE = join(ROOT, "docs", "legacy", "cursor-configuration.md");
 
 interface ServerEntry {
   command?: unknown;
@@ -151,10 +151,8 @@ describe("Cursor_Plugin catalog matches the Claude_Code_Plugin (Req 16.4, 16.5)"
   });
 });
 
-describe("Docs_Site Install page Cursor snippets (Req 16.2, 16.5)", () => {
+describe("Archived manual Cursor configuration snippets (Req 16.2, 16.5)", () => {
   it("every mcpServers snippet parses as JSON and starts twinport-mcp with the plugin's command and args", () => {
-    // The Install page is written by task 27.6; until it exists there is nothing to check here.
-    if (!existsSync(INSTALL_PAGE)) return;
     const md = readFileSync(INSTALL_PAGE, "utf8");
     const snippets = jsonSnippets(md);
     const [plugin] = Object.values(cursorMcp());

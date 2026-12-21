@@ -156,7 +156,7 @@ function moduleOf(dir: string, cwd: string): { goVersion: string; text: string; 
   let info: { Go?: string; GoDebug?: unknown[] } | undefined;
   try { info = JSON.parse(r.stdout); } catch { /* reported below */ }
   if (r.status !== 0 || !info) throw new Stop("usage", "unsupported-candidate", "Go cannot parse " + path + ". " + r.stderr.split(/\r?\n/).filter(Boolean).slice(0, 2).join(" ").slice(0, 300));
-  if (info.GoDebug?.length) throw new Stop("usage", "unsupported-candidate", "godebug lines in " + path + " change runtime behavior; review cannot pin them.");
+  if (info.GoDebug?.length || /^\s*godebug\s/m.test(text)) throw new Stop("usage", "unsupported-candidate", "godebug lines in " + path + " change runtime behavior; review cannot pin them.");
   const goVersion = info.Go ?? "1.16";
   const m = /^1\.(\d+)/.exec(goVersion);
   if (!m || +m[1] < 18) throw new Stop("usage", "unsupported-candidate", "The module " + path + " declares go " + goVersion + "; review needs go 1.18 or later.");
@@ -358,6 +358,7 @@ function run(o: ReviewOptions, cwd: string) {
   }
   if (outputInsideCandidate(o.candidate, o.runsDir))
     throw new Stop("usage", "output-inside-candidate", "The runs directory is inside the candidate. Choose --runs-dir outside it, so review never changes the code it checks.");
+  if (!process.env.PATH) throw new Stop("incomplete", "toolchain-unavailable", "No toolchain search path is configured.");
   const tool = target === "go" ? "go" : target === "python" ? escape.python : "rustc";
   const flags = target === "go" ? ["version"] : target === "python" ?
     ["-I","-S","-B","-c","import sys; print(sys.version)"] : ["-vV"];

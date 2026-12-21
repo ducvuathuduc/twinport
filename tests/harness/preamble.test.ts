@@ -68,7 +68,7 @@ describe("Node preamble (harness/node/preamble.mjs)", () => {
 describe("Python preamble (harness/python/twinport_preamble.py)", () => {
   // Etc/GMT-7 is UTC+07:00 and needs no IANA zone data, which Windows Python lacks
   // unless the tzdata package is installed.
-  const env = { instant: INSTANT, zone: "Etc/GMT-7", locale: "vi-VN", seed: 42 };
+  const env = { instant: INSTANT, zone: "Etc/GMT-7", locale: process.platform === "darwin" ? "de-DE" : "vi-VN", seed: 42 };
   let pyCmd = "";
   const run = (e: object) => runJson(pyCmd, [pySelftest, JSON.stringify(e)]);
   let out: Record<string, any> = {};

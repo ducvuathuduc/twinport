@@ -38,6 +38,21 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
+      - name: Fetch the pinned date-fns source used by the port fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: date-fns/date-fns
+          ref: a9739fb3e5384a810e90d7376446f6d84ecc5029
+          path: vendor/date-fns
+          persist-credentials: false
+      - name: Set up native test dependencies
+        run: |
+          echo "RUSTUP_HOME=$(rustup show home)" >> "$GITHUB_ENV"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo locale-gen vi_VN.UTF-8
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            echo "TMPDIR=$(cd "$RUNNER_TEMP" && pwd -P)" >> "$GITHUB_ENV"
+          fi
       - name: Check compilers and build the CLI
         run: |
           node --version

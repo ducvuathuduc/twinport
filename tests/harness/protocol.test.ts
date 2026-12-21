@@ -81,6 +81,9 @@ describe("Node runner under the Pinned_Environment", () => {
 // ---------------------------------------------------------------------------
 
 describe("Python runner under the Pinned_Environment", () => {
+  // macOS does not ship the Vietnamese C locale. Preserve the decimal-comma
+  // comparison and require the unavailable locale to be explicitly refused.
+  const pythonLocale = process.platform === "darwin" ? { ...PINNED, locale: "de-DE" } : PINNED;
   const py: Runner = {
     cmd: { command: "", args: [join(root, "harness", "python", "twinport_runner.py"), join(fixtures, "python")], cwd: fixtures },
     toolchainVars: ["SYSTEMROOT", "PATH"],
@@ -90,21 +93,32 @@ describe("Python runner under the Pinned_Environment", () => {
     py.cmd.command = findPython();
   });
 
+  if (process.platform === "darwin") {
+    it("uses vi-VN where installed or reports the unavailable locale by name", async () => {
+      try {
+        const result = await observe(py, "units.py", "observe", PINNED);
+        expect(result.decimal).toBe(",");
+      } catch (error) {
+        expect(String(error)).toMatch(/locale.*vi-VN.*rejected/);
+      }
+    });
+  }
+
   it("observes the pinned instant, zone, locale and seed", async () => {
-    const seen = await observe(py, "units.py", "observe", PINNED);
+    const seen = await observe(py, "units.py", "observe", pythonLocale);
     expect(seen.nowMs).toBe(INSTANT_MS);
     expect(seen.localHour).toBe(12);
     expect(seen.offsetMin).toBe(420);
     expect(seen.decimal).toBe(",");
-    expect(seen.random).toBe(selftestRandom(py.cmd.command, join(root, "harness", "python", "selftest.py"), PINNED));
+    expect(seen.random).toBe(selftestRandom(py.cmd.command, join(root, "harness", "python", "selftest.py"), pythonLocale));
   });
 
   it("gives the same Observation for the same env and follows a changed env", async () => {
-    const a = await observe(py, "units.py", "observe", PINNED);
+    const a = await observe(py, "units.py", "observe", pythonLocale);
     const b = await observe(py, "units.py", "observe", OTHER);
     expect(b).toMatchObject({ nowMs: INSTANT_MS, localHour: 5, offsetMin: 0, decimal: "." });
     expect(b.random).not.toBe(a.random);
-    expect(await observe(py, "units.py", "observe", PINNED)).toEqual(a);
+    expect(await observe(py, "units.py", "observe", pythonLocale)).toEqual(a);
   });
 });
 

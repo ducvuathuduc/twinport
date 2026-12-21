@@ -185,7 +185,9 @@ describe("child runner", () => {
       // On Windows, libuv adds a fixed set of system variables to every child
       // environment that lacks them; none of them is a key. Nothing else may appear.
       const libuvWindows = ["HOMEDRIVE", "HOMEPATH", "LOGONSERVER", "PATH", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "USERDOMAIN", "USERNAME", "USERPROFILE", "WINDIR"];
-      const allowed = ["TWINPORT_USER_VAR", "SYSTEMROOT", "PATH", ...(process.platform === "win32" ? libuvWindows : [])];
+      const allowed = ["TWINPORT_USER_VAR", "SYSTEMROOT", "PATH", ...(process.platform === "win32" ? libuvWindows : []),
+        // CoreFoundation adds this encoding hint when launching a macOS process.
+        ...(process.platform === "darwin" ? ["__CF_USER_TEXT_ENCODING"] : [])];
       for (const n of names) expect(allowed).toContain(n);
     } finally {
       delete process.env[planted];

@@ -109,7 +109,7 @@ describe("toolchain and harness runs (Requirement 10.3)", () => {
     for (const sub of ["build", "test", "vet"]) {
       expect(check(g, { kind: "exec", command: "go", args: [sub, "./..."], cwd: sandboxDir })).toEqual(["allowed", "G-ALLOW-GO"]);
     }
-    expect(check(g, { kind: "exec", command: "C:\\Users\\x\\.local\\go\\bin\\go.exe", args: ["build", "."], cwd: sandboxDir })).toEqual([
+    expect(check(g, { kind: "exec", command: process.platform === "win32" ? "C:\\Users\\x\\.local\\go\\bin\\go.exe" : "/usr/local/go/bin/go", args: ["build", "."], cwd: sandboxDir })).toEqual([
       "allowed",
       "G-ALLOW-GO",
     ]);
