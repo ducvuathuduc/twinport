@@ -348,7 +348,10 @@ function navHtml(current: string, toc: Heading[] = []): string {
       items.push('            <li><a href="../install/#agent-access">MCP</a></li>', '            <li><a href="../safety/#hooks">Hooks</a></li>');
     }
     if (g.label === null) {
-      if (current !== "getting-started") items.push('            <li><a href="../getting-started/#questions">Q&amp;A</a></li>');
+      if (current !== "getting-started") {
+        items.push('            <li><a href="../getting-started/#prompts">Agent prompts</a></li>');
+        items.push('            <li><a href="../getting-started/#questions">Q&amp;A</a></li>');
+      }
       out.push('          <ul class="nav-list">', '            <li><a href="../../">New language. Same behavior.</a></li>', ...items, "          </ul>");
     } else {
       out.push(

@@ -9,6 +9,15 @@ export interface SetupPrompt {
   close(): void;
 }
 
+// Monochrome version of the RW mark for UTF-8 terminals.
+export const setupMark = [
+  "███████████▄",
+  "██   ▌ ▌   █▌   REWA",
+  "███████████▀    Rewrite Anything",
+  "██ ▀█▄█▄█▀",
+  "██  ▀▀ ▀▀",
+].join("\n");
+
 export const firstTask = "Use REWA to port [file] to [language] and check that it behaves the same.";
 
 export function terminalPrompt(): SetupPrompt | undefined {
@@ -55,6 +64,7 @@ export async function chooseAgents(
       out("  " + (index + 1) + ". " + choice.agent.name + " (" + choice.agent.id + ")" + (choice.detected ? " · detected" : "") + "\n");
     }
   };
+  out("\n" + setupMark + "\n\n");
   out("Choose the agents that should use REWA.\n");
   let expanded = defaults.length === 0 || defaults.length === choices.length;
   show(expanded ? choices.length : defaults.length);

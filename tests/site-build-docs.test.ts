@@ -11,6 +11,26 @@ import { githubSlug, parseFrontMatter, renderInline, renderMarkdown, Slugger } f
 const TEMPLATE = readFileSync(fileURLToPath(new URL("../site/templates/docs.html", import.meta.url)), "utf-8");
 
 describe("REWA homepage", () => {
+  it("uses the same monochrome icon in both READMEs and every docs header", () => {
+    const root = new URL("../", import.meta.url);
+    const logo = "assets/rewa.png";
+    for (const path of ["README.md", "README.vi.md"]) {
+      const readme = readFileSync(new URL(path, root), "utf8");
+      expect(readme).toContain('src="site/' + logo + '"');
+      expect(readme).toContain("https://preview.twinport.pages.dev/");
+    }
+    for (const path of ["site/index.html", "site/templates/docs.html"]) {
+      const html = readFileSync(new URL(path, root), "utf8");
+      expect(html).toContain(logo);
+      expect(html).toContain('assets/rewa-icon.png" type="image/png"');
+      expect(html).not.toContain("rewa-pixel.svg");
+    }
+    for (const name of ["rewa.png", "rewa-icon.png"]) {
+      const png = readFileSync(new URL("site/assets/" + name, root));
+      expect(png.readUInt32BE(16)).toBe(png.readUInt32BE(20));
+    }
+  });
+
   it("offers the same single installer to readers and agents on every entry surface", () => {
     const load = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
     const home = load("site/index.html");
@@ -27,6 +47,9 @@ describe("REWA homepage", () => {
     expect(home).toContain('href="docs/benchmark/"');
     expect(home).toContain('href="llms.txt"');
     expect(home).toContain('href="llms-full.txt"');
+    expect(home).toContain('src="assets/claude-date-fns.gif"');
+    expect(home).toContain('href="docs/getting-started/#prompts"');
+    expect(load("site/docs-src/getting-started.md")).toContain("## Prompts");
     expect(load("site/docs-src/getting-started.md")).toContain("npx rewa-agents demo");
     expect(load("site/docs-src/benchmark.md")).toContain("224");
     expect(DEFAULT_BASE_URL).toBe("https://preview.twinport.pages.dev");

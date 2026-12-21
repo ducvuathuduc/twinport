@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/ducvuathuduc/twinport/5f15ae9222a44d8387e40a01f5101986a94c4d77/docs/assets/readme/logo.png" alt="REWA pixel mark in pink and purple on a dark rounded tile" width="104">
+<img src="site/assets/rewa.png" alt="REWA" width="104" height="104">
 
 # REWA: Rewrite Anything
 
@@ -9,19 +9,19 @@
 Ask your agent to port a function, rewrite a module, or upgrade Node.js. REWA compares both versions and turns a changed result into a test you can keep.
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
-[![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#quickstart)
-[![MIT license](https://img.shields.io/badge/license-MIT-bb9cff?style=flat-square)](LICENSE)
+[![Node.js runtime](https://img.shields.io/badge/node-22%2B-333333?style=flat-square)](#quickstart)
+[![MIT license](https://img.shields.io/badge/license-MIT-414141?style=flat-square)](LICENSE)
 [![Follow on X](https://img.shields.io/badge/X-%40vtech_studio-202020?style=flat-square)](https://x.com/vtech_studio)
 
 <p>English · <a href="README.vi.md">Tiếng Việt</a></p>
 
-<a href="#quickstart"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-ff80d9?style=for-the-badge" height="40"></a> <a href="https://preview.twinport.pages.dev/"><img alt="Docs" src="https://img.shields.io/badge/Docs-bb9cff?style=for-the-badge" height="40"></a> <a href="https://preview.twinport.pages.dev/docs/benchmark/"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
+<a href="#quickstart"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-171717?style=for-the-badge" height="40"></a> <a href="https://rewriteanything.tech/"><img alt="Docs" src="https://img.shields.io/badge/Docs-414141?style=for-the-badge" height="40"></a> <a href="https://rewriteanything.tech/docs/benchmark/"><img alt="Benchmark" src="https://img.shields.io/badge/Benchmark-16151c?style=for-the-badge" height="40"></a>
 
 <br />
 
-<img src="review/brand.svg" alt="REWA · Rewrite Anything. A repeated call returned raw HTML instead of escaped text." width="900" />
+<img src="site/assets/claude-date-fns.gif" alt="Claude Code uses REWA to repair the date-fns Go port and verify the result" width="900">
 
-<sub>Node 22+ · CLI, MCP and agent skill · Go, Rust and Python</sub>
+<sub>Claude Code repairs the date-fns Go port · Recorded terminal output, idle time shortened</sub>
 
 </div>
 
@@ -44,11 +44,21 @@ With [Node.js](https://nodejs.org/en/download) 22 or later, run this in your pro
 npx rewa-agents setup
 ```
 
-Choose your agent, confirm the files to update and restart the agent. [Installation guide](https://preview.twinport.pages.dev/docs/install/)
+Choose your agent, confirm the files to update and restart the agent. [Installation guide](https://rewriteanything.tech/docs/install/) · [Live preview](https://preview.twinport.pages.dev/)
 
 ## Use with your agent
 
-Describe the change and the behavior you care about.
+Start with one caller. Tell the agent what it must preserve and what you want back.
+
+**Try the demo with your agent**
+
+> Run `npx rewa-agents demo` in a fresh folder. Show the input that changes, the expected and actual values, and the path to the passing receipt.
+
+**Repair the date-fns port from the recording**
+
+> In this REWA checkout, copy review/date/bad into a fresh port folder. Run the date suite against the copy. Fix only the Go formatter. Replay the new receipt and show me the diff.
+
+[Copy a prompt for your project](https://rewriteanything.tech/docs/getting-started/#prompts) · [Recording notes](examples/review-history.md#date-fns-repair)
 
 **Move a hot path to Rust**
 
@@ -62,7 +72,7 @@ Describe the change and the behavior you care about.
 
 > Keep the working version of the Go port. Try the new implementation against the same inputs and tell me if it changes any answers.
 
-[Explore agent integrations](https://preview.twinport.pages.dev/docs/catalog/) · [Try a guided example](https://preview.twinport.pages.dev/docs/getting-started/)
+[Explore agent integrations](https://rewriteanything.tech/docs/catalog/) · [Try a guided example](https://rewriteanything.tech/docs/getting-started/)
 
 ## Review your own Go port
 
@@ -85,14 +95,14 @@ For a ready-to-run example, try `npx rewa-agents demo` with Go installed. It che
 
 | Task | Start here |
 | --- | --- |
-| Review Go, Rust, Cargo and Python implementations | [Language guides](https://preview.twinport.pages.dev/docs/language-pairs/) |
+| Review Go, Rust, Cargo and Python implementations | [Language guides](https://rewriteanything.tech/docs/language-pairs/) |
 | Compare a Node.js upgrade with a code change | [Runtime upgrades](docs/upgrade.md) |
-| Record and replay an existing interface | [CLI reference](https://preview.twinport.pages.dev/docs/parity-engine/) |
+| Record and replay an existing interface | [CLI reference](https://rewriteanything.tech/docs/parity-engine/) |
 | Compare original, reconstructed and translated behavior | [REA handoff](docs/upgrade.md#separate-a-reconstruction-error-from-a-translation-error) |
 
 ## Evidence
 
-The adaptive schedule reached the same decisions as the full schedule on **31 Go candidates** with **11,312 fewer calls**. Both accepted all six correct controls. [Methods and full results](https://preview.twinport.pages.dev/docs/benchmark/)
+The adaptive schedule reached the same decisions as the full schedule on **31 Go candidates** with **11,312 fewer calls**. Both accepted all six correct controls. [Methods and full results](https://rewriteanything.tech/docs/benchmark/)
 
 <details>
 <summary>Explore four cases</summary>
@@ -125,14 +135,14 @@ Trace a date-formatting call back to the value that changed. [Read the case stud
 
 ## Documentation
 
-[Docs](https://preview.twinport.pages.dev/) · [CLI examples](https://preview.twinport.pages.dev/docs/parity-engine/) · [Developer guides](docs/README.md) · [Agent context](https://preview.twinport.pages.dev/llms-full.txt)
+[Docs](https://rewriteanything.tech/) · [CLI examples](https://rewriteanything.tech/docs/parity-engine/) · [Developer guides](docs/README.md) · [Agent context](https://rewriteanything.tech/llms-full.txt)
 
 <details>
 <summary>What a passing review covers</summary>
 
 ## Limitations
 
-Each receipt describes the inputs, call order, code and runtime that were checked. Add your own caller sequences before a release. Run trusted code only. [Execution guide](https://preview.twinport.pages.dev/docs/safety/)
+Each receipt describes the inputs, call order, code and runtime that were checked. Add your own caller sequences before a release. Run trusted code only. [Execution guide](https://rewriteanything.tech/docs/safety/)
 
 </details>
 

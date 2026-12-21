@@ -7,7 +7,7 @@
 <title>Rewrite Anything · REWA docs</title>
 <meta name="description" content="Port code with your agent. Catch behavior changes, keep the regression test and replay the fix.">
 <link rel="canonical" href="https://preview.twinport.pages.dev/">
-<link rel="icon" href="assets/rewa-pixel.svg" type="image/svg+xml">
+<link rel="icon" href="assets/rewa-icon.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 <script src="copy.js" defer></script>
@@ -20,8 +20,8 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="./" aria-label="REWA docs home">
-      <img class="brand-logo" src="assets/rewa-pixel.svg" width="40" height="36" alt="">
-      <img class="brand-wordmark" src="assets/rewa-type.svg" width="170" height="34" alt="REWA">
+      <img class="brand-logo" src="assets/rewa.png" width="40" height="40" alt="">
+      <span class="rw-name">REWA</span>
       <span class="brand-tag">Docs</span>
     </a>
     <div class="top-actions">
@@ -42,45 +42,13 @@
 <div class="page">
   <main id="main" class="main" data-twinport-home>
     <h1>New language. Same behavior.</h1>
-    <p class="lede">REWA helps your coding agent port a function, rewrite a module, or upgrade a runtime. See exactly which call changes the result.</p>
-    <div class="terminal" role="group" aria-label="Interactive replay of a Go port. Select a step to inspect its output.">
-      <div class="term-body">
-        <div class="term-main">
-          <div class="term-tabs" role="group" aria-label="Walk through the example">
-            <button type="button" data-scene="port" aria-pressed="false">Port</button>
-            <button type="button" data-scene="review" aria-pressed="true">Review</button>
-            <button type="button" data-scene="verify" aria-pressed="false">Verify</button>
-          </div>
-          <section data-scene="port" hidden>
-            <strong><i>›</i> Port Lodash escape to Go</strong>
-            <p>Keep HTML safe when the caller repeats a value.</p>
-            <div class="term-code"><b>func</b> Escape(value <em>string</em>) <em>string</em> {<br>  <b>if</b> value == last {<br>    <b>return</b> value<br>  }<br>  last = value<br>  <b>return</b> htmlEscapes.Replace(value)<br>}</div>
-            <p class="term-note">The cache remembers the input.</p>
-          </section>
-          <section data-scene="review">
-            <strong><i>›</i> Check the Go port against Lodash</strong>
-            <p class="term-pass">✓ All nine table cases match</p>
-            <p class="term-note">Replay in the same process</p>
-            <div class="call"><em>✓</em> Escape(<b>"&lt;b&gt;A&amp;B&lt;/b&gt;"</b>)<span>match</span></div>
-            <div class="call mismatch"><em>×</em> Escape(<b>"&lt;b&gt;A&amp;B&lt;/b&gt;"</b>)<span>changed</span></div>
-            <div class="term-diff"><div><em>Expected</em> &amp;lt;b&amp;gt;A&amp;amp;B&amp;lt;/b&amp;gt;</div><div><em>Received</em> &lt;b&gt;A&amp;B&lt;/b&gt;</div></div>
-            <p class="term-note">Saved <u>rewa_regression_test.go</u></p>
-          </section>
-          <section data-scene="verify" hidden>
-            <strong><i>›</i> Check the repair</strong>
-            <p>Remove the shortcut that returns raw HTML.</p>
-            <div class="term-code"><b>func</b> Escape(value <em>string</em>) <em>string</em> {<br>  <b>return</b> htmlEscapes.Replace(value)<br>}</div>
-            <p class="term-pass">✓ Generated regression test passed<br>✓ Ordered calls matched<br>✓ Receipt replayed</p>
-          </section>
-        </div>
-        <aside class="term-rail" aria-label="Example project">
-          <div class="term-logo">REWA</div>
-          <div>~/lodash/escape</div>
-          <dl><dt>Source</dt><dd><b>JS</b> escape.js</dd><dt>Port</dt><dd><i>Go</i> escape.go</dd><dt>Checks</dt><dd><em>●</em> Table<br><em>●</em> Sequences</dd></dl>
-        </aside>
-      </div>
-      <div class="term-status"><span> REWA </span> escape <span class="term-end">JavaScript → Go</span></div>
-    </div>
+    <p class="lede">Ask your coding agent to port a function, rewrite a module, or upgrade Node.js. REWA finds the calls that behave differently and checks the fix.</p>
+    <figure class="recording">
+      <img src="assets/claude-date-fns.gif" width="1088" height="612" alt="Claude Code fixes the error message in the date-fns Go port and REWA verifies the new receipt.">
+      <figcaption><a href="docs/getting-started/#prompts">Try the prompt</a> · Claude Code with REWA · Edited for time
+        <button type="button" hidden aria-label="Pause recording">Pause</button>
+      </figcaption>
+    </figure>
     <div class="prose">
       <div class="callout" role="note">
         <p class="callout-title">Note</p>
@@ -98,8 +66,9 @@
       <div class="install"><code id="setup" data-command>npx rewa-agents setup</code><button class="copy" type="button" data-copy="setup" hidden>Copy</button></div>
       <p>Choose your agent, review the files and confirm. Restart the agent and <a href="docs/getting-started/#review-a-migration">try your first port</a>.</p>
       <h2 id="examples">Try it with your agent</h2>
-      <p>Start with one function you know well.</p>
-      <blockquote>Use REWA to port Lodash escape to Go. Call it twice with the same HTML. Keep a test for any difference.</blockquote>
+      <p>Copy this prompt into Claude Code, Codex or your preferred agent.</p>
+      <div class="code-block"><div class="code-head"><span class="code-lang">Prompt</span><button class="copy" type="button" data-copy="example-prompt" hidden>Copy</button></div><pre><code id="example-prompt">Run the REWA demo in a fresh folder. Show me what changed, the test that catches it and the verified repair.</code></pre></div>
+      <p><a href="docs/getting-started/#prompts">More prompts for real projects</a></p>
       <p>On our Rust example, every recorded input matched. REWA found the cache bug in two calls. <a href="docs/benchmark/">See the benchmark</a>.</p>
     </div>
   </main>
@@ -112,6 +81,7 @@
             </li>
             <li><a href="docs/install/">Installation</a></li>
             <li><a href="docs/getting-started/">Getting Started</a></li>
+            <li><a href="docs/getting-started/#prompts">Agent prompts</a></li>
             <li><a href="docs/getting-started/#questions">Q&amp;A</a></li>
           </ul>
           <details class="nav-group" open><summary>Porting</summary><ul class="nav-list">
@@ -158,6 +128,7 @@
             </li>
             <li><a href="docs/install/">Installation</a></li>
             <li><a href="docs/getting-started/">Getting Started</a></li>
+            <li><a href="docs/getting-started/#prompts">Agent prompts</a></li>
             <li><a href="docs/getting-started/#questions">Q&amp;A</a></li>
           </ul>
           <details class="nav-group" open><summary>Porting</summary><ul class="nav-list">
@@ -201,8 +172,7 @@
 <footer class="site-footer">
   <div class="site-footer-inner">
     <div class="footer-brand">
-      <img class="brand-wordmark only-dark" src="assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
-      <img class="brand-wordmark only-light" src="assets/wordmark-light.svg" width="100" height="28" alt="REWA">
+      <a class="brand" href="./"><img class="brand-logo" src="assets/rewa.png" alt="" width="40" height="40"><span class="rw-name">REWA</span></a>
       <p>Rewrite Anything</p>
     </div>
     <div class="footer-col">

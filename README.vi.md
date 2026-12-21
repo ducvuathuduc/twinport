@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/ducvuathuduc/twinport/5f15ae9222a44d8387e40a01f5101986a94c4d77/docs/assets/readme/logo.png" alt="Biểu tượng pixel REWA màu hồng và tím trên nền tối" width="104">
+<img src="site/assets/rewa.png" alt="REWA" width="104" height="104">
 
 # REWA: Rewrite Anything
 
@@ -10,7 +10,7 @@ Bạn nói với agent muốn viết lại phần nào. REWA chạy bản mới 
 
 <p><a href="README.md">English</a> · Tiếng Việt</p>
 
-<img src="review/brand.svg" alt="REWA · Rewrite Anything. Một lời gọi lặp trả HTML thô thay vì chuỗi đã escape." width="900" />
+<img src="site/assets/claude-date-fns.gif" alt="Claude Code uses REWA to repair the date-fns Go port and verify the result" width="900">
 
 </div>
 
@@ -39,7 +39,17 @@ Bản Rust của hàm chuyển ký tự HTML cho kết quả đúng trên **224/
 
 Bộ nhớ đệm trả về chuỗi gốc ở lần gọi thứ hai. [Bài kiểm thử Rust do REWA tạo](bench/upstream-compare/rust-hh/rewa_regression.rs) tái hiện lỗi trên bản cũ và chạy qua trên bản đã sửa.
 
+[Tài liệu](https://rewriteanything.tech/) · [Preview](https://preview.twinport.pages.dev/)
+
 ## Thử với dự án của bạn
+
+**Chạy thử với Claude Code hoặc Codex**
+
+> Trong thư mục trống, chạy `npx rewa-agents demo`. Cho tôi xem đầu vào gây lỗi, kết quả mong đợi, kết quả thực tế và đường dẫn đến bản kiểm tra đã xác minh.
+
+**Sửa bản Go trong GIF**
+
+> Trong repo REWA, sao chép review/date/bad sang thư mục port mới. Chạy bộ kiểm tra date. Chỉ sửa hàm định dạng Go, chạy lại và xác minh kết quả. Cho tôi xem phần code đã đổi.
 
 **Chuyển một hàm sang Rust**
 
@@ -67,7 +77,7 @@ REWA tìm lỗi, chạy bài kiểm thử vừa tạo rồi xác minh lại bả
 
 Trên cùng **31 bản Go**, lịch kiểm tra thích ứng đưa ra cùng kết luận với lịch đầy đủ và giảm **11.312 lượt gọi**. Cả sáu bản đối chứng đúng đều qua.
 
-[Xem cách đo và kết quả](https://preview.twinport.pages.dev/docs/benchmark/) · [Hướng dẫn lệnh](https://preview.twinport.pages.dev/docs/parity-engine/) · [Danh sách agent](https://preview.twinport.pages.dev/docs/catalog/)
+[Xem cách đo và kết quả](https://rewriteanything.tech/docs/benchmark/) · [Hướng dẫn lệnh](https://rewriteanything.tech/docs/parity-engine/) · [Danh sách agent](https://rewriteanything.tech/docs/catalog/)
 
 Mỗi kết quả áp dụng cho mã nguồn, môi trường, đầu vào và thứ tự gọi đã kiểm tra. Chỉ chạy mã bạn tin cậy.
 

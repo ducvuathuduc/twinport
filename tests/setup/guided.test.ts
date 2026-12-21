@@ -45,6 +45,8 @@ test("guided setup previews multiple selected clients before it changes either",
   expect(readFileSync(codex, "utf8")).toContain('"rewa"');
   expect(box.output.join("")).toMatch(/Restart Codex CLI and Cursor.*\n/);
   expect(box.output.join("")).toContain("Use REWA to port");
+  expect(box.output.join("")).toContain("Rewrite Anything");
+  expect(box.output.join("")).toContain("▌ ▌");
   expect(box.close).toHaveBeenCalledOnce();
 });
 

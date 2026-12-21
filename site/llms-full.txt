@@ -4,6 +4,44 @@ https://preview.twinport.pages.dev/docs/getting-started/
 
 [Connect your agent](https://preview.twinport.pages.dev/docs/install/) and open a project you trust. Install Go to run the bundled demo.
 
+## Prompts
+
+Pick a task and copy the prompt into your agent. Ask it to show the exact command, the changed files and the result.
+
+### Try REWA without a checkout
+
+```text
+Run npx rewa-agents demo in a clean folder. Show the failing input, the expected and actual results, and the verified receipt. Leave my project untouched.
+```
+
+### Reproduce the date-fns repair
+
+In the REWA repository, start with the supplied Go fixture. The recording used Claude Code with the same fixture alongside a pinned date-fns checkout.
+
+```text
+Copy review/date/bad to a new directory named port. Stop if port already exists. Run npx rewa-agents review --suite date --candidate port. Compare the exact RangeError message. Edit only port/format.go, rerun the review and execute the verification command it prints. Show the patch and both counts.
+```
+
+Claude Code changed `Invalid date` to `Invalid time value`. The repaired Go port matched all 153 table rows and 36,739 ordered calls. The GIF shows selected tool events from a live terminal recording with pauses shortened.
+
+### Port your own function
+
+```text
+Find the public callers of [function] in [file]. Check which REWA workflow fits [target language]. Record the original behavior first. Write the port in a separate folder. Compare empty inputs, Unicode and repeated calls. Keep the smallest failing test and show me what you verified.
+```
+
+### Keep an earlier repair
+
+```text
+Use the REWA escape suite on the Go package in port/. Save the baseline with guard accept in a new store outside port/. Check every repair with the same store and inputs. If it regresses, keep the earlier copy. Report the retained path and independently verify the passing receipt.
+```
+
+### Upgrade a runtime
+
+```text
+Use REWA upgrade with the two Node executables I provide. Run the original on both versions first. Compare the replacement on the new version. Separate runtime changes from code changes and let me review every proposed exception.
+```
+
 ## Review a migration
 
 Give your agent a small, concrete task. Tell it what to keep the same.

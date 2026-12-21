@@ -1,21 +1,18 @@
-// Condensed replay of the recorded two-call escape example. No candidate executes in the browser.
+// Keep a static frame available for readers who prefer reduced motion.
 (() => {
-  const terminal = document.querySelector(".terminal");
-  if (!terminal) return;
-  const buttons = [...terminal.querySelectorAll("button[data-scene]")];
-  const panels = [...terminal.querySelectorAll("section[data-scene]")];
-  function show(id) {
-    for (const panel of panels) panel.hidden = panel.dataset.scene !== id;
-    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.scene === id));
+  const image = document.querySelector(".recording img");
+  const button = document.querySelector(".recording button");
+  if (!image || !button) return;
+  const movie = image.src;
+  const still = movie.replace(/\.gif$/, ".png");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  function setPlaying(playing) {
+    image.src = playing ? movie : still;
+    button.textContent = playing ? "Pause" : "Replay";
+    button.setAttribute("aria-label", button.textContent + " recording");
   }
-  for (const button of buttons) {
-    button.addEventListener("click", () => show(button.dataset.scene));
-    button.addEventListener("keydown", event => {
-      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-      const step = event.key === "ArrowLeft" ? -1 : 1;
-      const next = buttons[(buttons.indexOf(button) + step + buttons.length) % buttons.length];
-      next.focus();
-      show(next.dataset.scene);
-    });
-  }
+  if (reduced.matches) setPlaying(false);
+  button.hidden = false;
+  button.addEventListener("click", () => setPlaying(image.src !== movie));
+  reduced.addEventListener("change", () => setPlaying(!reduced.matches));
 })();
