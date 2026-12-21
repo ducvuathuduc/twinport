@@ -1,0 +1,8 @@
+{
+  "id": "cmd-rewa-agents-py-preflight",
+  "ranAt": "2026-12-21T07:40:01Z",
+  "exitCode": 3,
+  "platform": "win32",
+  "command": "npx rewa-agents review --suite escape --target python --example good",
+  "note": "The first temporary profile lacked a working Python executable. Retried with the installed interpreter directory first on PATH."
+}

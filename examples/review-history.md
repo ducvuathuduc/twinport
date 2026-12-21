@@ -17,3 +17,7 @@ The [old contract](https://github.com/ducvuathuduc/twinport/blob/5f15ae9222a44d8
 ## Benchmark
 
 The [paired study](https://github.com/ducvuathuduc/twinport/blob/5f15ae9222a44d8387e40a01f5101986a94c4d77/docs/evidence/bench/benchmark-table.md) measured the earlier engine on held-out functions. It does not evaluate the new review command.
+
+## Rust cache
+
+The escape implementation remembered the last input. A cache hit returned the original string without escaping it. The recorded gate passed all 224 examples. Two consecutive calls exposed the change and a standalone Rust test reproduced it. [See the candidate, commands and gate output](../bench/upstream-compare/README.md).

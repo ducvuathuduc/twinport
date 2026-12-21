@@ -1,0 +1,8 @@
+{
+  "id": "cmd-rewa-agents-guard",
+  "ranAt": "2026-12-21T07:29:17Z",
+  "exitCode": 0,
+  "platform": "win32",
+  "command": "npx rewa-agents guard accept --help",
+  "note": "Published rewa-agents@0.2.0-beta.1, isolated Windows profile."
+}

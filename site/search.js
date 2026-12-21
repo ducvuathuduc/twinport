@@ -10,6 +10,20 @@
   var list = panel.querySelector(".search-results");
   var empty = panel.querySelector(".search-empty");
 
+  var menu = document.querySelector("details.menu");
+  if (menu) menu.addEventListener("click", function (event) {
+    if (event.target.closest("a")) menu.open = false;
+  });
+  document.querySelectorAll(".table-wrap").forEach(function (wrap) {
+    var headers = wrap.querySelectorAll("th");
+    if (headers.length < 3) return;
+    wrap.classList.add("stacked");
+    wrap.querySelectorAll("tbody tr").forEach(function (row) {
+      Array.from(row.cells).forEach(function (cell, i) {
+        cell.dataset.label = headers[i].textContent;
+      });
+    });
+  });
   var seen = {};
   var items = [];
   Array.prototype.forEach.call(document.querySelectorAll(".side a[href]"), function (a) {
@@ -43,6 +57,7 @@
   }
 
   function open() {
+    if (menu) menu.open = false;
     panel.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
     input.value = "";
@@ -78,7 +93,10 @@
     if (e.key === "Escape" && !panel.hidden) {
       close();
       toggle.focus();
-    } else if (e.key === "/" && panel.hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+    } else if (e.key === "Escape" && menu && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    } else if ((e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key === "k")) && panel.hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
       e.preventDefault();
       open();
     }

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 34" role="img" aria-label="REWA">
+<g fill="none" stroke="#6651ff" stroke-linecap="square" stroke-linejoin="round" stroke-width="9">
+<path id="type" d="M5 29V5h22q7 0 7 6t-7 6H17l17 12M70 5H45v24h25M55 17h13M81 5l6 24h8l8-20 8 20h8l6-24M134 29l11-24h9l11 24M145 22h14"/>
+</g><use href="#type" fill="none" stroke="#f7f6fb" stroke-width="1.5" stroke-linejoin="round"/></svg>

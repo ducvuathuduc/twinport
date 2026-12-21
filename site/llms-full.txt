@@ -1,0 +1,406 @@
+https://preview.twinport.pages.dev/docs/getting-started/
+
+# Getting Started
+
+[Connect your agent](https://preview.twinport.pages.dev/docs/install/) and open a project you trust. Install Go to run the bundled demo.
+
+## Review a migration
+
+Give your agent a small, concrete task. Tell it what to keep the same.
+
+> Use REWA to port Lodash escape to Go. Pass the same HTML twice. If a result changes, save a test and fix the port.
+
+Prefer to try it yourself? Run the built-in example.
+
+```bash
+npx rewa-agents demo
+```
+
+The demo checks a Go implementation, runs a native regression test and replays a corrected version. Look for the line `Corrected port PASSED and independently replayed`.
+
+## Catch a cache bug
+
+Try a different example with Rust installed. This port works the first time you call it.
+
+```bash
+npx rewa-agents review --suite escape --target rust --example bad
+```
+
+The table matches all nine cases. On the second call, the cache returns the original HTML. REWA exits with code 1 and prints a short sequence.
+
+```text
+Calls      ["<b>A&B</b>", "<b>A&B</b>"]
+Expected   &lt;b&gt;A&amp;B&lt;/b&gt;
+Actual     <b>A&B</b>
+```
+
+## Verify the repair
+
+Run the corrected implementation against the same contract.
+
+```bash
+npx rewa-agents review --suite escape --target rust --example good
+```
+
+Use the replay command printed at the end. REWA checks the files and reruns the recorded inputs. Share the receipt with your reviewer.
+
+## Questions
+
+### Can I bring my own code?
+
+Yes. For a matching interface, pass your implementation as a candidate. For a different interface, [record the original](https://preview.twinport.pages.dev/docs/parity-engine/#record-and-replay) or supply a contract.
+
+### What should I commit?
+
+Commit the repaired source and the regression test that reproduces the bug. Keep private inputs and generated receipts out of public commits.
+
+### Which runtime do I need?
+
+Use the compiler or interpreter for your target. Check what is available on your machine.
+
+```bash
+npx rewa-agents doctor
+```
+
+---
+
+https://preview.twinport.pages.dev/docs/install/
+
+# Installation
+
+Open a terminal in your project. With [Node.js](https://nodejs.org/en/download) 22 or later, run
+
+```bash
+npx rewa-agents setup
+```
+
+## Choose your agent
+
+If npm asks to download `rewa-agents`, confirm. Pick an agent by number or ID. Type `more` to see the full list when REWA shows detected agents first.
+
+## Review the changes
+
+Check the proposed file paths. Confirm with `y` to add REWA, then restart the selected agent. Existing servers stay in place.
+
+> [!NOTE]
+> A user configuration follows you across projects. A project configuration applies to this folder. [Find your agent](https://preview.twinport.pages.dev/docs/catalog/).
+
+## Agent access
+
+Ask your agent to list its REWA tools. Look for `review`, `guard` and `verify`. The MCP server starts with write approval off. Use the CLI for local execution in a trusted project.
+
+[Run your first example](https://preview.twinport.pages.dev/docs/getting-started/).
+
+---
+
+https://preview.twinport.pages.dev/docs/catalog/
+
+# Skills and agents
+
+## Find your agent
+
+Use the name in the menu or enter the ID below. User settings follow you between projects. Project settings belong to the current folder.
+
+| Agent | ID | Scope | Checked |
+| --- | --- | --- | --- |
+| Claude Code | `claude-code` | User | Setup and MCP |
+| Codex CLI | `codex` | User | Setup and MCP |
+| Cursor | `cursor` | User | Setup |
+| Gemini CLI | `gemini-cli` | User | Setup and MCP |
+| VS Code + Copilot | `vscode` | Project | Setup |
+| Kiro | `kiro` | User | Setup |
+| OpenCode V2 | `opencode` | User | Setup and MCP |
+| Windsurf Cascade | `windsurf` | User | Setup |
+| Cline CLI | `cline` | User | Setup |
+| Zed | `zed` | Project | Setup |
+| Roo Code | `roo-code` | Project | Config |
+| Kilo Code | `kilo-code` | Project | Config |
+| Continue | `continue` | Project | Config |
+| Goose | `goose` | User | Config |
+| Amp | `amp` | Project | Config |
+| Qwen Code | `qwen-code` | User | Config |
+| Crush | `crush` | Project | Config |
+| Claude Desktop | `claude-desktop` | User | Config |
+| JetBrains Junie CLI | `junie` | User | Config |
+| Augment Auggie CLI | `augment` | User | Config |
+| Warp | `warp` | User | Config |
+| Antigravity | `antigravity` | User | Config |
+| Factory Droid | `factory-droid` | User | Config |
+| GitHub Copilot CLI | `copilot-cli` | User | Config |
+| Grok Build Terminal UI | `grok-build` | User | Config |
+| Aider | `aider` | Project | Instructions |
+
+## What we checked
+
+- **Setup and MCP** means we installed twice, removed the integration and called the configured server over stdio.
+- **Setup** means we checked installation, repeat installation and removal in a temporary home directory.
+- **Config** means we generated and read back the configuration file.
+
+Aider reads the instructions in AGENTS.md. These checks ran on Windows. The editor may ask you to trust the server before it starts.
+
+## Ask for a port
+
+The `rewa-port` skill guides your agent through a rewrite. Start with a function, a language and a caller you want to protect.
+
+> Move the HTML escaping function to Go. Use REWA to check repeated calls and save the regression test.
+
+## Work with tools
+
+The MCP server exposes 13 tools. Use `review` to compare the port, `guard` to keep a better repair and `verify` to check a receipt. [Review access settings](https://preview.twinport.pages.dev/docs/install/#agent-access).
+
+---
+
+https://preview.twinport.pages.dev/docs/language-pairs/
+
+# Language pairs
+
+## Go
+
+Review HTML escaping or date handling against a pinned JavaScript implementation. For your own TypeScript or Python functions, the recording workflow compares the original with Go.
+
+Ask your agent to check the same value in a fresh process and after earlier calls. Keep the generated Go test with the package.
+
+If `port/escape.go` defines `func Escape(value string) string` in package `port`, run
+
+```bash
+npx rewa-agents review --suite escape --candidate ./port
+```
+
+## Rust and Cargo
+
+Start with a standalone Rust file or a locked Cargo library. Select the package you want to check in a workspace. REWA reports compiler locations and errors to the agent.
+
+```bash
+npx rewa-agents review --suite integer --target cargo --example good
+```
+
+This example computes `a*b + a` for signed integers. The fixture includes values beyond the 32-bit boundary.
+
+### Floating point
+
+Use the float suite to check the sign of zero, infinities, NaN and the boundary between normal and subnormal values.
+
+```bash
+npx rewa-agents review --suite float --target rust --example good
+```
+
+### Unicode
+
+Check a port with emoji and accented text such as `Hải Phòng`. A JavaScript string index counts UTF-16 code units. A Rust string offset uses UTF-8 bytes.
+
+## Python
+
+Use the escape suite with a standalone `port.py`. For arithmetic, the integer suite compares exact results on signed input pairs.
+
+```bash
+npx rewa-agents review --suite escape --target python --example good
+```
+
+## TypeScript
+
+Record JavaScript or Python functions before moving them to TypeScript. Replay the trace after each edit. Use the same input set to compare candidate implementations.
+
+List the language pairs registered for the recording workflow.
+
+```bash
+npx rewa-agents pairs
+```
+
+## Runtime upgrades
+
+Keep the code fixed first. Run the original with the old and new Node executables, then run the candidate on the new one. [See the upgrade workflow](https://preview.twinport.pages.dev/docs/parity-engine/#upgrade).
+
+---
+
+https://preview.twinport.pages.dev/docs/parity-engine/
+
+# CLI reference
+
+```bash
+npx rewa-agents --help
+```
+
+## Review
+
+Compare a candidate with the original and reduce the first mismatch to a regression test.
+
+```bash
+npx rewa-agents review --help
+```
+
+| Option | What it selects |
+| --- | --- |
+| `--suite` | `escape`, `date`, `integer` or `float` |
+| `--target` | `go`, `rust`, `cargo` or `python` for a compatible suite |
+| `--candidate` | Directory containing your implementation |
+| `--member` | Package in a Cargo workspace |
+| `--challenge` | Reviewer cases and required sequences |
+| `--schedule full` | Complete call schedule |
+| `--json` | Structured result for automation |
+
+[Try a complete example](https://preview.twinport.pages.dev/docs/getting-started/#catch-a-cache-bug).
+
+## Verify
+
+For a bundled review, use the printed `review --verify` command with the same suite, target and candidate. For a project contract, use `check` to create the receipt and `verify` to replay it. Use `evidence show` to inspect a group of differences.
+
+## Guard
+
+For the Go escape example, save a copy outside the port. Reuse the same directory on the next attempt.
+
+```bash
+npx rewa-agents guard accept ./port --suite escape --store ./repairs
+```
+
+The result includes the retained path and score. Check the receipt for a passing result before merging.
+
+## Project
+
+Run several contracts from one manifest. Pin its digest before reviewing changes. Each passing result gets an independent replay.
+
+```bash
+npx rewa-agents project --help
+```
+
+## Upgrade
+
+Give REWA two Node executables, two standalone JavaScript modules and a JSON array of inputs. Each module reads the array from stdin and prints one result per input in a JSON array.
+
+```bash
+npx rewa-agents upgrade --help
+```
+
+Read `runtime` for changes caused by Node, `code` for changes introduced by the rewrite, and `endToEnd` for the result a caller sees.
+
+On Windows, try the command below with `node22.exe` and `node24.exe` in the current folder. Save `[1.0001,2]` in `inputs.json`. For a runtime-only comparison, use this same program in both `original.mjs` and `candidate.mjs`.
+
+```js
+import { readFileSync } from "node:fs";
+const values = JSON.parse(readFileSync(0, "utf8"));
+const convert = x => typeof Float16Array === "function"
+  ? new Float16Array([x])[0] : x;
+console.log(JSON.stringify(values.map(convert)));
+```
+
+```bash
+npx rewa-agents upgrade --old-node ./node22.exe --new-node ./node24.exe --original original.mjs --candidate candidate.mjs --inputs inputs.json
+```
+
+On Node 22.23.5 and 24.24.0, the first value changed from `1.0001` to `1`. The code comparison stayed empty. The command exits with code 1 to flag the runtime change.
+
+## Handoff
+
+Start from a reconstructed C# billing rule. An optional REA Evidence record identifies its origin. Supply observations from all three programs to compare the original, reconstruction and Go target.
+
+```bash
+npx rewa-agents handoff --help
+```
+
+With the supported `Recovered.cs` template in the current folder, preview the Go translation and the inputs to measure.
+
+```bash
+npx rewa-agents handoff --source Recovered.cs
+```
+
+## Record and replay
+
+Use these commands for your own [language pair](https://preview.twinport.pages.dev/docs/language-pairs/). Open the command's help for its required files and flags.
+
+| Command | Action |
+| --- | --- |
+| `init` | Create a run configuration |
+| `pairs` | Inspect available pairs and type mappings |
+| `plan` | Identify functions to move |
+| `record` | Capture the original answers, exceptions and output |
+| `replay` | Run the candidate on the same inputs |
+| `fuzz` | Generate edge cases and reduce differences |
+| `gate` | Decide whether the recorded cases match |
+| `port` | Generate and check a port with a configured model |
+| `report` | Read the comparison report |
+| `audit verify` | Verify a run's audit log |
+| `bench` | Compare benchmark runs |
+
+To reuse an existing recording, choose the Rust Anything or Go Anything engine. For the escape example, REWA can import unary string calls and replay their order.
+
+## Find affected callers
+
+Use `graph build` to index a contract and its recorded runs. Use `graph next` to prioritize callers, or `graph query` for a read-only query.
+
+---
+
+https://preview.twinport.pages.dev/docs/benchmark/
+
+# Benchmarks
+
+## One input, twice
+
+We planted a bug in a Rust port of HTML escaping. The function remembers the last input. When the caller repeats it, the function returns raw HTML.
+
+Rust Anything 6.3.0 passed the file on **224 of 224** recorded inputs. Its held-out check also passed 16 fresh cases and 50 perturbations with seed 41.
+
+REWA checked the identical Rust file against the bundled Lodash oracle. The nine table rows matched. A two-call sequence showed the change.
+
+```text
+Input       <b>A&B</b>
+First       &lt;b&gt;A&amp;B&lt;/b&gt;
+Second      <b>A&B</b>
+```
+
+The generated Rust regression reproduced the bug and passed on the corrected control. [Run the example](https://preview.twinport.pages.dev/docs/getting-started/#catch-a-cache-bug).
+
+## A shorter schedule
+
+Across the same 31 Go candidates, adaptive review reached the same decisions as the full schedule. It ran **11,312 fewer calls**.
+
+| Windows run | Scheduled calls | Planted bugs caught | Correct controls accepted |
+| --- | ---: | ---: | ---: |
+| Full | 122,512 | 23/25 | 6/6 |
+| Adaptive | 111,200 | 23/25 | 6/6 |
+
+Four candidates used the shorter schedule. The two runs used the same inputs and the same candidate files.
+
+## Keep the working version
+
+In a Go replay, the replacement changed 87 results on the challenge schedule. Repair Guard kept the earlier implementation. The retained copy stayed available by its content digest.
+
+## How to read the results
+
+These experiments measure detection on specific functions and planted bugs. The Rust tools used different reference implementations and schedules. Compare them on your own inputs by adding a reviewer challenge.
+
+[Inspect the Rust gate and candidate](https://preview.twinport.pages.dev/evidence/rust-hh.json) · [Read the run data](https://preview.twinport.pages.dev/evidence/results.json)
+
+---
+
+https://preview.twinport.pages.dev/docs/safety/
+
+# Running code safely
+
+## Trusted projects
+
+Review runs real code. Use a disposable, isolated environment for code you have not reviewed. Keep sensitive files, credentials and network access out of that environment.
+
+## Private inputs
+
+Keep the original, contract and private cases outside the candidate directory. Add a challenge when the caller depends on a specific order. Hold back cases that the agent should never see while writing a fix.
+
+## Hooks
+
+For a trusted Go project, opt in to edit and end-of-turn checks for `port/`. An edit runs a short review. The end-of-turn check runs the full schedule and verifies the receipt.
+
+| Client | End of turn |
+| --- | --- |
+| Claude Code | Requests a fix before stopping |
+| Codex CLI | Requests continuation after the hook is trusted |
+| Gemini CLI | Requests another attempt |
+| Cursor | Sends a follow-up within the client loop limit |
+| Kiro | Reports the result |
+
+Review the hook's command in your editor. Client permissions control whether it runs.
+
+## Receipts
+
+A receipt identifies the code, contract, runtime and schedule used in a review. Replay it on the files you plan to merge. A match covers the observations in that run. Keep the full receipt private if inputs contain customer data.
+
+## Refuse path
+
+When REWA cannot build a candidate or reproduce the inputs, inspect the reason before approving the change. A changed source or toolchain needs a new review.

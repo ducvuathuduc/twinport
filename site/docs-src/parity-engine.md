@@ -1,40 +1,116 @@
 ---
-title: Parity engine
-summary: See what REWA records, compares and requires before a port passes the gate.
+title: CLI reference
+summary: Run REWA from your terminal or let your agent choose the command. Start with a demo, then check a candidate against your own inputs.
 ---
 
-# Parity engine
+# CLI reference
 
-The parity engine runs your source and your port on the same cases and compares every answer. Each part below does one step.
+```bash
+npx rewa-agents --help
+```
 
-## Scope
+## Review
 
-REWA checks single-process, deterministic units only. Any nondeterminism signal sends the unit to the [refuse path](../safety/#refuse-path), which writes no files.
+Compare a candidate with the original and reduce the first mismatch to a regression test.
 
-The engine keeps the refusal report and its audit record in the run directory.
+```bash
+npx rewa-agents review --help
+```
 
-The gate does not check concurrency parity.
+| Option | What it selects |
+| --- | --- |
+| `--suite` | `escape`, `date`, `integer` or `float` |
+| `--target` | `go`, `rust`, `cargo` or `python` for a compatible suite |
+| `--candidate` | Directory containing your implementation |
+| `--member` | Package in a Cargo workspace |
+| `--challenge` | Reviewer cases and required sequences |
+| `--schedule full` | Complete call schedule |
+| `--json` | Structured result for automation |
 
-## Recorder
+[Try a complete example](../getting-started/#catch-a-cache-bug).
 
-The recorder runs your source function and saves each input with what came back: the return value, any error and any output. The trace file stores them with a content digest.
+## Verify
 
-## Replayer
+For a bundled review, use the printed `review --verify` command with the same suite, target and candidate. For a project contract, use `check` to create the receipt and `verify` to replay it. Use `evidence show` to inspect a group of differences.
 
-The replayer takes your trace and your port. It checks the digest first, then runs the port in the same pinned environment.
+## Guard
 
-## Fuzzer
+For the Go escape example, save a copy outside the port. Reuse the same directory on the next attempt.
 
-The fuzzer adds cases generated from the unit's signature and a seed. Keep the seed and the case budget to get the same inputs again.
+```bash
+npx rewa-agents guard accept ./port --suite escape --store ./repairs
+```
 
-## Parity gate
+The result includes the retained path and score. Check the receipt for a passing result before merging.
 
-The parity gate checks that the port builds, that it has no stub markers, and that every replayed case gives the same answer. It reports `parity` only after a clean replay of at least one case.
+## Project
 
-The [gate integration test](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/tests/engine/engine-run.test.ts) replays a port whose answers changed and checks that the gate fails it.
+Run several contracts from one manifest. Pin its digest before reviewing changes. Each passing result gets an independent replay.
 
-## Stub gate
+```bash
+npx rewa-agents project --help
+```
 
-The stub gate fails a port that contains a known stub marker, even when every recorded answer matches. Its report names the file and the line.
+## Upgrade
 
-The [stub gate test](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/tests/stub-gate-languages.test.ts) covers the markers for each target language.
+Give REWA two Node executables, two standalone JavaScript modules and a JSON array of inputs. Each module reads the array from stdin and prints one result per input in a JSON array.
+
+```bash
+npx rewa-agents upgrade --help
+```
+
+Read `runtime` for changes caused by Node, `code` for changes introduced by the rewrite, and `endToEnd` for the result a caller sees.
+
+On Windows, try the command below with `node22.exe` and `node24.exe` in the current folder. Save `[1.0001,2]` in `inputs.json`. For a runtime-only comparison, use this same program in both `original.mjs` and `candidate.mjs`.
+
+```js
+import { readFileSync } from "node:fs";
+const values = JSON.parse(readFileSync(0, "utf8"));
+const convert = x => typeof Float16Array === "function"
+  ? new Float16Array([x])[0] : x;
+console.log(JSON.stringify(values.map(convert)));
+```
+
+```bash
+npx rewa-agents upgrade --old-node ./node22.exe --new-node ./node24.exe --original original.mjs --candidate candidate.mjs --inputs inputs.json
+```
+
+On Node 22.23.5 and 24.24.0, the first value changed from `1.0001` to `1`. The code comparison stayed empty. The command exits with code 1 to flag the runtime change.
+
+## Handoff
+
+Start from a reconstructed C# billing rule. An optional REA Evidence record identifies its origin. Supply observations from all three programs to compare the original, reconstruction and Go target.
+
+```bash
+npx rewa-agents handoff --help
+```
+
+With the supported `Recovered.cs` template in the current folder, preview the Go translation and the inputs to measure.
+
+```bash
+npx rewa-agents handoff --source Recovered.cs
+```
+
+## Record and replay
+
+Use these commands for your own [language pair](../language-pairs/). Open the command's help for its required files and flags.
+
+| Command | Action |
+| --- | --- |
+| `init` | Create a run configuration |
+| `pairs` | Inspect available pairs and type mappings |
+| `plan` | Identify functions to move |
+| `record` | Capture the original answers, exceptions and output |
+| `replay` | Run the candidate on the same inputs |
+| `fuzz` | Generate edge cases and reduce differences |
+| `gate` | Decide whether the recorded cases match |
+| `port` | Generate and check a port with a configured model |
+| `report` | Read the comparison report |
+| `audit verify` | Verify a run's audit log |
+| `bench` | Compare benchmark runs |
+
+To reuse an existing recording, choose the Rust Anything or Go Anything engine. For the escape example, REWA can import unary string calls and replay their order.
+
+## Find affected callers
+
+Use `graph build` to index a contract and its recorded runs. Use `graph next` to prioritize callers, or `graph query` for a read-only query.

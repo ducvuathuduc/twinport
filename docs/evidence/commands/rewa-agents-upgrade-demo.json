@@ -1,0 +1,8 @@
+{
+  "id": "cmd-rewa-agents-upgrade-demo",
+  "ranAt": "2026-12-21T07:39:55Z",
+  "exitCode": 1,
+  "platform": "win32",
+  "command": "npx rewa-agents upgrade --old-node ./node22.exe --new-node ./node24.exe --original original.mjs --candidate candidate.mjs --inputs inputs.json",
+  "note": "Two copies of the Float16 example in docs/upgrade.md with inputs [1.0001, 2], Node 22.23.5 and 24.24.0. Expected one runtime delta."
+}

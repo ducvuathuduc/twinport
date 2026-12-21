@@ -1,0 +1,8 @@
+{
+  "id": "cmd-rewa-agents-review",
+  "ranAt": "2026-12-21T07:28:54Z",
+  "exitCode": 1,
+  "platform": "win32",
+  "command": "npx rewa-agents review --suite escape --target rust --example bad",
+  "note": "Published rewa-agents@0.2.0-beta.1, isolated Windows profile."
+}

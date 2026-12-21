@@ -1,0 +1,8 @@
+{
+  "id": "cmd-rewa-agents-go-port",
+  "ranAt": "2026-12-21T07:39:36Z",
+  "exitCode": 0,
+  "platform": "win32",
+  "command": "npx rewa-agents review --suite escape --candidate ./port",
+  "note": "Correct bundled escape.go copied to port/."
+}

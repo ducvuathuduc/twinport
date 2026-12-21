@@ -1,42 +1,66 @@
 ---
-title: Getting started
-summary: Review a migration with the beta CLI, port a function with your agent, or explore the historical date-fns caller graph.
+title: Getting Started
+summary: Go from a working port to a test that catches the first behavior change. You can follow along with your agent or run the example yourself.
 ---
 
-# Getting started
+# Getting Started
 
-In the portable folder, run `node try.mjs` to reproduce a repeated-call bug and verify the supplied repair. On Windows with the .NET Framework C# compiler, `node try.mjs --charge 1751 --bench` tests a reconstructed billing rule. Both are local examples.
+[Connect your agent](../install/) and open a project you trust. Install Go to run the bundled demo.
 
 ## Review a migration
 
-[Build the beta CLI](../install/#beta-cli), then run this from the checkout root. Review runs the candidate as a local Go process under your account. Use candidate code you trust.
+Give your agent a small, concrete task. Tell it what to keep the same.
+
+> Use REWA to port Lodash escape to Go. Pass the same HTML twice. If a result changes, save a test and fix the port.
+
+Prefer to try it yourself? Run the built-in example.
 
 ```bash
-node dist/rewa-cli.js review --suite date --candidate review/date/bad
+npx rewa-agents demo
 ```
 
-The sample Go candidate returns a different error for an invalid date. REWA prints `FAILED` and exits with code 1. The output shows the failing input and a command to verify the receipt. To check the repaired candidate, run:
+The demo checks a Go implementation, runs a native regression test and replays a corrected version. Look for the line `Corrected port PASSED and independently replayed`.
+
+## Catch a cache bug
+
+Try a different example with Rust installed. This port works the first time you call it.
 
 ```bash
-node dist/rewa-cli.js review --suite date --candidate review/date/good
+npx rewa-agents review --suite escape --target rust --example bad
 ```
 
-## Port a function
+The table matches all nine cases. On the second call, the cache returns the original HTML. REWA exits with code 1 and prints a short sequence.
 
-[Connect your agent](../install/#check-the-connection) and enable the documented write approval. Install Go for this example. Open a TypeScript project and replace `src/slug.ts#slugify` with your file and function. Adapt the exported Go name to match.
+```text
+Calls      ["<b>A&B</b>", "<b>A&B</b>"]
+Expected   &lt;b&gt;A&amp;B&lt;/b&gt;
+Actual     <b>A&B</b>
+```
 
-Use REWA to port `src/slug.ts#slugify` to Go. Call `plan` with pair `typescript->go`. Write the port in `./rewa-port`. Use `package port` and export `Slugify`. Call `fuzz` with that `portDir` and fix the port until the verdict is `parity`.
+## Verify the repair
 
-In the [video](../../#demo), the input `.f` produces `f` in TypeScript and `-f` in Go. Trimming both ends fixes the difference. The repaired port matches all 56 inputs. The number of failures depends on the port and seed.
-
-## Trace callers with Relate
-
-This historical CLI example uses the [date-fns fixture](https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release/examples/date-fns-isvalid). It runs independently of your agent. With [the prerequisites](../install/#cli) installed, run this in a fresh folder on macOS, Linux or PowerShell 7.
+Run the corrected implementation against the same contract.
 
 ```bash
-git clone --branch feat/rewa-release https://github.com/ducvuathuduc/twinport.git rewa && cd rewa && npm ci && npm run rewa:demo
+npx rewa-agents review --suite escape --target rust --example good
 ```
 
-The original Go port passed its own five tests but differed on 10 of 118 inputs. After the range fix, a separate trace exposed a valid date rejected by Go, January 1 of year 0001.
+Use the replay command printed at the end. REWA checks the files and reruns the recorded inputs. Share the receipt with your reviewer.
 
-The local Relate file `rewa.rl` connects that failure to eight verified callers. The repair matches 118/118 and 27/27 on the two overlapping traces. The public caller `format` still needs a test for its exception. [Explore the graph and replay commands](https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release#explore-the-graph).
+## Questions
+
+### Can I bring my own code?
+
+Yes. For a matching interface, pass your implementation as a candidate. For a different interface, [record the original](../parity-engine/#record-and-replay) or supply a contract.
+
+### What should I commit?
+
+Commit the repaired source and the regression test that reproduces the bug. Keep private inputs and generated receipts out of public commits.
+
+### Which runtime do I need?
+
+Use the compiler or interpreter for your target. Check what is available on your machine.
+
+```bash
+npx rewa-agents doctor
+```

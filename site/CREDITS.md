@@ -32,7 +32,12 @@ Each licence file ships next to its font, as OFL 1.1 condition 2 requires.
 | `assets/REWA.vi.vtt` | REWA demo and evidence | REWA project | MIT, see `LICENSE` |
 | `assets/caller-evidence.svg` | REWA demo and evidence | REWA project | MIT, see `LICENSE` |
 | `assets/package-consumer.svg` | REWA demo and evidence | REWA project | MIT, see `LICENSE` |
+| `assets/rewa-type.svg` | REWA display lettering | REWA project | MIT |
+| `assets/rewa-pixel.svg` | REWA pixel face | REWA project | MIT |
+| `assets/rewa-review.svg` | Two-call regression | REWA project | MIT |
 | `assets/demo.gif` | Historical terminal recording of a parity run | REWA project | MIT, see `LICENSE` |
 
 The logo, the wordmark and the icons are drawn from scratch as square cells on an integer grid.
+The pink pixel face (`assets/rewa-pixel.svg`) and the outlined REWA lettering (`assets/rewa-type.svg`) are original REWA project artwork under the MIT license. The GitHub link uses the GitHub mark to identify its destination.
+
 No Charm logo, wordmark, mascot, artwork, font or icon file is used or traced.

@@ -4,10 +4,10 @@
 
 ## Docs
 
-- [Getting started](https://preview.twinport.pages.dev/docs/getting-started/): Review a migration with the beta CLI, port a function with your agent, or explore the historical date-fns caller graph.
-- [Install](https://preview.twinport.pages.dev/docs/install/): Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.
-- [Skills and agents](https://preview.twinport.pages.dev/docs/catalog/): Browse generated REWA skills and subagents for your coding agent.
-- [Language pairs](https://preview.twinport.pages.dev/docs/language-pairs/): Select a language pair and review its verified toolchains, type maps, error maps and known gaps.
-- [Parity engine](https://preview.twinport.pages.dev/docs/parity-engine/): See what REWA records, compares and requires before a port passes the gate.
-- [Benchmark](https://preview.twinport.pages.dev/docs/benchmark/): Codex alone against Codex with Twinport on 12 held-out tasks, with every metric of both arms.
-- [Safety](https://preview.twinport.pages.dev/docs/safety/): Review approval, sandboxing, refusals, audit logs and secret scanning before you run REWA.
+- [Getting Started](https://preview.twinport.pages.dev/docs/getting-started/): Go from a working port to a test that catches the first behavior change. You can follow along with your agent or run the example yourself.
+- [Installation](https://preview.twinport.pages.dev/docs/install/): Connect REWA to your coding agent with one command. Choose an agent and review the changes before saving.
+- [Skills and agents](https://preview.twinport.pages.dev/docs/catalog/): Choose your agent during setup. REWA shows the files it will change before it writes anything.
+- [Language pairs](https://preview.twinport.pages.dev/docs/language-pairs/): Pick the language you want to ship. Start with a bundled example or record the behavior of a function in your own project.
+- [CLI reference](https://preview.twinport.pages.dev/docs/parity-engine/): Run REWA from your terminal or let your agent choose the command. Start with a demo, then check a candidate against your own inputs.
+- [Benchmarks](https://preview.twinport.pages.dev/docs/benchmark/): A port matched every recorded example. Two calls in the same process exposed a cache bug. Here is how to reproduce it.
+- [Running code safely](https://preview.twinport.pages.dev/docs/safety/): Choose what your agent may execute and which files it can change. Keep your reference inputs under your control.

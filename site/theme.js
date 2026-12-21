@@ -1,7 +1,7 @@
 // Theme toggle for the Homepage and the Docs_Site (Requirements 24.7, 27.2, 27.3, 27.6).
 // Load in <head> with <script src="theme.js"></script>, no defer: it sets
 // data-theme on <html> before first paint, so a stored light choice never flashes dark.
-// Dark is the default and the OS colour-scheme setting is ignored on purpose.
+// Start in light mode and respect a saved choice.
 // Toggle buttons ship with the `hidden` attribute and carry `data-theme-toggle`;
 // without JavaScript they stay hidden and the page stays dark.
 // A <button> fires click for a mouse click, a tap, Enter and Space.
@@ -47,7 +47,7 @@
     for (var i = 0; i < buttons.length; i++) label(buttons[i]);
   }
 
-  apply(stored() || "dark");
+  apply(stored() || "light");
 
   function wire() {
     var buttons = document.querySelectorAll("[data-theme-toggle]");

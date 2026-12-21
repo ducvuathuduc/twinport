@@ -1788,6 +1788,146 @@
       "field": "minimumNodeMajor"
     },
     {
+      "id": "cmd-rewa-agents-cargo.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-cargo",
+      "file": "commands/rewa-agents-cargo.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-commands.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-commands",
+      "file": "commands/rewa-agents-commands.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-demo.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-demo",
+      "file": "commands/rewa-agents-demo.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-doctor.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-doctor",
+      "file": "commands/rewa-agents-doctor.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-float.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-float",
+      "file": "commands/rewa-agents-float.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-guard.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-guard",
+      "file": "commands/rewa-agents-guard.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-handoff.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-handoff",
+      "file": "commands/rewa-agents-handoff.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-project.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-project",
+      "file": "commands/rewa-agents-project.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-repair.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-repair",
+      "file": "commands/rewa-agents-repair.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-review.exit",
+      "number": "1",
+      "runId": "cmd-rewa-agents-review",
+      "file": "commands/rewa-agents-review.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-setup.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-setup",
+      "file": "commands/rewa-agents-setup.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-upgrade.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-upgrade",
+      "file": "commands/rewa-agents-upgrade.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-verify.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-verify",
+      "file": "commands/rewa-agents-verify.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-go-port.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-go-port",
+      "file": "commands/rewa-agents-go-port.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-retain.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-retain",
+      "file": "commands/rewa-agents-retain.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-hand.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-hand",
+      "file": "commands/rewa-agents-hand.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-upgrade-demo.exit",
+      "number": "1",
+      "runId": "cmd-rewa-agents-upgrade-demo",
+      "file": "commands/rewa-agents-upgrade-demo.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-pairs.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-pairs",
+      "file": "commands/rewa-agents-pairs.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-py-preflight.exit",
+      "number": "3",
+      "runId": "cmd-rewa-agents-py-preflight",
+      "file": "commands/rewa-agents-py-preflight.json",
+      "field": "exitCode"
+    },
+    {
+      "id": "cmd-rewa-agents-py.exit",
+      "number": "0",
+      "runId": "cmd-rewa-agents-py",
+      "file": "commands/rewa-agents-py.json",
+      "field": "exitCode"
+    },
+    {
       "id": "cmd-rewa-claude.exit",
       "number": "0",
       "runId": "cmd-rewa-claude",

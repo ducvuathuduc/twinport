@@ -11,33 +11,25 @@ import { githubSlug, parseFrontMatter, renderInline, renderMarkdown, Slugger } f
 const TEMPLATE = readFileSync(fileURLToPath(new URL("../site/templates/docs.html", import.meta.url)), "utf-8");
 
 describe("REWA homepage", () => {
-  it("points visitors to the beta review and documents the published MCP release separately", () => {
+  it("offers the same single installer to readers and agents on every entry surface", () => {
     const load = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
     const home = load("site/index.html");
     const install = load("site/docs-src/install.md");
-    const readme = load("README.md");
-    const review = "node dist/rewa-cli.js review --suite date --candidate review/date/bad";
+    for (const path of ["site/index.html", "site/docs-src/install.md", "README.md", "README.vi.md"]) {
+      const text = load(path);
+      expect(text.match(/npx rewa-agents setup/g), path).toHaveLength(1);
+      expect(text, path).not.toMatch(/npm install|npm ci|mcp add|\.tgz|rewa-mcp@|--approve|hackathon|buildathon/i);
+    }
+    expect(install.match(/^```bash$/gm)).toHaveLength(1);
+    expect(home).toContain('data-command>npx rewa-agents setup</code>');
     expect(home).toContain('href="docs/install/"');
     expect(home).toContain('href="docs/getting-started/#review-a-migration"');
-    expect(home).toMatch(/npm ci\r?\nnpm run build\r?\nnode dist\/rewa-cli\.js review/);
-    expect(home).toContain(review);
-    expect(home).toContain('id="quick-review" data-command>node try.mjs</code>');
-    expect(load("site/assets/rewa-review.svg")).toBe(load("review/brand.svg"));
-    expect(readme).toContain("node try.mjs");
-    expect(load("site/docs-src/getting-started.md")).toContain(review);
-    for (const agent of ["claude", "codex"]) {
-      const command = agent + " mcp add rewa -- npx -y rewa-mcp@0.1.0";
-      for (const doc of [install, readme]) {
-        expect(doc).toContain(command);
-        expect(doc).not.toContain(command + " --approve");
-      }
-    }
-    expect(home).toContain('src="assets/REWA.mp4"');
-    expect(readme).toContain("/REWA.mp4");
+    expect(home).toContain('href="docs/benchmark/"');
+    expect(home).toContain('href="llms.txt"');
+    expect(home).toContain('href="llms-full.txt"');
+    expect(load("site/docs-src/getting-started.md")).toContain("npx rewa-agents demo");
+    expect(load("site/docs-src/benchmark.md")).toContain("224");
     expect(DEFAULT_BASE_URL).toBe("https://preview.twinport.pages.dev");
-    for (const text of [home, install, TEMPLATE, load("site/docs-src/getting-started.md")]) {
-      expect(text).not.toMatch(/demo[.]gif|inferathon-migration-agent|--package=https/);
-    }
   });
 
   it("renders evidence without injecting the legacy AB table", () => {
@@ -198,7 +190,7 @@ describe("buildDocs", () => {
     for (const p of DOC_PAGES) {
       expect(lines.filter((l) => l.includes(`(https://preview.example.dev/docs/${p.slug}/)`))).toHaveLength(1);
     }
-    expect(lines[0]).toBe("- [Getting started](https://preview.example.dev/docs/getting-started/): Getting started page summary.");
+    expect(lines[0]).toBe("- [Getting Started](https://preview.example.dev/docs/getting-started/): Getting Started page summary.");
   });
 
   it("fails on a long or missing summary, an unknown page and a second H1", () => {
@@ -281,7 +273,8 @@ describe("site-build main", () => {
     for (const p of DOC_PAGES) expect(existsSync(join(root, "site", "docs", p.slug, "index.html"))).toBe(true);
     const llms = readFileSync(join(root, "site", "llms.txt"), "utf-8");
     expect(llms).toContain("(https://twinport-preview.pages.dev/docs/safety/): Safety page summary.");
-    expect(r.out).toContain("7 of 7 docs page(s) and llms.txt (8 file(s) written");
+    expect(readFileSync(join(root, "site", "llms-full.txt"), "utf8")).toContain("https://twinport-preview.pages.dev/docs/install/");
+    expect(r.out).toContain("7 of 7 docs page(s) and llms.txt (9 file(s) written");
     expect(run(["--root", root, "--check", "--base-url", "https://twinport-preview.pages.dev"]).code).toBe(0);
     expect(run(["--root", root, "--check"]).code).toBe(1); // default base URL changes llms.txt
   });

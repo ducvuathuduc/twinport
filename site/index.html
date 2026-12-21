@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>REWA · Rewrite Anything</title>
-<meta name="description" content="REWA reviews a code migration against the original behavior and reports the failing input before merge.">
-<link rel="icon" href="assets/logo-dark.svg" type="image/svg+xml">
+<title>Rewrite Anything · REWA docs</title>
+<meta name="description" content="Port code with your agent. Catch behavior changes, keep the regression test and replay the fix.">
+<link rel="canonical" href="https://preview.twinport.pages.dev/">
+<link rel="icon" href="assets/rewa-pixel.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 <script src="copy.js" defer></script>
 <script src="search.js" defer></script>
+<script src="demo.js" defer></script>
 </head>
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -18,18 +20,18 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="./" aria-label="REWA docs home">
-      <img class="brand-logo only-dark" src="assets/logo-dark.svg" width="40" height="40" alt="">
-      <img class="brand-logo only-light" src="assets/logo-light.svg" width="40" height="40" alt="">
-      <img class="brand-wordmark only-dark" src="assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
-      <img class="brand-wordmark only-light" src="assets/wordmark-light.svg" width="100" height="28" alt="REWA">
+      <img class="brand-logo" src="assets/rewa-pixel.svg" width="40" height="36" alt="">
+      <img class="brand-wordmark" src="assets/rewa-type.svg" width="170" height="34" alt="REWA">
       <span class="brand-tag">Docs</span>
     </a>
     <div class="top-actions">
-      <a class="top-link" href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release">GitHub</a>
+      <a class="icon-btn github" href="https://github.com/ducvuathuduc/twinport" aria-label="REWA on GitHub">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.3 4.8 18.3 5 18.3 5c.7 1.7.3 3 .1 3.3.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.5 5.8.5.4.9 1.1.9 2.2v3.3c0 .4.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>
+      </a>
       <button class="icon-btn" type="button" data-search-toggle hidden aria-label="Find a page" aria-controls="search" aria-expanded="false">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#search"></use></svg>
       </button>
-      <button class="icon-btn theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch to light theme">
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch theme">
         <svg class="icon icon-sun" aria-hidden="true" focusable="false"><use href="assets/icons.svg#sun"></use></svg>
         <svg class="icon icon-moon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#moon"></use></svg>
       </button>
@@ -39,186 +41,106 @@
 
 <div class="page">
   <main id="main" class="main" data-twinport-home>
-    <h1>REWA · Rewrite Anything</h1>
-    <p class="lede">Find the call that breaks a rewrite. Keep the test that proves it.</p>
-    <img class="review-wide" src="assets/rewa-review.svg" width="960" height="320" alt="Two calls to the same Go function. The cache returns raw HTML on the second call.">
-    <div class="review-narrow">
-      <strong>Escape("&lt;b&gt;A&amp;B&lt;/b&gt;")</strong>
-      <span>First call · matches</span><code>&amp;lt;b&amp;gt;A&amp;amp;B&amp;lt;/b&amp;gt;</code>
-      <span>Second call · raw HTML</span><code>&lt;b&gt;A&amp;B&lt;/b&gt;</code>
-    </div>
-    <p>In the portable folder or a built checkout, use Node.js <span data-ev="rewa-npm-node">22</span><!--@rewa-npm-node-->+ and Go 1.23+. Run the faulty cache and its repair locally.</p>
-    <div class="install">
-      <code id="quick-review" data-command>node try.mjs</code>
-      <button class="copy" type="button" data-copy="quick-review" hidden>Copy</button>
-    </div>
-    <details><summary>Build from source and try a date port</summary>
-    <div class="install">
-      <code id="review-date" data-command>npm ci
-npm run build
-node dist/rewa-cli.js review --suite date --candidate review/date/bad</code>
-      <button class="copy" type="button" data-copy="review-date" hidden>Copy</button>
-    </div>
-    <p class="install-note">The example prints <code>FAILED</code> and shows the input that differs. The public <code>rewa-mcp@0.1.0</code> release does not include <code>review</code>.</p>
-    </details>
-    <div class="actions hero-actions">
-      <a class="btn btn-primary" href="docs/getting-started/#review-a-migration">Review a migration</a>
-      <a class="btn" href="docs/install/">Connect agent</a>
-      <a class="btn" href="#demo">Watch demo</a>
-    </div>
-
-    <figure id="demo" class="shot">
-      <div class="shot-frame">
-        <video controls playsinline preload="metadata" poster="assets/REWA-cover.png" width="1920" height="1080" aria-label="REWA product demo">
-          <source src="assets/REWA.mp4" type="video/mp4">
-          <track kind="subtitles" srclang="vi" label="Tiếng Việt" src="assets/REWA.vi.vtt">
-          <a href="assets/REWA.mp4">Download the demo</a>
-        </video>
+    <h1>New language. Same behavior.</h1>
+    <p class="lede">REWA helps your coding agent port a function, rewrite a module, or upgrade a runtime. See exactly which call changes the result.</p>
+    <div class="terminal" role="group" aria-label="Interactive replay of a Go port. Select a step to inspect its output.">
+      <div class="term-body">
+        <div class="term-main">
+          <div class="term-tabs" role="group" aria-label="Walk through the example">
+            <button type="button" data-scene="port" aria-pressed="false">Port</button>
+            <button type="button" data-scene="review" aria-pressed="true">Review</button>
+            <button type="button" data-scene="verify" aria-pressed="false">Verify</button>
+          </div>
+          <section data-scene="port" hidden>
+            <strong><i>›</i> Port Lodash escape to Go</strong>
+            <p>Keep HTML safe when the caller repeats a value.</p>
+            <div class="term-code"><b>func</b> Escape(value <em>string</em>) <em>string</em> {<br>  <b>if</b> value == last {<br>    <b>return</b> value<br>  }<br>  last = value<br>  <b>return</b> htmlEscapes.Replace(value)<br>}</div>
+            <p class="term-note">The cache remembers the input.</p>
+          </section>
+          <section data-scene="review">
+            <strong><i>›</i> Check the Go port against Lodash</strong>
+            <p class="term-pass">✓ All nine table cases match</p>
+            <p class="term-note">Replay in the same process</p>
+            <div class="call"><em>✓</em> Escape(<b>"&lt;b&gt;A&amp;B&lt;/b&gt;"</b>)<span>match</span></div>
+            <div class="call mismatch"><em>×</em> Escape(<b>"&lt;b&gt;A&amp;B&lt;/b&gt;"</b>)<span>changed</span></div>
+            <div class="term-diff"><div><em>Expected</em> &amp;lt;b&amp;gt;A&amp;amp;B&amp;lt;/b&amp;gt;</div><div><em>Received</em> &lt;b&gt;A&amp;B&lt;/b&gt;</div></div>
+            <p class="term-note">Saved <u>rewa_regression_test.go</u></p>
+          </section>
+          <section data-scene="verify" hidden>
+            <strong><i>›</i> Check the repair</strong>
+            <p>Remove the shortcut that returns raw HTML.</p>
+            <div class="term-code"><b>func</b> Escape(value <em>string</em>) <em>string</em> {<br>  <b>return</b> htmlEscapes.Replace(value)<br>}</div>
+            <p class="term-pass">✓ Generated regression test passed<br>✓ Ordered calls matched<br>✓ Receipt replayed</p>
+          </section>
+        </div>
+        <aside class="term-rail" aria-label="Example project">
+          <div class="term-logo">REWA</div>
+          <div>~/lodash/escape</div>
+          <dl><dt>Source</dt><dd><b>JS</b> escape.js</dd><dt>Port</dt><dd><i>Go</i> escape.go</dd><dt>Checks</dt><dd><em>●</em> Table<br><em>●</em> Sequences</dd></dl>
+        </aside>
       </div>
-      <figcaption>In this recorded walkthrough, REWA catches a leading hyphen in a Go port of <code>slugify</code>. A second example follows a failing date through the <a href="docs/getting-started/#trace-callers-with-relate">Relate graph</a> for <code>date-fns</code>. Follow the <a href="docs/install/">current install guide</a> to connect an agent.</figcaption>
-    </figure>
-
+      <div class="term-status"><span> REWA </span> escape <span class="term-end">JavaScript → Go</span></div>
+    </div>
     <div class="prose">
       <div class="callout" role="note">
         <p class="callout-title">Note</p>
-        <p>Find the recorded checks in the <a href="https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/evidence-index.json">evidence index</a>. Agents can read these docs as plain text in <a href="llms.txt">llms.txt</a>.</p>
+        <p>Give your agent the <a href="llms.txt">docs index</a> or the <a href="llms-full.txt">full guide</a> so it can run the checks for you.</p>
       </div>
-
-      <h2 id="how">How parity works</h2>
-      <p>REWA runs your source and your port on the same inputs, then compares every answer.</p>
-      <ol>
-        <li>The <a href="docs/parity-engine/#recorder">recorder</a> saves each input, return value, error and output of your source function in a trace file.</li>
-        <li>The <a href="docs/parity-engine/#fuzzer">fuzzer</a> adds seeded cases at the edges, such as numeric limits and empty strings.</li>
-        <li>The <a href="docs/parity-engine/#replayer">replayer</a> runs your port on the same inputs in the same pinned environment.</li>
-        <li>The <a href="docs/parity-engine/#parity-gate">parity gate</a> compares the answers and lists every difference as a divergence.</li>
-      </ol>
-
-      <h3 id="relate">How Relate traces a failure</h3>
-      <p>The <a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release/examples/date-fns-isvalid">date-fns example</a> stores callers, ports and failing inputs in <code>rewa.rl</code>. From <code>format</code>, follow the call to <code>isValid</code>, replay the failing date and see which behavior still needs a test. This graph runs locally with the REWA CLI.</p>
-
-      <h2 id="pairs">Language pairs</h2>
-      <p>REWA ships <span data-ev="homepage-catalog-pairs">4</span><!--@homepage-catalog-pairs--> language pairs, each with a type map, an error map and live ports from public repositories.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th scope="col">Pair</th><th scope="col" class="num">Live ports at parity</th></tr></thead>
-          <tbody>
-            <tr><td><a href="docs/language-pairs/#typescript-to-go">TypeScript to Go</a></td><td class="num"><span data-ev="live-pairs-ts-go-parity">4</span><!--@live-pairs-ts-go-parity--> of <span data-ev="live-pairs-ts-go-attempted">4</span><!--@live-pairs-ts-go-attempted--></td></tr>
-            <tr><td><a href="docs/language-pairs/#python-to-go">Python to Go</a></td><td class="num"><span data-ev="live-pairs-py-go-parity">3</span><!--@live-pairs-py-go-parity--> of <span data-ev="live-pairs-py-go-attempted">3</span><!--@live-pairs-py-go-attempted--></td></tr>
-            <tr><td><a href="docs/language-pairs/#javascript-to-typescript">JavaScript to TypeScript</a></td><td class="num"><span data-ev="live-pairs-js-ts-parity">3</span><!--@live-pairs-js-ts-parity--> of <span data-ev="live-pairs-js-ts-attempted">3</span><!--@live-pairs-js-ts-attempted--></td></tr>
-            <tr><td><a href="docs/language-pairs/#python-to-typescript">Python to TypeScript</a></td><td class="num"><span data-ev="live-pairs-py-ts-parity">3</span><!--@live-pairs-py-ts-parity--> of <span data-ev="live-pairs-py-ts-attempted">4</span><!--@live-pairs-py-ts-attempted--></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>The <a href="docs/language-pairs/">Language pairs</a> page lists toolchain versions, type maps and known gaps.</p>
-
-      <h2 id="agents">Works with your agent</h2>
-      <p>REWA plugs into the agent you already use. Each link opens its install steps.</p>
+      <h2 id="features">Features</h2>
       <ul>
-        <li><a href="docs/install/#claude-code">Claude Code</a>: add REWA to the current project.</li>
-        <li><a href="docs/install/#codex">Codex</a>: register the REWA MCP server.</li>
-        <li><a href="docs/install/#cursor">Cursor</a>: an MCP entry in your project or user configuration.</li>
-        <li><a href="docs/install/#mcp">MCP</a>: the <code>rewa-mcp</code> stdio server for any MCP client.</li>
-        <li><a href="docs/install/#cli">CLI</a>: run the local Relate walkthrough.</li>
+        <li><strong>Find the call that matters.</strong> Run the same inputs in fresh processes and in sequence. A cache bug can hide until the second call.</li>
+        <li><strong>Keep a test.</strong> REWA reduces the failing sequence and writes a regression test you can run in the target language.</li>
+        <li><strong>Keep a working repair.</strong> When a new attempt loses a working case, Repair Guard keeps the earlier copy.</li>
+        <li><strong>Trace a runtime change.</strong> Run the original on both Node versions before comparing the rewrite.</li>
       </ul>
-
-      <h2 id="catalog">Catalog</h2>
-      <p>The catalog holds <span data-ev="homepage-catalog-skills">37</span><!--@homepage-catalog-skills--> skills and <span data-ev="homepage-catalog-subagents">6</span><!--@homepage-catalog-subagents--> subagents for <span data-ev="homepage-catalog-pairs">4</span><!--@homepage-catalog-pairs--> language pairs. The <a href="docs/catalog/">catalog page</a> lists each one with what it does.</p>
-
-      <h2 id="results">Measured results</h2>
-      <p>REWA ported <span data-ev="live-pairs-total-attempted">14</span><!--@live-pairs-total-attempted--> functions from public repositories, and <span data-ev="live-pairs-total-parity">13</span><!--@live-pairs-total-parity--> reached parity with zero hand edits. The other one is a Python to TypeScript port whose integer inputs fall outside the TypeScript number range.</p>
-      <p>Each port has its repository, commit, command and gate report in the <a href="https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/README.md">pairs evidence</a>.</p>
-
-      <div class="callout callout-warn" role="note">
-        <p class="callout-title">Caught by the gate</p>
-        <p>A Go port of date-fns <code>isValid</code> passed its own <span data-ev="gif-run-mxendsfx-d594f5-tests-passed">5</span><!--@gif-run-mxendsfx-d594f5-tests-passed--> of <span data-ev="gif-run-mxendsfx-d594f5-tests-total">5</span><!--@gif-run-mxendsfx-d594f5-tests-total--> tests. The parity gate replayed <span data-ev="legacy-port-caught-replayed">118</span><!--@legacy-port-caught-replayed--> cases and found <span data-ev="legacy-port-caught-divergences">10</span><!--@legacy-port-caught-divergences--> divergences.</p>
-        <p>For timestamps outside the JavaScript date range, the source returns false and the port returns true. <a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release/docs/evidence/pairs/ts-go/isValid/legacy-port-caught">Read the report</a>.</p>
-      </div>
-
-      <h3 id="checks">What the gates check</h3>
-      <ul>
-        <li><a href="docs/parity-engine/#parity-gate">The parity gate replays every recorded and fuzzed case against your port before it lands.</a></li>
-        <li><a href="docs/parity-engine/#stub-gate">The stub gate fails a port that contains a known stub marker, even when every answer matches.</a></li>
-        <li><a href="docs/safety/#guard">The guard denies writes outside the sandbox, reads of credential files and git pushes.</a></li>
-        <li><a href="docs/safety/#refuse-path">The refuse path stops a unit with a nondeterminism signal before any port is written.</a></li>
-      </ul>
-      <h3 id="benchmark">Historical benchmark: Codex alone and Codex with Twinport</h3>
-      <p>Both arms ran Codex with the same model, prompt and budget on <span data-ev="benchmark.toolkit.total.n">12</span><!--@benchmark.toolkit.total.n--> held-out tasks across the four pairs. Each task got one run per arm, so N is <span data-ev="benchmark.toolkit.total.n">12</span><!--@benchmark.toolkit.total.n--> runs per arm. The scorer replayed cases that neither agent saw.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th scope="col">Metric</th><th scope="col" class="num">Codex with Twinport</th><th scope="col" class="num">Codex alone</th></tr></thead>
-          <tbody>
-            <tr><td>Runs at parity</td><td class="num"><span data-ev="benchmark.toolkit.total.parity-count">7</span><!--@benchmark.toolkit.total.parity-count--> of <span data-ev="benchmark.toolkit.total.parity-n">12</span><!--@benchmark.toolkit.total.parity-n--> (<span data-ev="benchmark.toolkit.total.parity-rate">0.58</span><!--@benchmark.toolkit.total.parity-rate-->)</td><td class="num"><span data-ev="benchmark.baseline.total.parity-count">4</span><!--@benchmark.baseline.total.parity-count--> of <span data-ev="benchmark.baseline.total.parity-n">12</span><!--@benchmark.baseline.total.parity-n--> (<span data-ev="benchmark.baseline.total.parity-rate">0.33</span><!--@benchmark.baseline.total.parity-rate-->)</td></tr>
-            <tr><td>Runs whose port builds</td><td class="num"><span data-ev="benchmark.toolkit.total.compile-count">12</span><!--@benchmark.toolkit.total.compile-count--> of <span data-ev="benchmark.toolkit.total.compile-n">12</span><!--@benchmark.toolkit.total.compile-n--></td><td class="num"><span data-ev="benchmark.baseline.total.compile-count">12</span><!--@benchmark.baseline.total.compile-count--> of <span data-ev="benchmark.baseline.total.compile-n">12</span><!--@benchmark.baseline.total.compile-n--></td></tr>
-            <tr><td>Held-out cases the final port still gets wrong (lower is better)</td><td class="num"><span data-ev="benchmark.toolkit.total.escaped-divergences">610</span><!--@benchmark.toolkit.total.escaped-divergences--></td><td class="num"><span data-ev="benchmark.baseline.total.escaped-divergences">1191</span><!--@benchmark.baseline.total.escaped-divergences--></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Measured in Iteration <span data-ev="benchmark.both.total.iteration">1</span><!--@benchmark.both.total.iteration--> at Twinport commit <code>40cca41</code>; later changes are not measured. The <a href="docs/benchmark/">Benchmark page</a> has the full table with every metric of both arms.</p>
-      <p>The <a href="docs/benchmark/">Benchmark</a> page shows how to reproduce the agent comparison from the committed task set.</p>
-
-      <details>
-        <summary>Installation checks</summary>
-        <p>Registration exit codes from isolated Windows configurations using the standard commands and the Windows wrappers, respectively.</p>
-        <ul>
-          <li>Claude Code: 0<!--@cmd-rewa-claude.exit--> and 0<!--@cmd-rewa-claude-win.exit-->.</li>
-          <li>Codex: 0<!--@cmd-rewa-codex.exit--> and 0<!--@cmd-rewa-codex-win.exit-->.</li>
-          <li>Fresh checkout walkthrough: 0<!--@cmd-rewa-walkthrough.exit-->.</li>
-          <li>Historical local package check: 0<!--@cmd-homepage-install.exit-->.</li>
-        </ul>
-      </details>
-
-      <h2 id="safety">Safety</h2>
-      <p>The MCP server needs <code>--approve</code> to record, replay, fuzz or gate a port.</p>
-      <ul>
-        <li>The <a href="docs/safety/#guard">guard</a> checks each write and network call against the run's sandbox before it happens.</li>
-        <li>The CLI writes in its run sandbox only when you pass <a href="docs/safety/#approval"><code>--approve</code></a>.</li>
-        <li>Each <a href="docs/safety/#audit-log">audit log</a> entry stores the hash of the entry before it, so an edit breaks the chain.</li>
-        <li>The <a href="docs/safety/#refuse-path">refuse path</a> records why it stopped a unit and writes no port files.</li>
-        <li>The <a href="docs/safety/#secret-scan">secret scan</a> flags key values in evidence files before you commit them.</li>
-      </ul>
-
-      <h2 id="install">Reproduce the Relate walkthrough</h2>
-      <p>The historical walkthrough uses a release checkout and a local caller graph. <a href="docs/getting-started/#trace-callers-with-relate">See the prerequisites and commands</a>.</p>
+      <h2 id="installation">Installation</h2>
+      <p>Open a terminal in your project with Node.js <span data-ev="rewa-npm-node">22</span><!--@rewa-npm-node--> or later.</p>
+      <div class="install"><code id="setup" data-command>npx rewa-agents setup</code><button class="copy" type="button" data-copy="setup" hidden>Copy</button></div>
+      <p>Choose your agent, review the files and confirm. Restart the agent and <a href="docs/getting-started/#review-a-migration">try your first port</a>.</p>
+      <h2 id="examples">Try it with your agent</h2>
+      <p>Start with one function you know well.</p>
+      <blockquote>Use REWA to port Lodash escape to Go. Call it twice with the same HTML. Keep a test for any difference.</blockquote>
+      <p>On our Rust example, every recorded input matched. REWA found the cache bug in two calls. <a href="docs/benchmark/">See the benchmark</a>.</p>
     </div>
-
-    <nav class="pager" aria-label="Next page">
-      <a class="pager-next" href="docs/getting-started/"><span class="pager-label">Next</span><span class="pager-title">Getting started</span><span class="pager-desc">Review a migration, port a function or explore the local caller graph.</span></a>
-    </nav>
   </main>
 
   <aside class="side" aria-label="Site navigation">
-    <nav aria-label="Docs pages">
-      <ul class="nav-list">
-        <li><a href="./" aria-current="page">REWA</a>
-          <ul class="nav-toc">
-            <li class="toc-h2"><a href="#how">How parity works</a></li>
-            <li class="toc-h2"><a href="#pairs">Language pairs</a></li>
-            <li class="toc-h2"><a href="#agents">Works with your agent</a></li>
-            <li class="toc-h2"><a href="#catalog">Catalog</a></li>
-            <li class="toc-h2"><a href="#results">Measured results</a></li>
-            <li class="toc-h2"><a href="#safety">Safety</a></li>
-            <li class="toc-h2"><a href="#install">Run the walkthrough</a></li>
+    <nav class="docs-nav" aria-label="Docs pages">
+          <ul class="nav-list">
+            <li><a href="./" aria-current="page">New language. Same behavior.</a>
+              <ul class="nav-toc"><li><a href="#features">Features</a></li><li><a href="#installation">Installation</a></li><li><a href="#examples">Try it with your agent</a></li></ul>
+            </li>
+            <li><a href="docs/install/">Installation</a></li>
+            <li><a href="docs/getting-started/">Getting Started</a></li>
+            <li><a href="docs/getting-started/#questions">Q&amp;A</a></li>
           </ul>
-        </li>
-        <li><a href="docs/getting-started/">Getting started</a></li>
-        <li><a href="docs/install/">Install</a></li>
-      </ul>
-      <details class="nav-group" open>
-        <summary>Reference</summary>
-        <ul class="nav-list">
-          <li><a href="docs/catalog/">Skills and agents catalog</a></li>
-          <li><a href="docs/language-pairs/">Language pairs</a></li>
-          <li><a href="docs/parity-engine/">Parity engine</a></li>
-        </ul>
-      </details>
-      <details class="nav-group" open>
-        <summary>Proof</summary>
-        <ul class="nav-list">
-          <li><a href="docs/benchmark/">Benchmark</a></li>
-          <li><a href="docs/safety/">Safety</a></li>
-        </ul>
-      </details>
+          <details class="nav-group" open><summary>Porting</summary><ul class="nav-list">
+            <li><a href="docs/language-pairs/">Language pairs</a></li>
+            <li><a href="docs/language-pairs/#go">Go</a></li>
+            <li><a href="docs/language-pairs/#rust-and-cargo">Rust and Cargo</a></li>
+            <li><a href="docs/language-pairs/#python">Python</a></li>
+            <li><a href="docs/language-pairs/#typescript">TypeScript</a></li>
+            <li><a href="docs/language-pairs/#runtime-upgrades">Runtime upgrades</a></li>
+          </ul></details>
+          <details class="nav-group" open><summary>Commands</summary><ul class="nav-list">
+            <li><a href="docs/parity-engine/">CLI reference</a></li>
+            <li><a href="docs/parity-engine/#review">Review a port</a></li>
+            <li><a href="docs/parity-engine/#verify">Replay a receipt</a></li>
+            <li><a href="docs/parity-engine/#guard">Repair Guard</a></li>
+            <li><a href="docs/parity-engine/#project">Project checks</a></li>
+            <li><a href="docs/parity-engine/#handoff">Reconstruction</a></li>
+          </ul></details>
+          <details class="nav-group" open><summary>Integrations</summary><ul class="nav-list">
+            <li><a href="docs/catalog/">Skills and agents</a></li>
+            <li><a href="docs/install/#agent-access">MCP</a></li>
+            <li><a href="docs/safety/#hooks">Hooks</a></li>
+          </ul></details>
+          <details class="nav-group" open><summary>Verification</summary><ul class="nav-list">
+            <li><a href="docs/benchmark/">Benchmarks</a></li>
+            <li><a href="docs/safety/">Safety</a></li>
+          </ul></details>
     </nav>
+
   </aside>
 </div>
 
@@ -229,37 +151,40 @@ node dist/rewa-cli.js review --suite date --candidate review/date/bad</code>
     <span aria-hidden="true">Menu</span>
   </summary>
   <div class="menu-panel">
-    <nav aria-label="Docs pages (menu)">
-      <ul class="nav-list">
-        <li><a href="./" aria-current="page">REWA</a>
-          <ul class="nav-toc">
-            <li class="toc-h2"><a href="#how">How parity works</a></li>
-            <li class="toc-h2"><a href="#pairs">Language pairs</a></li>
-            <li class="toc-h2"><a href="#agents">Works with your agent</a></li>
-            <li class="toc-h2"><a href="#catalog">Catalog</a></li>
-            <li class="toc-h2"><a href="#results">Measured results</a></li>
-            <li class="toc-h2"><a href="#safety">Safety</a></li>
-            <li class="toc-h2"><a href="#install">Run the walkthrough</a></li>
+    <nav class="menu-nav" aria-label="Docs pages (menu)">
+          <ul class="nav-list">
+            <li><a href="./" aria-current="page">New language. Same behavior.</a>
+              <ul class="nav-toc"><li><a href="#features">Features</a></li><li><a href="#installation">Installation</a></li><li><a href="#examples">Try it with your agent</a></li></ul>
+            </li>
+            <li><a href="docs/install/">Installation</a></li>
+            <li><a href="docs/getting-started/">Getting Started</a></li>
+            <li><a href="docs/getting-started/#questions">Q&amp;A</a></li>
           </ul>
-        </li>
-        <li><a href="docs/getting-started/">Getting started</a></li>
-        <li><a href="docs/install/">Install</a></li>
-      </ul>
-      <details class="nav-group" open>
-        <summary>Reference</summary>
-        <ul class="nav-list">
-          <li><a href="docs/catalog/">Skills and agents catalog</a></li>
-          <li><a href="docs/language-pairs/">Language pairs</a></li>
-          <li><a href="docs/parity-engine/">Parity engine</a></li>
-        </ul>
-      </details>
-      <details class="nav-group" open>
-        <summary>Proof</summary>
-        <ul class="nav-list">
-          <li><a href="docs/benchmark/">Benchmark</a></li>
-          <li><a href="docs/safety/">Safety</a></li>
-        </ul>
-      </details>
+          <details class="nav-group" open><summary>Porting</summary><ul class="nav-list">
+            <li><a href="docs/language-pairs/">Language pairs</a></li>
+            <li><a href="docs/language-pairs/#go">Go</a></li>
+            <li><a href="docs/language-pairs/#rust-and-cargo">Rust and Cargo</a></li>
+            <li><a href="docs/language-pairs/#python">Python</a></li>
+            <li><a href="docs/language-pairs/#typescript">TypeScript</a></li>
+            <li><a href="docs/language-pairs/#runtime-upgrades">Runtime upgrades</a></li>
+          </ul></details>
+          <details class="nav-group" open><summary>Commands</summary><ul class="nav-list">
+            <li><a href="docs/parity-engine/">CLI reference</a></li>
+            <li><a href="docs/parity-engine/#review">Review a port</a></li>
+            <li><a href="docs/parity-engine/#verify">Replay a receipt</a></li>
+            <li><a href="docs/parity-engine/#guard">Repair Guard</a></li>
+            <li><a href="docs/parity-engine/#project">Project checks</a></li>
+            <li><a href="docs/parity-engine/#handoff">Reconstruction</a></li>
+          </ul></details>
+          <details class="nav-group" open><summary>Integrations</summary><ul class="nav-list">
+            <li><a href="docs/catalog/">Skills and agents</a></li>
+            <li><a href="docs/install/#agent-access">MCP</a></li>
+            <li><a href="docs/safety/#hooks">Hooks</a></li>
+          </ul></details>
+          <details class="nav-group" open><summary>Verification</summary><ul class="nav-list">
+            <li><a href="docs/benchmark/">Benchmarks</a></li>
+            <li><a href="docs/safety/">Safety</a></li>
+          </ul></details>
     </nav>
   </div>
 </details>
@@ -278,18 +203,18 @@ node dist/rewa-cli.js review --suite date --candidate review/date/bad</code>
     <div class="footer-brand">
       <img class="brand-wordmark only-dark" src="assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
       <img class="brand-wordmark only-light" src="assets/wordmark-light.svg" width="100" height="28" alt="REWA">
-      <p>Optional code context from <a href="https://superlinked.com/docs">Superlinked SIE</a>.</p>
+      <p>Rewrite Anything</p>
     </div>
     <div class="footer-col">
       <h2>Docs</h2>
       <ul>
         <li><a href="docs/getting-started/">Getting started</a></li>
         <li><a href="docs/install/">Install</a></li>
-        <li><a href="docs/catalog/">Catalog</a></li>
+        <li><a href="docs/catalog/">Skills and agents</a></li>
       </ul>
     </div>
     <div class="footer-col">
-      <h2>Proof</h2>
+      <h2>Verification</h2>
       <ul>
         <li><a href="docs/language-pairs/">Language pairs</a></li>
         <li><a href="docs/benchmark/">Benchmark</a></li>
@@ -299,14 +224,15 @@ node dist/rewa-cli.js review --suite date --candidate review/date/bad</code>
     <div class="footer-col">
       <h2>Project</h2>
       <ul>
-        <li><a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release">GitHub</a></li>
-        <li><a href="https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/LICENSE">MIT license</a></li>
+        <li><a href="https://github.com/ducvuathuduc/twinport">GitHub</a></li>
+        <li><a href="https://github.com/ducvuathuduc/twinport/blob/HEAD/LICENSE">MIT license</a></li>
+        <li><a href="https://www.npmjs.com/package/rewa-agents">npm</a></li>
         <li><a href="llms.txt">llms.txt</a></li>
       </ul>
     </div>
   </div>
   <div class="site-footer-bar">
-    <p>REWA, open source under the MIT license.</p>
+    <p>REWA docs, open source under the MIT license.</p>
     <a href="#top">Top</a>
   </div>
 </footer>

@@ -1,0 +1,213 @@
+{
+  "environment": {
+    "platform": "windows/amd64",
+    "node": "22.23.5",
+    "go": "1.27.4",
+    "cargo": "1.100.1"
+  },
+  "rustAnythingRelease": {
+    "version": "6.3.0",
+    "commit": "eb1940ff64a678511e25e2cc1d4f883b210fcd73"
+  },
+  "goAnythingRelease": {
+    "version": "0.4.2",
+    "commit": "a18b1336993c460d9f8ea50329c1be2f2c03f217"
+  },
+  "rustAppHH": {
+    "record": {
+      "exit": 0,
+      "cases": 2
+    },
+    "upstreamReplay": {
+      "exit": 0,
+      "passed": 2,
+      "total": 2,
+      "skipped": 0
+    },
+    "rewaReplayWithSchedule": {
+      "exit": 1,
+      "decision": "failed",
+      "tableMatched": 11,
+      "tableTotal": 11,
+      "orderedMatched": 4441,
+      "orderedTotal": 4528,
+      "witnessLength": 2,
+      "isolatedCallMatches": true
+    },
+    "rewaIndependentVerification": {
+      "exit": 1,
+      "verified": true
+    },
+    "nativeRegression": {
+      "hhExit": 1,
+      "goodExit": 0,
+      "command": "go test -count=1 -run ^TestREWASequence$ ."
+    },
+    "retention": {
+      "baselineExit": 0,
+      "repairExit": 1,
+      "challengeFailures": 87,
+      "retainedSha256": "bf5daca3e15071b0fc26c6997eb6fff64c68140ac7656158103d7774806696e2"
+    }
+  },
+  "goUnitHH": {
+    "bridge": {
+      "exit": 0,
+      "kind": "wasm"
+    },
+    "record": {
+      "exit": 2,
+      "blocker": "the Go Anything Windows process runner returned fork/exec node.exe: not supported by windows"
+    },
+    "gate": {
+      "exit": 1,
+      "passed": false,
+      "failedChecks": [
+        "gofmt",
+        "coverage",
+        "behavior"
+      ]
+    }
+  },
+  "rustSelftestInitial": {
+    "exit": 1,
+    "passed": false,
+    "rows": [
+      {
+        "id": "hard-coded-table",
+        "status": "unexpected",
+        "blocker": "dlltool.exe unavailable in the Windows GNU toolchain"
+      },
+      {
+        "id": "good-port",
+        "status": "unexpected",
+        "blocker": "libnode.dll and dlltool.exe unavailable in the Windows GNU toolchain"
+      }
+    ],
+    "notRun": []
+  },
+  "rustSelftest": {
+    "exit": 0,
+    "schema": "rust-anything/selftest@1",
+    "passed": true,
+    "strict": false,
+    "rows": [
+      {
+        "language": "TypeScript/JavaScript",
+        "id": "hard-coded-table",
+        "bug": "hard-coded table of the recorded results",
+        "status": "caught",
+        "by": "gate: literals",
+        "detail": "literals: 35 recorded values are written into the port, and the original spells out none of them: \"ns:key.path\" (src/port.rs:7), \"ns:key.path!\" (src/port.rs:7), \"a😀b😀c.leading\" (src/port.rs:10), \"a😀b😀c.leading!\" (src/port.rs:10), \"./x/**/*.jsonemoji 👍🏽 mix\" (src/port.rs:11), 30 more"
+      },
+      {
+        "language": "TypeScript/JavaScript",
+        "id": "good-port",
+        "bug": "correct port (must pass)",
+        "status": "passed",
+        "by": "gate passed",
+        "detail": ""
+      }
+    ],
+    "not_run": []
+  },
+  "rustUnitHH": {
+    "sourceSha256": "9401052e29473cd0d2be3de266f10f0ff032ed3c4d725f42024580678e8dad0b",
+    "nodeForNativeAddon": "26.15.1 (MSYS2)",
+    "initialGate": {
+      "exit": 1,
+      "failed": [
+        "fmt",
+        "clippy"
+      ],
+      "behaviorMatched": 224
+    },
+    "finalGate": {
+      "exit": 0,
+      "report": "rust-hh/gate.json"
+    },
+    "rewa": {
+      "decision": "failed",
+      "exitCode": 1,
+      "checked": 9,
+      "failures": 0,
+      "sequenceChecked": 4522,
+      "sequenceFailures": 702,
+      "sequence": {
+        "calls": [
+          {
+            "op": "escape",
+            "value": "<b>A&B</b>"
+          },
+          {
+            "op": "escape",
+            "value": "<b>A&B</b>"
+          }
+        ],
+        "expected": [
+          "&lt;b&gt;A&amp;B&lt;/b&gt;",
+          "",
+          ""
+        ],
+        "actual": [
+          "<b>A&B</b>",
+          "",
+          ""
+        ],
+        "isolatedMatches": true,
+        "confirmed": true,
+        "origin": {
+          "kind": "anchor",
+          "session": 3,
+          "index": 2,
+          "length": 2
+        },
+        "reduction": {
+          "runs": 6,
+          "stop": "1-minimal",
+          "from": 2,
+          "to": 2,
+          "simplified": 0
+        }
+      },
+      "coverage": {
+        "values": 11,
+        "anchorSessions": 11,
+        "anchorValuesSkipped": 0,
+        "orderedPairs": 110,
+        "pairsCovered": 110,
+        "shortSessions": 110,
+        "shortPairsSkipped": 0,
+        "triples": 22,
+        "patterns": [
+          "A",
+          "AA",
+          "AAA",
+          "AAAA",
+          "ABA",
+          "AAB",
+          "AABA",
+          "ABBA",
+          "ABCA",
+          "ABCABC"
+        ],
+        "tableRuns": 2,
+        "freshProcesses": 121,
+        "freshCalls": 1386,
+        "requiredSequences": 0,
+        "warmCalls": 1568,
+        "warmRuns": 2,
+        "seed": 20261219,
+        "budget": 12000,
+        "sessions": 160,
+        "randomCalls": 512,
+        "shrinkRuns": 300,
+        "scheduleMode": "full"
+      },
+      "regressionCheck": "fails on this candidate"
+    },
+    "verifiedFailure": true,
+    "nativeExit": 101,
+    "nativeControlExit": 0
+  }
+}

@@ -260,12 +260,12 @@ export interface DocPage {
 
 /** The seven Docs_Site pages, in navigation order (Requirement 26.1). */
 export const DOC_PAGES: readonly DocPage[] = [
-  { slug: "getting-started", nav: "Getting started" },
-  { slug: "install", nav: "Install" },
-  { slug: "catalog", nav: "Skills and agents catalog" },
+  { slug: "getting-started", nav: "Getting Started" },
+  { slug: "install", nav: "Installation" },
+  { slug: "catalog", nav: "Skills and agents" },
   { slug: "language-pairs", nav: "Language pairs" },
-  { slug: "parity-engine", nav: "Parity engine" },
-  { slug: "benchmark", nav: "Benchmark" },
+  { slug: "parity-engine", nav: "CLI reference" },
+  { slug: "benchmark", nav: "Benchmarks" },
   { slug: "safety", nav: "Safety" },
 ];
 
@@ -313,9 +313,11 @@ export function pageUrl(baseUrl: string, slug: string): string {
  * Homepage, the top-level pages, then collapsible groups. Every DOC_PAGES slug appears once.
  */
 export const NAV_GROUPS: ReadonlyArray<{ label: string | null; slugs: readonly string[] }> = [
-  { label: null, slugs: ["getting-started", "install"] },
-  { label: "Reference", slugs: ["catalog", "language-pairs", "parity-engine"] },
-  { label: "Proof", slugs: ["benchmark", "safety"] },
+  { label: null, slugs: ["install", "getting-started"] },
+  { label: "Porting", slugs: ["language-pairs"] },
+  { label: "Commands", slugs: ["parity-engine"] },
+  { label: "Integrations", slugs: ["catalog"] },
+  { label: "Verification", slugs: ["benchmark", "safety"] },
 ];
 
 function navItem(slug: string, current: string, toc: Heading[]): string {
@@ -329,11 +331,25 @@ function navItem(slug: string, current: string, toc: Heading[]): string {
 
 /** Right sidebar: Homepage link, pages and groups; the current page's H2 and H3 nest under it. */
 function navHtml(current: string, toc: Heading[] = []): string {
+  const shortcuts: Record<string, [string, string][]> = {
+    "language-pairs": [["go", "Go"], ["rust-and-cargo", "Rust and Cargo"], ["python", "Python"], ["typescript", "TypeScript"], ["runtime-upgrades", "Runtime upgrades"]],
+    "parity-engine": [["review", "Review a port"], ["verify", "Replay a receipt"], ["guard", "Repair Guard"], ["project", "Project checks"], ["handoff", "Reconstruction"]],
+  };
   const out: string[] = [];
   for (const g of NAV_GROUPS) {
     const items = g.slugs.map((s) => navItem(s, current, toc));
+    for (const slug of g.slugs) {
+      if (slug === current) continue;
+      for (const [id, label] of shortcuts[slug] ?? []) {
+        items.push(`            <li><a href="../${slug}/#${id}">${label}</a></li>`);
+      }
+    }
+    if (g.label === "Integrations") {
+      items.push('            <li><a href="../install/#agent-access">MCP</a></li>', '            <li><a href="../safety/#hooks">Hooks</a></li>');
+    }
     if (g.label === null) {
-      out.push('          <ul class="nav-list">', '            <li><a href="../../">REWA</a></li>', ...items, "          </ul>");
+      if (current !== "getting-started") items.push('            <li><a href="../getting-started/#questions">Q&amp;A</a></li>');
+      out.push('          <ul class="nav-list">', '            <li><a href="../../">New language. Same behavior.</a></li>', ...items, "          </ul>");
     } else {
       out.push(
         '          <details class="nav-group" open>',
@@ -540,6 +556,8 @@ function parseArgs(argv: string[]): Args {
 function readDocSources(dir: string): DocSource[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((d) => d.isFile() && d.name.toLowerCase().endsWith(".md"))
+    // Keep the generated plugin inventory separate from the setup guide.
+    .filter((d) => d.name !== DOCS_PAGE.split("/").at(-1) || !existsSync(join(dir, "catalog.md")))
     .map((d) => d.name)
     .sort()
     .map((name) => {
@@ -623,13 +641,15 @@ export function main(
   // sources arrive with task 27.6.
   let docs: DocsResult | null = null;
   const docsProblems: string[] = [];
+  let sources: DocSource[] = [];
   if (!existsSync(docsSrc) || !statSync(docsSrc).isDirectory()) {
     out(`site-build: no docs sources at ${docsSrc}; docs pages and llms.txt not built.`);
   } else if (!existsSync(templatePath)) {
     docsProblems.push(`docs: template ${templatePath} does not exist`);
   } else {
     try {
-      docs = buildDocs(readDocSources(docsSrc), readFileSync(templatePath, "utf-8"), { baseUrl: args.baseUrl, entries });
+      sources = readDocSources(docsSrc);
+      docs = buildDocs(sources, readFileSync(templatePath, "utf-8"), { baseUrl: args.baseUrl, entries });
       docsProblems.push(...docs.problems);
     } catch (e) {
       docsProblems.push(`docs: ${(e as Error).message}`);
@@ -650,6 +670,13 @@ export function main(
     ? [
         ...docs.pages.map((p) => ({ path: join(outDir, ...p.path.split("/")), content: p.html })),
         { path: join(outDir, "llms.txt"), content: docs.llmsTxt },
+        { path: join(outDir, "llms-full.txt"), content: docs.pages.map(page => {
+          const source = sources.find(s => s.slug === page.slug)!;
+          const body = parseFrontMatter(source.markdown).body.trim();
+          // The full text lives at the site root, outside each guide's URL.
+          const linked = body.replace(/\]\((\.\.?\/[^)\s]+)\)/g, (_, href: string) => `](${new URL(href, page.url).href})`);
+          return page.url + "\n\n" + linked;
+        }).join("\n\n---\n\n") + "\n" },
       ]
     : [];
   const staleDocs = docFiles.filter((f) => !sameFile(f.path, f.content));

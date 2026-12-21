@@ -7,7 +7,7 @@
 <title>{{title}} · REWA docs</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{canonical}}">
-<link rel="icon" href="{{root}}assets/logo-dark.svg" type="image/svg+xml">
+<link rel="icon" href="{{root}}assets/rewa-pixel.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{root}}styles.css">
 <script src="{{root}}theme.js"></script>
 <script src="{{root}}copy.js" defer></script>
@@ -19,18 +19,18 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="{{root}}" aria-label="REWA docs home">
-      <img class="brand-logo only-dark" src="{{root}}assets/logo-dark.svg" width="40" height="40" alt="">
-      <img class="brand-logo only-light" src="{{root}}assets/logo-light.svg" width="40" height="40" alt="">
-      <img class="brand-wordmark only-dark" src="{{root}}assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
-      <img class="brand-wordmark only-light" src="{{root}}assets/wordmark-light.svg" width="100" height="28" alt="REWA">
+      <img class="brand-logo" src="{{root}}assets/rewa-pixel.svg" width="40" height="36" alt="">
+      <img class="brand-wordmark" src="{{root}}assets/rewa-type.svg" width="170" height="34" alt="REWA">
       <span class="brand-tag">Docs</span>
     </a>
     <div class="top-actions">
-      <a class="top-link" href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release">GitHub</a>
+      <a class="icon-btn github" href="https://github.com/ducvuathuduc/twinport" aria-label="REWA on GitHub">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.3 4.8 18.3 5 18.3 5c.7 1.7.3 3 .1 3.3.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.5 5.8.5.4.9 1.1.9 2.2v3.3c0 .4.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>
+      </a>
       <button class="icon-btn" type="button" data-search-toggle hidden aria-label="Find a page" aria-controls="search" aria-expanded="false">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="{{root}}assets/icons.svg#search"></use></svg>
       </button>
-      <button class="icon-btn theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch to light theme">
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch theme">
         <svg class="icon icon-sun" aria-hidden="true" focusable="false"><use href="{{root}}assets/icons.svg#sun"></use></svg>
         <svg class="icon icon-moon" aria-hidden="true" focusable="false"><use href="{{root}}assets/icons.svg#moon"></use></svg>
       </button>
@@ -83,18 +83,18 @@
     <div class="footer-brand">
       <img class="brand-wordmark only-dark" src="{{root}}assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
       <img class="brand-wordmark only-light" src="{{root}}assets/wordmark-light.svg" width="100" height="28" alt="REWA">
-      <p>Optional code context from <a href="https://superlinked.com/docs">Superlinked SIE</a>.</p>
+      <p>Rewrite Anything</p>
     </div>
     <div class="footer-col">
       <h2>Docs</h2>
       <ul>
         <li><a href="{{root}}docs/getting-started/">Getting started</a></li>
         <li><a href="{{root}}docs/install/">Install</a></li>
-        <li><a href="{{root}}docs/catalog/">Catalog</a></li>
+        <li><a href="{{root}}docs/catalog/">Skills and agents</a></li>
       </ul>
     </div>
     <div class="footer-col">
-      <h2>Proof</h2>
+      <h2>Verification</h2>
       <ul>
         <li><a href="{{root}}docs/language-pairs/">Language pairs</a></li>
         <li><a href="{{root}}docs/benchmark/">Benchmark</a></li>
@@ -104,8 +104,9 @@
     <div class="footer-col">
       <h2>Project</h2>
       <ul>
-        <li><a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release">GitHub</a></li>
-        <li><a href="https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/LICENSE">MIT license</a></li>
+        <li><a href="https://github.com/ducvuathuduc/twinport">GitHub</a></li>
+        <li><a href="https://github.com/ducvuathuduc/twinport/blob/HEAD/LICENSE">MIT license</a></li>
+        <li><a href="https://www.npmjs.com/package/rewa-agents">npm</a></li>
         <li><a href="{{root}}llms.txt">llms.txt</a></li>
       </ul>
     </div>

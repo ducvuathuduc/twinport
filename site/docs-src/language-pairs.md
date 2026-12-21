@@ -1,190 +1,62 @@
 ---
 title: Language pairs
-summary: Select a language pair and review its verified toolchains, type maps, error maps and known gaps.
+summary: Pick the language you want to ship. Start with a bundled example or record the behavior of a function in your own project.
 ---
 
 # Language pairs
 
-Each pair below has a type map, an error map and live ports from public repositories. The [pairs evidence](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/README.md) lists every unit with its repository, commit and gate result.
+## Go
 
-## End-to-end evidence
+Review HTML escaping or date handling against a pinned JavaScript implementation. For your own TypeScript or Python functions, the recording workflow compares the original with Go.
 
-| Language pair | Priority | Verified end to end |
-| --- | --- | --- |
-| [TypeScript to Go](#typescript-to-go) | P0 | Yes |
-| [Python to Go](#python-to-go) | P0 | Yes |
-| [JavaScript to TypeScript](#javascript-to-typescript) | P0 | Yes |
-| [Python to TypeScript](#python-to-typescript) | P0 | Yes |
-| Python to C# | P1 | No, deferred |
-| Python to Rust | P1 | No, deferred |
+Ask your agent to check the same value in a fresh process and after earlier calls. Keep the generated Go test with the package.
 
-A shipped pair is labelled experimental when fewer than three distinct units reach parity on it.
+If `port/escape.go` defines `func Escape(value string) string` in package `port`, run
 
-## Live port results
+```bash
+npx rewa-agents review --suite escape --candidate ./port
+```
 
-The parity gate passed 13<!--@live-pairs-total-parity--> of 14<!--@live-pairs-total-attempted--> public units. Each unit counts once, with its final recorded gate verdict.
+## Rust and Cargo
 
-| Language pair | Attempted | At parity | Failed | Refused |
-| --- | --- | --- | --- | --- |
-| TypeScript to Go | 4<!--@live-pairs-ts-go-attempted--> | 4<!--@live-pairs-ts-go-parity--> | 0<!--@live-pairs-ts-go-failed--> | 0<!--@live-pairs-ts-go-refused--> |
-| Python to Go | 3<!--@live-pairs-py-go-attempted--> | 3<!--@live-pairs-py-go-parity--> | 0<!--@live-pairs-py-go-failed--> | 0<!--@live-pairs-py-go-refused--> |
-| JavaScript to TypeScript | 3<!--@live-pairs-js-ts-attempted--> | 3<!--@live-pairs-js-ts-parity--> | 0<!--@live-pairs-js-ts-failed--> | 0<!--@live-pairs-js-ts-refused--> |
-| Python to TypeScript | 4<!--@live-pairs-py-ts-attempted--> | 3<!--@live-pairs-py-ts-parity--> | 1<!--@live-pairs-py-ts-failed--> | 0<!--@live-pairs-py-ts-refused--> |
+Start with a standalone Rust file or a locked Cargo library. Select the package you want to check in a workspace. REWA reports compiler locations and errors to the agent.
 
-On Python to TypeScript, `ordinal` failed on integer edge cases. The [pair's known gaps](#python-to-typescript) explain the divergences and the build failure.
+```bash
+npx rewa-agents review --suite integer --target cargo --example good
+```
 
-The held-out benchmark uses a separate [task set](../benchmark/).
+This example computes `a*b + a` for signed integers. The fixture includes values beyond the 32-bit boundary.
 
-## TypeScript to Go
+### Floating point
 
-Toolchains used in evidence runs are Node.js `v22.23.5` and Go `go version go1.27.4 windows/amd64`.
+Use the float suite to check the sign of zero, infinities, NaN and the boundary between normal and subnormal values.
 
-### Type map
+```bash
+npx rewa-agents review --suite float --target rust --example good
+```
 
-| Canonical value | Source | Target |
-| --- | --- | --- |
-| `null` | `null` | `nil` |
-| `undefined` | `undefined` | unsupported |
-| `bool` | `boolean` | `bool` |
-| `int` | `bigint` | `int64` (`-9223372036854775808` to `9223372036854775807`) |
-| `float` | `number` | `float64` |
-| `decimal` | unsupported | `shopspring/decimal or string` |
-| `str` | `string` | `string` |
-| `bytes` | `Uint8Array` | `[]byte` |
-| `datetime` | `Date` | `time.Time` |
-| `list` | `T[]` | `[]T` |
-| `set` | `Set<T>` | `map[T]struct{}` |
-| `map` | `Map<K, V>` | `map[K]V` |
+### Unicode
 
-### Error map
+Check a port with emoji and accented text such as `Hải Phòng`. A JavaScript string index counts UTF-16 code units. A Rust string offset uses UTF-8 bytes.
 
-| Source | Target |
-| --- | --- |
-| `RangeError` | `panic ErrRange` |
-| `TypeError` | `panic ErrType` |
-| `Error` | `error` |
-| `timeout` | `timeout` |
+## Python
 
-### Known gaps
+Use the escape suite with a standalone `port.py`. For arithmetic, the integer suite compares exact results on signed input pairs.
 
-The table marks source decimals and target `undefined` as unsupported. The trace format has no representation for an invalid JavaScript date.
+```bash
+npx rewa-agents review --suite escape --target python --example good
+```
 
-The first `isLeapYear` port diverged, and the second attempt reached parity. The current `isValid` port reaches parity; an older `isValid` port failed replay.
+## TypeScript
 
-[isLeapYear run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/ts-go/isLeapYear/README.md) and [isValid run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/ts-go/isValid/README.md).
+Record JavaScript or Python functions before moving them to TypeScript. Replay the trace after each edit. Use the same input set to compare candidate implementations.
 
-## Python to Go
+List the language pairs registered for the recording workflow.
 
-Toolchains used in evidence runs are Python `Python 3.15.2` and Go `go version go1.27.4 windows/amd64`.
+```bash
+npx rewa-agents pairs
+```
 
-### Type map
+## Runtime upgrades
 
-| Canonical value | Source | Target |
-| --- | --- | --- |
-| `null` | `None` | `nil` |
-| `undefined` | unsupported | unsupported |
-| `bool` | `bool` | `bool` |
-| `int` | `int` | `int64` (`-9223372036854775808` to `9223372036854775807`) |
-| `float` | `float` | `float64` |
-| `decimal` | `decimal.Decimal` | `string` |
-| `str` | `str` | `string` |
-| `bytes` | `bytes` | `[]byte` |
-| `datetime` | `datetime.datetime` | `time.Time` |
-| `list` | `list[T]` | `[]T` |
-| `set` | `set[T]` | `map[T]struct{}` |
-| `map` | `dict[K, V]` | `map[K]V` |
-
-### Error map
-
-| Source | Target |
-| --- | --- |
-| `ValueError` | `ErrValue` |
-| `TypeError` | `ErrType` |
-| `KeyError` | `ErrKey` |
-| `ZeroDivisionError` | `panic ErrDivByZero` |
-| `timeout` | `timeout` |
-
-### Known gaps
-
-The table marks `undefined` as unsupported on both sides.
-
-No unit failed or was refused in the final evidence. SIE extraction errors stopped earlier `ordinal` and `ordinalize` attempts before they reached the gate.
-
-[ordinal run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/py-go/ordinal/README.md) and [ordinalize run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/py-go/ordinalize/README.md).
-
-## JavaScript to TypeScript
-
-Toolchains used in evidence runs are Node.js `v22.23.5` on both sides and TypeScript `Version 5.9.3`.
-
-### Type map
-
-| Canonical value | Source | Target |
-| --- | --- | --- |
-| `null` | `null` | `null` |
-| `undefined` | `undefined` | `undefined` |
-| `bool` | `boolean` | `boolean` |
-| `int` | `bigint` | `number/bigint` (`-9007199254740991` to `9007199254740991`) |
-| `float` | `number` | `number` |
-| `decimal` | unsupported | `string` |
-| `str` | `string` | `string` |
-| `bytes` | `Uint8Array` | `Uint8Array` |
-| `datetime` | `Date` | `Date (+ zone)` |
-| `list` | `T[]` | `T[]` |
-| `set` | `Set<T>` | `Set<T>` |
-| `map` | `Map<K, V>` | `Map<K, V>` |
-
-### Error map
-
-| Source | Target |
-| --- | --- |
-| `RangeError` | `RangeError` |
-| `TypeError` | `TypeError` |
-| `Error` | `Error` |
-| `timeout` | `timeout` |
-
-### Known gaps
-
-The table marks source decimals as unsupported.
-
-No unit failed or was refused.
-
-[escapeHtml run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/js-ts/escapeHtml/README.md), [parse run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/js-ts/parse/README.md) and [escapeStringRegexp run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/js-ts/escapeStringRegexp/README.md).
-
-## Python to TypeScript
-
-Toolchains used in evidence runs are Python `Python 3.15.2`, Node.js `v22.23.5` and TypeScript `Version 5.9.3`.
-
-### Type map
-
-| Canonical value | Source | Target |
-| --- | --- | --- |
-| `null` | `None` | `null` |
-| `undefined` | unsupported | unsupported |
-| `bool` | `bool` | `boolean` |
-| `int` | `int` | `number/bigint` (`-9007199254740991` to `9007199254740991`) |
-| `float` | `float` | `number` |
-| `decimal` | `decimal.Decimal` | `string` |
-| `str` | `str` | `string` |
-| `bytes` | `bytes` | `Uint8Array` |
-| `datetime` | `datetime.datetime` | `Date (+ zone)` |
-| `list` | `list[T]` | `T[]` |
-| `set` | `set[T]` | `Set<T>` |
-| `map` | `dict[K, V]` | `Map<K, V>` |
-
-### Error map
-
-| Source | Target |
-| --- | --- |
-| `ValueError` | `RangeError` |
-| `TypeError` | `TypeError` |
-| `KeyError` | `KeyError` |
-| `ZeroDivisionError` | `RangeError` |
-| `timeout` | `timeout` |
-
-### Known gaps
-
-The table marks `undefined` as unsupported on both sides. Integer edge cases outside the configured target range count as divergences.
-
-The `ordinal` port failed on integer inputs the target cannot represent, and its retry failed the target build. No unit was refused.
-
-[ordinal run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/py-ts/ordinal/README.md) and [humanize run](https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/docs/evidence/pairs/py-ts/humanize/README.md).
+Keep the code fixed first. Run the original with the old and new Node executables, then run the candidate on the new one. [See the upgrade workflow](../parity-engine/#upgrade).

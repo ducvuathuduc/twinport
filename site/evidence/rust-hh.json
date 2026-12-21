@@ -1,0 +1,143 @@
+{
+  "port": "#![forbid(unsafe_code)]\n// Intentional migration bug: the cache returns the input on a hit.\nuse std::cell::RefCell;\nthread_local! { static LAST: RefCell<String> = const { RefCell::new(String::new()) }; }\n\npub fn escape(value: &str) -> String {\n    if LAST.with(|last| last.replace(value.to_owned()) == value) {\n        return value.to_owned();\n    }\n    value\n        .replace('&', \"&amp;\")\n        .replace('<', \"&lt;\")\n        .replace('>', \"&gt;\")\n        .replace('\"', \"&quot;\")\n        .replace('\\'', \"&#39;\")\n}\n\npub fn escape_html(value: String) -> Result<String, String> {\n    Ok(escape(&value))\n}\n",
+  "reference": "export function escapeHtml(value: string): string {\n  return value.replace(/[&<>\"']/g, char => char === \"&\" ? \"&amp;\" : char === \"<\" ? \"&lt;\" : char === \">\" ? \"&gt;\" : char === '\"' ? \"&quot;\" : \"&#39;\");\n}\n",
+  "regression": "// rustc --edition=2021 rewa_regression.rs -o check\nmod port;\nfn main() {\n    assert_eq!(port::escape(\"<b>A&B</b>\"), \"&lt;b&gt;A&amp;B&lt;/b&gt;\", \"REWA mismatch at call 1\");\n    assert_eq!(port::escape(\"<b>A&B</b>\"), \"&lt;b&gt;A&amp;B&lt;/b&gt;\", \"REWA mismatch at call 2\");\n}\n",
+  "gate": {
+    "gate_input_id": "fabdca071939ded4474d1d262100c45f610adcb43f7df1f16c374e1720da9312",
+    "held_out": {
+      "requested": 50,
+      "seed": 41,
+      "fresh": 16,
+      "explored": 0,
+      "perturbed": 50,
+      "accepted": 0,
+      "failed": 0,
+      "ill_typed": 0
+    },
+    "replay_id": "620240ffd32c8931ad4ea4da654e5283ce86d17fcc7e9d6075f56dc039338322",
+    "schema": "rust-anything/gate@1",
+    "at": "2026-12-20T17:27:07Z",
+    "port": "bcf49ce241ea4b4f",
+    "passed": true,
+    "failed": [],
+    "behavior": {
+      "matched": 224,
+      "total": 224
+    },
+    "progress": {
+      "passing": 224,
+      "known_failing": 0,
+      "failing": 0,
+      "total": 224,
+      "listed": 0
+    },
+    "checks": [
+      {
+        "name": "fmt",
+        "passed": true,
+        "detail": "formatted"
+      },
+      {
+        "name": "clippy",
+        "passed": true,
+        "detail": "no warnings"
+      },
+      {
+        "name": "cargo test",
+        "passed": true,
+        "detail": "passed"
+      },
+      {
+        "name": "unsafe",
+        "passed": true,
+        "detail": "5 unsafe uses, each with a `// SAFETY:` comment"
+      },
+      {
+        "name": "lockfile",
+        "passed": true,
+        "detail": "Cargo.lock matches Cargo.toml"
+      },
+      {
+        "name": "ported",
+        "passed": true,
+        "detail": "nothing in port.rs is `unimplemented!`, `todo!` or only a `panic!`"
+      },
+      {
+        "name": "size",
+        "passed": true,
+        "detail": "17 lines of Rust in 1 file for 3 lines of TypeScript/JavaScript in 1 file the recorded cases ran (V8 coverage of `record`) (5.7x)"
+      },
+      {
+        "name": "literals",
+        "passed": true,
+        "detail": "no recorded values written into the port"
+      },
+      {
+        "name": "runtime",
+        "passed": true,
+        "detail": "no program started, no library loaded, no file included from outside the crate or from the recording"
+      },
+      {
+        "name": "spawns",
+        "passed": true,
+        "detail": "the port starts no other program"
+      },
+      {
+        "name": "tests",
+        "passed": true,
+        "detail": "0 tests, 0 assertions; saved as the baseline once gate passes"
+      },
+      {
+        "name": "error cases",
+        "passed": true,
+        "detail": "the original fails on purpose nowhere"
+      },
+      {
+        "name": "panics",
+        "passed": true,
+        "detail": "no unwrap, expect or panic where the original returns an error"
+      },
+      {
+        "name": "build",
+        "passed": true,
+        "detail": "built rust\\escape-rs\\escape_rs.node"
+      },
+      {
+        "name": "recording",
+        "passed": true,
+        "detail": "224 cases recorded, unchanged since `record` wrote it, from an original that has not changed; record generated 224 and dropped 0"
+      },
+      {
+        "name": "coverage",
+        "passed": true,
+        "detail": "the recorded cases ran 3 of the original's 3 lines (100%)"
+      },
+      {
+        "name": "api",
+        "passed": true,
+        "detail": "exports escapeHtml"
+      },
+      {
+        "name": "behavior",
+        "passed": true,
+        "detail": "224/224 recorded cases match"
+      },
+      {
+        "name": "held-out",
+        "passed": true,
+        "detail": "16 fresh and 50 perturbed inputs match the original (seed 41, 0.2s)"
+      }
+    ],
+    "comparison": {
+      "float_tolerance": null,
+      "ignore_key_order": false,
+      "messages": false,
+      "unchecked_messages": 0,
+      "known_diffs": 0,
+      "dropped": 0
+    },
+    "notes": [
+      "5 `unsafe` uses kept with `// SAFETY:`. Anneal (alpha, https://github.com/google/anneal) can prove such code free of undefined behavior against a spec, but it is not installed: on x86-64 Linux, `cargo install --locked cargo-anneal` and `cargo anneal setup`, then add anneal/request.json with its spec and proof, and gate runs it"
+    ]
+  }
+}

@@ -129,3 +129,56 @@ These values identify the recorded runs behind the retired media. They describe 
 | Recording C | 4<!--@video-c-record-real--> source inputs and 122<!--@video-c-record-generated--> generated, 124<!--@video-c-fuzz-replayed--> replays and 0<!--@video-c-fuzz-divergences--> differences |
 | Faulty port D | 118<!--@video-d-replayed--> replays and 10<!--@video-d-divergences--> differences |
 | Repaired port E | 118<!--@video-e-replayed--> replays and 0<!--@video-e-divergences--> differences |
+
+## Command runs
+
+The following records cover rewa-agents@0.2.0-beta.1 on Windows. Each link includes the exact command, timestamp and exit status. The broken escape fixture and the runtime comparison intentionally return a difference. The Python preflight and retry are separate runs.
+
+| Run | Exit |
+| --- | ---: |
+| [rewa-agents-cargo](commands/rewa-agents-cargo.json) | 0<!--@cmd-rewa-agents-cargo.exit--> |
+| [rewa-agents-commands](commands/rewa-agents-commands.json) | 0<!--@cmd-rewa-agents-commands.exit--> |
+| [rewa-agents-demo](commands/rewa-agents-demo.json) | 0<!--@cmd-rewa-agents-demo.exit--> |
+| [rewa-agents-doctor](commands/rewa-agents-doctor.json) | 0<!--@cmd-rewa-agents-doctor.exit--> |
+| [rewa-agents-float](commands/rewa-agents-float.json) | 0<!--@cmd-rewa-agents-float.exit--> |
+| [rewa-agents-guard](commands/rewa-agents-guard.json) | 0<!--@cmd-rewa-agents-guard.exit--> |
+| [rewa-agents-handoff](commands/rewa-agents-handoff.json) | 0<!--@cmd-rewa-agents-handoff.exit--> |
+| [rewa-agents-project](commands/rewa-agents-project.json) | 0<!--@cmd-rewa-agents-project.exit--> |
+| [rewa-agents-repair](commands/rewa-agents-repair.json) | 0<!--@cmd-rewa-agents-repair.exit--> |
+| [rewa-agents-review](commands/rewa-agents-review.json) | 1<!--@cmd-rewa-agents-review.exit--> |
+| [rewa-agents-setup](commands/rewa-agents-setup.json) | 0<!--@cmd-rewa-agents-setup.exit--> |
+| [rewa-agents-upgrade](commands/rewa-agents-upgrade.json) | 0<!--@cmd-rewa-agents-upgrade.exit--> |
+| [rewa-agents-verify](commands/rewa-agents-verify.json) | 0<!--@cmd-rewa-agents-verify.exit--> |
+| [rewa-agents-go-port](commands/rewa-agents-go-port.json) | 0<!--@cmd-rewa-agents-go-port.exit--> |
+| [rewa-agents-retain](commands/rewa-agents-retain.json) | 0<!--@cmd-rewa-agents-retain.exit--> |
+| [rewa-agents-hand](commands/rewa-agents-hand.json) | 0<!--@cmd-rewa-agents-hand.exit--> |
+| [rewa-agents-upgrade-demo](commands/rewa-agents-upgrade-demo.json) | 1<!--@cmd-rewa-agents-upgrade-demo.exit--> |
+| [rewa-agents-pairs](commands/rewa-agents-pairs.json) | 0<!--@cmd-rewa-agents-pairs.exit--> |
+| [rewa-agents-py-preflight](commands/rewa-agents-py-preflight.json) | 3<!--@cmd-rewa-agents-py-preflight.exit--> |
+| [rewa-agents-py](commands/rewa-agents-py.json) | 0<!--@cmd-rewa-agents-py.exit--> |
+
+## Earlier toolchain records
+
+These historical results belong to their original versions. They are preserved here separately from current setup instructions.
+
+| Run | Exit |
+| --- | ---: |
+| [homepage-install](commands/homepage-install.json) | 0<!--@cmd-homepage-install.exit--> |
+| [rewa-claude](commands/rewa-claude.json) | 0<!--@cmd-rewa-claude.exit--> |
+| [rewa-codex](commands/rewa-codex.json) | 0<!--@cmd-rewa-codex.exit--> |
+| [rewa-claude-win](commands/rewa-claude-win.json) | 0<!--@cmd-rewa-claude-win.exit--> |
+| [rewa-codex-win](commands/rewa-codex-win.json) | 0<!--@cmd-rewa-codex-win.exit--> |
+| [rewa-walkthrough](commands/rewa-walkthrough.json) | 0<!--@cmd-rewa-walkthrough.exit--> |
+
+The original tool listing returned 9<!--@mcp-tools-count--> tools. The generated catalog contained 37<!--@homepage-catalog-skills--> skills and 6<!--@homepage-catalog-subagents--> subagents across 4<!--@homepage-catalog-pairs--> pairs.
+
+The date port passed 5<!--@gif-run-mxendsfx-d594f5-tests-passed-->/5<!--@gif-run-mxendsfx-d594f5-tests-total--> local checks. Replay found 10<!--@legacy-port-caught-divergences--> differences in 118<!--@legacy-port-caught-replayed--> calls.
+
+[Archived language pair results](pairs/verdict-counts.json) show 13<!--@live-pairs-total-parity--> matches across 14<!--@live-pairs-total-attempted--> units.
+
+| Pair | Attempted | Parity | Failed | Refused |
+| --- | ---: | ---: | ---: | ---: |
+| ts-go | 4<!--@live-pairs-ts-go-attempted--> | 4<!--@live-pairs-ts-go-parity--> | 0<!--@live-pairs-ts-go-failed--> | 0<!--@live-pairs-ts-go-refused--> |
+| py-go | 3<!--@live-pairs-py-go-attempted--> | 3<!--@live-pairs-py-go-parity--> | 0<!--@live-pairs-py-go-failed--> | 0<!--@live-pairs-py-go-refused--> |
+| js-ts | 3<!--@live-pairs-js-ts-attempted--> | 3<!--@live-pairs-js-ts-parity--> | 0<!--@live-pairs-js-ts-failed--> | 0<!--@live-pairs-js-ts-refused--> |
+| py-ts | 4<!--@live-pairs-py-ts-attempted--> | 3<!--@live-pairs-py-ts-parity--> | 1<!--@live-pairs-py-ts-failed--> | 0<!--@live-pairs-py-ts-refused--> |

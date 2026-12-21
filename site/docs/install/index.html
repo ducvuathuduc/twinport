@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Install · REWA docs</title>
-<meta name="description" content="Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.">
+<title>Installation · REWA docs</title>
+<meta name="description" content="Connect REWA to your coding agent with one command. Choose an agent and review the changes before saving.">
 <link rel="canonical" href="https://preview.twinport.pages.dev/docs/install/">
-<link rel="icon" href="../../assets/logo-dark.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/rewa-pixel.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../styles.css">
 <script src="../../theme.js"></script>
 <script src="../../copy.js" defer></script>
@@ -19,18 +19,18 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="../../" aria-label="REWA docs home">
-      <img class="brand-logo only-dark" src="../../assets/logo-dark.svg" width="40" height="40" alt="">
-      <img class="brand-logo only-light" src="../../assets/logo-light.svg" width="40" height="40" alt="">
-      <img class="brand-wordmark only-dark" src="../../assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
-      <img class="brand-wordmark only-light" src="../../assets/wordmark-light.svg" width="100" height="28" alt="REWA">
+      <img class="brand-logo" src="../../assets/rewa-pixel.svg" width="40" height="36" alt="">
+      <img class="brand-wordmark" src="../../assets/rewa-type.svg" width="170" height="34" alt="REWA">
       <span class="brand-tag">Docs</span>
     </a>
     <div class="top-actions">
-      <a class="top-link" href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release">GitHub</a>
+      <a class="icon-btn github" href="https://github.com/ducvuathuduc/twinport" aria-label="REWA on GitHub">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.3 4.8 18.3 5 18.3 5c.7 1.7.3 3 .1 3.3.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.5 5.8.5.4.9 1.1.9 2.2v3.3c0 .4.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></svg>
+      </a>
       <button class="icon-btn" type="button" data-search-toggle hidden aria-label="Find a page" aria-controls="search" aria-expanded="false">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="../../assets/icons.svg#search"></use></svg>
       </button>
-      <button class="icon-btn theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch to light theme">
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch theme">
         <svg class="icon icon-sun" aria-hidden="true" focusable="false"><use href="../../assets/icons.svg#sun"></use></svg>
         <svg class="icon icon-moon" aria-hidden="true" focusable="false"><use href="../../assets/icons.svg#moon"></use></svg>
       </button>
@@ -40,103 +40,85 @@
 
 <div class="page">
   <main id="main" class="main">
-    <h1>Install</h1>
-    <p class="lede">Connect an agent to the public REWA MCP release or build the beta review command from a beta checkout.</p>
+    <h1>Installation</h1>
+    <p class="lede">Connect REWA to your coding agent with one command. Choose an agent and review the changes before saving.</p>
     <div class="prose">
-<p>For a local demo with Node 22+ and Go 1.23+, run <code>node try.mjs</code> in the portable folder. In a built checkout, <code>node try.mjs --setup</code> prints a local MCP configuration without changing your agent. The preview adds review and handoff. The published package contains earlier tools.</p>
+<p>Open a terminal in your project. With <a href="https://nodejs.org/en/download">Node.js</a> 22 or later, run</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-1" hidden>Copy</button></div><pre><code id="docs-code-1" class="language-bash">npx rewa-agents setup</code></pre></div>
 <details class="toc-mobile">
 <summary>On this page</summary>
 <ul class="toc-list">
-<li class="toc-h2"><a href="#beta-cli">Beta CLI</a></li>
-<li class="toc-h2"><a href="#claude-code">Claude Code</a></li>
-<li class="toc-h2"><a href="#codex">Codex</a></li>
-<li class="toc-h2"><a href="#check-the-connection">Check the connection</a></li>
-<li class="toc-h2"><a href="#cursor">Cursor</a></li>
-<li class="toc-h2"><a href="#mcp">MCP</a></li>
-<li class="toc-h2"><a href="#cli">CLI</a></li>
+<li class="toc-h2"><a href="#choose-your-agent">Choose your agent</a></li>
+<li class="toc-h2"><a href="#review-the-changes">Review the changes</a></li>
+<li class="toc-h2"><a href="#agent-access">Agent access</a></li>
 </ul>
 </details>
-<h2 id="beta-cli">Beta CLI</h2>
-<p>Use Node.js 22+, Git and Go 1.23+ on your PATH for the date suite. From the root of a REWA beta checkout, install its dependencies and build.</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-1" hidden>Copy</button></div><pre><code id="docs-code-1" class="language-bash">npm ci
-npm run build</code></pre></div>
-<p>Then follow the <a href="../getting-started/#review-a-migration">date review walkthrough</a>. The public <code>rewa-mcp@0.1.0</code> release does not include the beta <code>review</code> command.</p>
-<h2 id="claude-code">Claude Code</h2>
-<p>For the public MCP release, use Node.js 22+ and your agent CLI. The npm package is <code>rewa-mcp</code> and the server appears as <code>rewa</code> in your agent.</p>
-<p>macOS / Linux</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-2" hidden>Copy</button></div><pre><code id="docs-code-2" class="language-bash">claude mcp add rewa -- npx -y rewa-mcp@0.1.0</code></pre></div>
-<p>Windows PowerShell</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-3" hidden>Copy</button></div><pre><code id="docs-code-3" class="language-bash">claude.cmd mcp add rewa -- cmd /c npx -y rewa-mcp@0.1.0</code></pre></div>
-<h2 id="codex">Codex</h2>
-<p>macOS / Linux</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-4" hidden>Copy</button></div><pre><code id="docs-code-4" class="language-bash">codex mcp add rewa -- npx -y rewa-mcp@0.1.0</code></pre></div>
-<p>Windows PowerShell</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-5" hidden>Copy</button></div><pre><code id="docs-code-5" class="language-bash">codex.cmd mcp add rewa -- cmd /c npx -y rewa-mcp@0.1.0</code></pre></div>
-<h2 id="check-the-connection">Check the connection</h2>
-<p>Open a new chat in your project. Ask “Use REWA to list the supported language pairs.” You should see TypeScript to Go, Python to Go, JavaScript to TypeScript and Python to TypeScript. <a href="../getting-started/#port-a-function">Try your first port</a>.</p>
-<p>When you want to enable record, replay, fuzz and gate, append <code>--approve</code> to the server's launch arguments and restart it. This lets the public server save traces and reports under its existing <code>~/.twinport/runs</code> directory. Your agent writes the port in your project.</p>
-<h2 id="cursor">Cursor</h2>
-<p>The bundled Cursor plugin launches the compatibility binary <code>twinport-mcp</code>, an alias for <code>rewa-mcp</code>. For manual setup, install the published package globally so the binary is on Cursor's PATH.</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">bash</span><button class="copy" type="button" data-copy="docs-code-6" hidden>Copy</button></div><pre><code id="docs-code-6" class="language-bash">npm install -g rewa-mcp@0.1.0</code></pre></div>
-<p>Add the <code>rewa</code> entry to <code>.cursor/mcp.json</code> in one project.</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button class="copy" type="button" data-copy="docs-code-7" hidden>Copy</button></div><pre><code id="docs-code-7" class="language-json">{
-  &quot;mcpServers&quot;: {
-    &quot;rewa&quot;: {
-      &quot;command&quot;: &quot;twinport-mcp&quot;,
-      &quot;args&quot;: []
-    }
-  }
-}</code></pre></div>
-<p>For all projects, use <code>~/.cursor/mcp.json</code> instead. Choose one scope.</p>
-<div class="code-block"><div class="code-head"><span class="code-lang">json</span><button class="copy" type="button" data-copy="docs-code-8" hidden>Copy</button></div><pre><code id="docs-code-8" class="language-json">{
-  &quot;mcpServers&quot;: {
-    &quot;rewa&quot;: {
-      &quot;command&quot;: &quot;twinport-mcp&quot;,
-      &quot;args&quot;: []
-    }
-  }
-}</code></pre></div>
-<p>Restart Cursor and check the connection. See <a href="https://cursor.com/guides/coding-agent-mcp">Cursor's MCP setup guide</a> for configuration details.</p>
-<h2 id="mcp">MCP</h2>
-<p>For other stdio clients, name the server <code>rewa</code>, use <code>npx</code> as the command and pass <code>[&quot;-y&quot;, &quot;rewa-mcp@0.1.0&quot;]</code>. On Windows use <code>cmd</code> with <code>[&quot;/c&quot;, &quot;npx&quot;, &quot;-y&quot;, &quot;rewa-mcp@0.1.0&quot;]</code>.</p>
-<h2 id="cli">CLI</h2>
-<p>The <a href="../getting-started/#trace-callers-with-relate">historical Relate walkthrough</a> runs from the release checkout. It requires Node.js 22+, Git and Go 1.23+ on your PATH. It runs locally with no model key or database server.</p>
+<h2 id="choose-your-agent">Choose your agent</h2>
+<p>If npm asks to download <code>rewa-agents</code>, confirm. Pick an agent by number or ID. Type <code>more</code> to see the full list when REWA shows detected agents first.</p>
+<h2 id="review-the-changes">Review the changes</h2>
+<p>Check the proposed file paths. Confirm with <code>y</code> to add REWA, then restart the selected agent. Existing servers stay in place.</p>
+<div class="callout" role="note">
+<p class="callout-title">Note</p>
+<p>A user configuration follows you across projects. A project configuration applies to this folder. <a href="../catalog/">Find your agent</a>.</p>
+</div>
+<h2 id="agent-access">Agent access</h2>
+<p>Ask your agent to list its REWA tools. Look for <code>review</code>, <code>guard</code> and <code>verify</code>. The MCP server starts with write approval off. Use the CLI for local execution in a trusted project.</p>
+<p><a href="../getting-started/">Run your first example</a>.</p>
     </div>
     <nav class="pager" aria-label="Previous and next page">
-<a href="../getting-started/"><span class="pager-label">Previous</span><span class="pager-title">Getting started</span><span class="pager-desc">Review a migration with the beta CLI, port a function with your agent, or explore the historical date-fns caller graph.</span></a>
-<a class="pager-next" href="../catalog/"><span class="pager-label">Next</span><span class="pager-title">Skills and agents catalog</span><span class="pager-desc">Browse generated REWA skills and subagents for your coding agent.</span></a>
+<a href="../getting-started/"><span class="pager-label">Previous</span><span class="pager-title">Getting Started</span><span class="pager-desc">Go from a working port to a test that catches the first behavior change. You can follow along with your agent or run the example yourself.</span></a>
+<a class="pager-next" href="../catalog/"><span class="pager-label">Next</span><span class="pager-title">Skills and agents</span><span class="pager-desc">Choose your agent during setup. REWA shows the files it will change before it writes anything.</span></a>
     </nav>
   </main>
 
   <aside class="side" aria-label="Site navigation">
     <nav class="docs-nav" aria-label="Docs pages">
           <ul class="nav-list">
-            <li><a href="../../">REWA</a></li>
-            <li><a href="../getting-started/">Getting started</a></li>
-            <li><a href="../install/" aria-current="page">Install</a>
+            <li><a href="../../">New language. Same behavior.</a></li>
+            <li><a href="../install/" aria-current="page">Installation</a>
               <ul class="nav-toc">
-                <li class="toc-h2"><a href="#beta-cli">Beta CLI</a></li>
-                <li class="toc-h2"><a href="#claude-code">Claude Code</a></li>
-                <li class="toc-h2"><a href="#codex">Codex</a></li>
-                <li class="toc-h2"><a href="#check-the-connection">Check the connection</a></li>
-                <li class="toc-h2"><a href="#cursor">Cursor</a></li>
-                <li class="toc-h2"><a href="#mcp">MCP</a></li>
-                <li class="toc-h2"><a href="#cli">CLI</a></li>
+                <li class="toc-h2"><a href="#choose-your-agent">Choose your agent</a></li>
+                <li class="toc-h2"><a href="#review-the-changes">Review the changes</a></li>
+                <li class="toc-h2"><a href="#agent-access">Agent access</a></li>
               </ul>
             </li>
+            <li><a href="../getting-started/">Getting Started</a></li>
+            <li><a href="../getting-started/#questions">Q&amp;A</a></li>
           </ul>
           <details class="nav-group" open>
-            <summary>Reference</summary>
+            <summary>Porting</summary>
             <ul class="nav-list">
-            <li><a href="../catalog/">Skills and agents catalog</a></li>
             <li><a href="../language-pairs/">Language pairs</a></li>
-            <li><a href="../parity-engine/">Parity engine</a></li>
+            <li><a href="../language-pairs/#go">Go</a></li>
+            <li><a href="../language-pairs/#rust-and-cargo">Rust and Cargo</a></li>
+            <li><a href="../language-pairs/#python">Python</a></li>
+            <li><a href="../language-pairs/#typescript">TypeScript</a></li>
+            <li><a href="../language-pairs/#runtime-upgrades">Runtime upgrades</a></li>
             </ul>
           </details>
           <details class="nav-group" open>
-            <summary>Proof</summary>
+            <summary>Commands</summary>
             <ul class="nav-list">
-            <li><a href="../benchmark/">Benchmark</a></li>
+            <li><a href="../parity-engine/">CLI reference</a></li>
+            <li><a href="../parity-engine/#review">Review a port</a></li>
+            <li><a href="../parity-engine/#verify">Replay a receipt</a></li>
+            <li><a href="../parity-engine/#guard">Repair Guard</a></li>
+            <li><a href="../parity-engine/#project">Project checks</a></li>
+            <li><a href="../parity-engine/#handoff">Reconstruction</a></li>
+            </ul>
+          </details>
+          <details class="nav-group" open>
+            <summary>Integrations</summary>
+            <ul class="nav-list">
+            <li><a href="../catalog/">Skills and agents</a></li>
+            <li><a href="../install/#agent-access">MCP</a></li>
+            <li><a href="../safety/#hooks">Hooks</a></li>
+            </ul>
+          </details>
+          <details class="nav-group" open>
+            <summary>Verification</summary>
+            <ul class="nav-list">
+            <li><a href="../benchmark/">Benchmarks</a></li>
             <li><a href="../safety/">Safety</a></li>
             </ul>
           </details>
@@ -144,13 +126,9 @@ npm run build</code></pre></div>
   <nav class="docs-toc" aria-label="On this page">
 <p class="toc-title">On this page</p>
 <ul class="toc-list">
-<li class="toc-h2"><a href="#beta-cli">Beta CLI</a></li>
-<li class="toc-h2"><a href="#claude-code">Claude Code</a></li>
-<li class="toc-h2"><a href="#codex">Codex</a></li>
-<li class="toc-h2"><a href="#check-the-connection">Check the connection</a></li>
-<li class="toc-h2"><a href="#cursor">Cursor</a></li>
-<li class="toc-h2"><a href="#mcp">MCP</a></li>
-<li class="toc-h2"><a href="#cli">CLI</a></li>
+<li class="toc-h2"><a href="#choose-your-agent">Choose your agent</a></li>
+<li class="toc-h2"><a href="#review-the-changes">Review the changes</a></li>
+<li class="toc-h2"><a href="#agent-access">Agent access</a></li>
 </ul>
   </nav>
   </aside>
@@ -165,32 +143,51 @@ npm run build</code></pre></div>
   <div class="menu-panel">
     <nav class="menu-nav" aria-label="Docs pages (menu)">
           <ul class="nav-list">
-            <li><a href="../../">REWA</a></li>
-            <li><a href="../getting-started/">Getting started</a></li>
-            <li><a href="../install/" aria-current="page">Install</a>
+            <li><a href="../../">New language. Same behavior.</a></li>
+            <li><a href="../install/" aria-current="page">Installation</a>
               <ul class="nav-toc">
-                <li class="toc-h2"><a href="#beta-cli">Beta CLI</a></li>
-                <li class="toc-h2"><a href="#claude-code">Claude Code</a></li>
-                <li class="toc-h2"><a href="#codex">Codex</a></li>
-                <li class="toc-h2"><a href="#check-the-connection">Check the connection</a></li>
-                <li class="toc-h2"><a href="#cursor">Cursor</a></li>
-                <li class="toc-h2"><a href="#mcp">MCP</a></li>
-                <li class="toc-h2"><a href="#cli">CLI</a></li>
+                <li class="toc-h2"><a href="#choose-your-agent">Choose your agent</a></li>
+                <li class="toc-h2"><a href="#review-the-changes">Review the changes</a></li>
+                <li class="toc-h2"><a href="#agent-access">Agent access</a></li>
               </ul>
             </li>
+            <li><a href="../getting-started/">Getting Started</a></li>
+            <li><a href="../getting-started/#questions">Q&amp;A</a></li>
           </ul>
           <details class="nav-group" open>
-            <summary>Reference</summary>
+            <summary>Porting</summary>
             <ul class="nav-list">
-            <li><a href="../catalog/">Skills and agents catalog</a></li>
             <li><a href="../language-pairs/">Language pairs</a></li>
-            <li><a href="../parity-engine/">Parity engine</a></li>
+            <li><a href="../language-pairs/#go">Go</a></li>
+            <li><a href="../language-pairs/#rust-and-cargo">Rust and Cargo</a></li>
+            <li><a href="../language-pairs/#python">Python</a></li>
+            <li><a href="../language-pairs/#typescript">TypeScript</a></li>
+            <li><a href="../language-pairs/#runtime-upgrades">Runtime upgrades</a></li>
             </ul>
           </details>
           <details class="nav-group" open>
-            <summary>Proof</summary>
+            <summary>Commands</summary>
             <ul class="nav-list">
-            <li><a href="../benchmark/">Benchmark</a></li>
+            <li><a href="../parity-engine/">CLI reference</a></li>
+            <li><a href="../parity-engine/#review">Review a port</a></li>
+            <li><a href="../parity-engine/#verify">Replay a receipt</a></li>
+            <li><a href="../parity-engine/#guard">Repair Guard</a></li>
+            <li><a href="../parity-engine/#project">Project checks</a></li>
+            <li><a href="../parity-engine/#handoff">Reconstruction</a></li>
+            </ul>
+          </details>
+          <details class="nav-group" open>
+            <summary>Integrations</summary>
+            <ul class="nav-list">
+            <li><a href="../catalog/">Skills and agents</a></li>
+            <li><a href="../install/#agent-access">MCP</a></li>
+            <li><a href="../safety/#hooks">Hooks</a></li>
+            </ul>
+          </details>
+          <details class="nav-group" open>
+            <summary>Verification</summary>
+            <ul class="nav-list">
+            <li><a href="../benchmark/">Benchmarks</a></li>
             <li><a href="../safety/">Safety</a></li>
             </ul>
           </details>
@@ -212,18 +209,18 @@ npm run build</code></pre></div>
     <div class="footer-brand">
       <img class="brand-wordmark only-dark" src="../../assets/wordmark-dark.svg" width="100" height="28" alt="REWA">
       <img class="brand-wordmark only-light" src="../../assets/wordmark-light.svg" width="100" height="28" alt="REWA">
-      <p>Optional code context from <a href="https://superlinked.com/docs">Superlinked SIE</a>.</p>
+      <p>Rewrite Anything</p>
     </div>
     <div class="footer-col">
       <h2>Docs</h2>
       <ul>
         <li><a href="../../docs/getting-started/">Getting started</a></li>
         <li><a href="../../docs/install/">Install</a></li>
-        <li><a href="../../docs/catalog/">Catalog</a></li>
+        <li><a href="../../docs/catalog/">Skills and agents</a></li>
       </ul>
     </div>
     <div class="footer-col">
-      <h2>Proof</h2>
+      <h2>Verification</h2>
       <ul>
         <li><a href="../../docs/language-pairs/">Language pairs</a></li>
         <li><a href="../../docs/benchmark/">Benchmark</a></li>
@@ -233,8 +230,9 @@ npm run build</code></pre></div>
     <div class="footer-col">
       <h2>Project</h2>
       <ul>
-        <li><a href="https://github.com/ducvuathuduc/twinport/tree/feat/rewa-release">GitHub</a></li>
-        <li><a href="https://github.com/ducvuathuduc/twinport/blob/feat/rewa-release/LICENSE">MIT license</a></li>
+        <li><a href="https://github.com/ducvuathuduc/twinport">GitHub</a></li>
+        <li><a href="https://github.com/ducvuathuduc/twinport/blob/HEAD/LICENSE">MIT license</a></li>
+        <li><a href="https://www.npmjs.com/package/rewa-agents">npm</a></li>
         <li><a href="../../llms.txt">llms.txt</a></li>
       </ul>
     </div>
