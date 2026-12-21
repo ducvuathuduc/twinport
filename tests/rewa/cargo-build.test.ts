@@ -245,10 +245,13 @@ describe.skipIf(!installed)("offline Cargo compilation", () => {
       return message.reason === "compiler-artifact" ? message.filenames as string[] : [];
     }).filter(filename => filename.endsWith(".rlib"));
     const rustcArgs = lines.find(line => line.startsWith("// rustc "))!.slice(9).split(" ");
+    const executable = process.platform === "win32" ? "check.exe" : "check";
     const search = [...new Set(rlibs.map(dirname))].flatMap(dir => ["-L", "dependency=" + dir]);
     const native = spawnSync("rustc", [...rustcArgs, ...search], { cwd: port, encoding: "utf8" });
     expect(native.status, native.stderr).toBe(0);
-    expect(spawnSync(join(target, process.platform === "win32" ? "check.exe" : "check")).status).toBe(0);
+    // The emitted -o name must be the binary the documented command runs.
+    expect(rustcArgs.slice(-2)).toEqual(["-o", "target/" + executable]);
+    expect(spawnSync(join(target, executable)).status).toBe(0);
     expect(snapshotCargo(port)).toEqual(files);
   });
 

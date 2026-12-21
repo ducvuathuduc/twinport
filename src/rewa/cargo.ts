@@ -477,6 +477,9 @@ function cargoBuildArgs(packageName: string, workspace: boolean) {
   return ["build", "--frozen", "--lib", ...(workspace ? ["--package", packageName] : [])];
 }
 
+/** Reproducer binary name. `rustc -o` keeps the name as written, so Windows needs the explicit .exe for the emitted `-o` to match the command that runs it. */
+const REGRESSION_EXECUTABLE = process.platform === "win32" ? "check.exe" : "check";
+
 export function formatCargoRegression(files: CargoFile[], source: string, member?: string): string {
   const selected = selectLibrary(files, member);
   const code = bindPort(source).replace(/^\/\/ rustc [^\r\n]*\r?\n/, "");
@@ -490,7 +493,7 @@ export function formatCargoRegression(files: CargoFile[], source: string, member
     ...(selected.hasDependencies ? [
       "// For each directory containing a .rlib filename reported in a compiler-artifact message, add -L dependency=<directory> to rustc.",
     ] : []),
-    "// rustc --edition=2021 --extern port=target/debug/lib" + selected.library + ".rlib rewa_regression.rs -o target/check",
+    "// rustc --edition=2021 --extern port=target/debug/lib" + selected.library + ".rlib rewa_regression.rs -o target/" + REGRESSION_EXECUTABLE,
     code,
   ].join("\n");
 }
@@ -524,7 +527,7 @@ export function buildCargo(cwd: string, files: CargoFile[], driver: string, memb
   const dependencies = new Set(report.split(/\r?\n/).map(buildMessage)
     .filter(message => message?.reason === "compiler-artifact").flatMap(message => message?.filenames ?? [])
     .filter(filename => filename.endsWith(".rlib")).map(dirname));
-  const executable = process.platform === "win32" ? "check.exe" : "check";
+  const executable = REGRESSION_EXECUTABLE;
   function compile(source: string) {
     const check = mkdtempSync(join(dir, "harness-"));
     const input = join(check, "main.rs");

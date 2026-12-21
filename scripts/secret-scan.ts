@@ -45,7 +45,7 @@
  * suppressed; the summary prints the suppressed count and the allowlist path.
  */
 import { spawnSync } from "node:child_process";
-import { lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -231,10 +231,25 @@ function scanGitScope(ctx: Ctx, scope: GitScope, allow?: HistoryAllow): Finding[
   return out;
 }
 
+function relativeInside(base: string, target: string): string | undefined {
+  const rel = relative(base, target);
+  return rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel) ? undefined : rel;
+}
+
+/** Display only: a Windows 8.3 alias (RUNNER~1) or a directory link names the
+ *  same directory as the long form, so fall back to the real paths before
+ *  showing the absolute one. Which files are scanned, and the rules for links
+ *  in `walk`, do not depend on this. */
 function displayPath(abs: string, base: string): string {
-  const rel = relative(base, abs);
-  const shown = rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel) ? abs : rel;
-  return shown.split(sep).join("/");
+  let shown = relativeInside(base, abs);
+  if (shown === undefined) {
+    try {
+      shown = relativeInside(realpathSync.native(base), realpathSync.native(abs));
+    } catch {
+      // A path that cannot be resolved keeps its absolute form.
+    }
+  }
+  return (shown ?? abs).split(sep).join("/");
 }
 
 function scanPaths(ctx: Ctx, paths: string[], defaultSurfaces = false): Finding[] {

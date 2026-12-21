@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,5 +100,28 @@ describe("Secret_Scan output surfaces", () => {
     const result = scan(["--paths", clean]);
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
+  });
+
+  it("shows a file reached through an alias of the root as root-relative and an outside file as absolute", { timeout: 60_000 }, () => {
+    writeFixtures("planted");
+    const holder = mkdtempSync(join(tmpdir(), "twinport-secret-surfaces-alias-"));
+    const alias = join(holder, "root");
+    const outside = join(holder, "outside.jsonl");
+    symlinkSync(root, alias, process.platform === "win32" ? "junction" : "dir");
+    copyFileSync(join(FIXTURES, "mcp-session-log", "planted.jsonl"), outside);
+    try {
+      const linked = scan(["--paths", join(alias, "home", ".twinport", "runs", "mcp-test", "audit.jsonl")]);
+      expect(linked.status).toBe(1);
+      expect(linked.stdout.trim().split(/\r?\n/)).toEqual([
+        "worktree:home/.twinport/runs/mcp-test/audit.jsonl:2: SIE_API_KEY value",
+      ]);
+      const elsewhere = scan(["--paths", outside]);
+      expect(elsewhere.status).toBe(1);
+      expect(elsewhere.stdout.trim().split(/\r?\n/)).toEqual([
+        `worktree:${outside.split(/[\\/]/).join("/")}:2: SIE_API_KEY value`,
+      ]);
+    } finally {
+      rmSync(holder, { recursive: true, force: true });
+    }
   });
 });
