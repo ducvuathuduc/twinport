@@ -31,28 +31,28 @@ test("npm cache setup records a release tarball instead of a temporary binary pa
   }
 });
 
-test("npx rewa setup pins the public package and ignores unrelated cached packages", () => {
+test("npx rewa-agents setup pins the public package and ignores unrelated cached packages", () => {
   const root = mkdtempSync(join(tmpdir(), "rewa-registry-"));
   try {
     const cache = join(root, "_npx", "abc");
-    const installed = join(cache, "node_modules", "rewa");
+    const installed = join(cache, "node_modules", "rewa-agents");
     const cli = join(root, "npm-cli.js");
     mkdirSync(installed, { recursive: true });
     writeFileSync(cli, "");
     const lock = join(cache, "package-lock.json");
     function write(url: string) {
       writeFileSync(lock, JSON.stringify({packages:{
-        "node_modules/rewa": {resolved:url, version:"0.2.0-beta.1"},
+        "node_modules/rewa-agents": {resolved:url, version:"0.2.0-beta.1"},
         "node_modules/rewa-mcp": {resolved:"https://registry.npmjs.org/rewa-mcp/-/rewa-mcp-0.1.0.tgz"},
       }}));
     }
-    write("https://registry.npmjs.org/rewa/-/rewa-0.2.0-beta.1.tgz");
+    write("https://registry.npmjs.org/rewa-agents/-/rewa-agents-0.2.0-beta.1.tgz");
     expect(mcpLaunch({npm_execpath:cli},installed).args).toEqual([
-      cli,"exec","--yes","--ignore-scripts","--package=rewa@0.2.0-beta.1","--","rewa-mcp",
+      cli,"exec","--yes","--ignore-scripts","--package=rewa-agents@0.2.0-beta.1","--","rewa-mcp",
     ]);
-    write("https://registry.npmjs.org/rewa/-/rewa-0.1.0.tgz");
+    write("https://registry.npmjs.org/rewa-agents/-/rewa-agents-0.1.0.tgz");
     expect(() => mcpLaunch({npm_execpath:cli},installed)).toThrow();
-    write("https://example.com/rewa/-/rewa-0.2.0-beta.1.tgz");
+    write("https://example.com/rewa-agents/-/rewa-agents-0.2.0-beta.1.tgz");
     expect(() => mcpLaunch({npm_execpath:cli},installed)).toThrow();
   } finally {
     rmSync(root,{recursive:true,force:true});

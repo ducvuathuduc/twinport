@@ -8,10 +8,10 @@ summary: Connect your coding agent to REWA with one command.
 Open a terminal in your project with Node.js 22 or later and run
 
 ```bash
-npx rewa setup
+npx rewa-agents setup
 ```
 
-Choose your agent, review the proposed changes and confirm. Restart your agent and ask it to port a function and check the result. To undo the setup, run `npx rewa setup --uninstall`.
+Choose your agent, review the proposed changes and confirm. Restart your agent and ask it to port a function and check the result. To undo the setup, run `npx rewa-agents setup --uninstall`.
 
 The manual instructions below are for source builds and the earlier `rewa-mcp@0.1.0` release.
 

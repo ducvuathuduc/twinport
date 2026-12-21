@@ -17,7 +17,7 @@
 Cần Node.js 22 trở lên. Mở terminal trong thư mục dự án và chạy
 
 ~~~sh
-npx rewa setup
+npx rewa-agents setup
 ~~~
 
 Chọn agent, xem những tệp sẽ thay đổi rồi xác nhận. Mở lại agent và thử nhắn
@@ -60,11 +60,11 @@ node dist/rewa-cli.js review --suite escape --target rust --example bad
 
 ## Dùng với coding agent
 
-Chọn một lệnh phù hợp với host trong dự án đã cài gói rewa. Dùng đường dẫn tuyệt đối nếu host chạy ở nơi khác.
+Chọn một lệnh phù hợp với host trong dự án đã cài gói rewa-agents. Dùng đường dẫn tuyệt đối nếu host chạy ở nơi khác.
 
 ~~~sh
-codex mcp add rewa-beta -- node node_modules/rewa/dist/mcp/rewa-mcp.js --approve
-claude mcp add rewa-beta -- node node_modules/rewa/dist/mcp/rewa-mcp.js --approve
+codex mcp add rewa-beta -- node node_modules/rewa-agents/dist/mcp/rewa-mcp.js --approve
+claude mcp add rewa-beta -- node node_modules/rewa-agents/dist/mcp/rewa-mcp.js --approve
 ~~~
 
 > [!WARNING]

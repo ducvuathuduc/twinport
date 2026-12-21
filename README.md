@@ -6,7 +6,7 @@
 
 **REWA checks your agent’s rewrite against the original and shows a failing example when the results differ.**
 
-Run `npx rewa setup` in your project. Choose your agent, confirm the changes and restart it.
+Run `npx rewa-agents setup` in your project. Choose your agent, confirm the changes and restart it.
 
 [![GitHub stars](https://img.shields.io/github/stars/ducvuathuduc/twinport?style=flat-square&logo=github)](https://github.com/ducvuathuduc/twinport)
 [![Node.js runtime](https://img.shields.io/badge/node-22%2B-417346?style=flat-square)](#quickstart)
@@ -46,7 +46,7 @@ A receipt binds the files, toolchain and call schedule. A pass covers the calls 
 With Node 22+ installed, open a terminal in your project and run
 
 ~~~sh
-npx rewa setup
+npx rewa-agents setup
 ~~~
 
 Choose your agent, review the changes and confirm. Restart the agent and ask it in your own words.
@@ -89,16 +89,16 @@ The second command should exit 1. Read `best.path` to recover the retained sourc
 
 ## Use with your agent
 
-Preview changes with `rewa setup --agent all --dry-run`. Choose one host with `rewa setup --agent codex`, for example. See [agent checks and limitations](docs/agents.md) before changing your configuration.
+Preview changes with `npx rewa-agents setup --agent all --dry-run`. Choose one host with `npx rewa-agents setup --agent codex`, for example. See [agent checks and limitations](docs/agents.md) before changing your configuration.
 
-Pick your host. Run one registration command from the trusted project where you installed the rewa package locally. Use an absolute server path if the host starts elsewhere.
+Pick your host. Run one registration command from the trusted project where you installed the rewa-agents package locally. Use an absolute server path if the host starts elsewhere.
 
 > [!WARNING]
 > `--approve` enables local code execution. Only review trusted ports. REWA does not provide an operating-system sandbox.
 
 ~~~sh
-codex mcp add rewa-beta -- node node_modules/rewa/dist/mcp/rewa-mcp.js --approve
-claude mcp add rewa-beta -- node node_modules/rewa/dist/mcp/rewa-mcp.js --approve
+codex mcp add rewa-beta -- node node_modules/rewa-agents/dist/mcp/rewa-mcp.js --approve
+claude mcp add rewa-beta -- node node_modules/rewa-agents/dist/mcp/rewa-mcp.js --approve
 ~~~
 
 Use the [review skill](skills/rewa-review/SKILL.md) or ask your agent:

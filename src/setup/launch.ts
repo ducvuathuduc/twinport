@@ -27,7 +27,7 @@ export function mcpLaunch(
   let spec: string;
   if (typeof locked === "string" && locked.startsWith("file:") && locked.endsWith(".tgz")) {
     spec = resolve(cacheEntry, locked.slice("file:".length));
-  } else if ((name === "rewa" || name === "rewa-mcp") &&
+  } else if ((name === "rewa-agents" || name === "rewa-mcp") &&
       typeof version === "string" && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version) &&
       locked === "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz") {
     spec = name + "@" + version;

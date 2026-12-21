@@ -1,12 +1,12 @@
 # Set up REWA for a coding agent
 
-Run `npx rewa setup` in your project, choose your coding agents, and review the files REWA will update. Approve the changes, restart the selected agents, and paste the example task into one of them. If that configuration is already in place, setup will tell you which agents to open.
+Run `npx rewa-agents setup` in your project, choose your coding agents, and review the files REWA will update. Approve the changes, restart the selected agents, and paste the example task into one of them. If that configuration is already in place, setup will tell you which agents to open.
 
-For scripts, use `npx rewa setup --agent <id>`. Preview every adapter with `npx rewa setup --agent all --dry-run`. Run `rewa doctor` to check the runtime or `rewa demo` to see REWA detect a behavioral difference and replay the corrected port's receipt.
+For scripts, use `npx rewa-agents setup --agent <id>`. Preview every adapter with `npx rewa-agents setup --agent all --dry-run`. Run `npx rewa-agents doctor` to check the runtime or `npx rewa-agents demo` to see REWA detect a behavioral difference and replay the corrected port's receipt.
 
 Project adapters write under the current directory. User adapters write in the client’s settings directory. Inspect a project config before committing it because it may contain paths specific to your machine. The generated launch uses the current Node executable and the installed REWA MCP server. For npm registry installs the generated configuration pins the exact REWA version. npm can fetch it again after cache cleanup.
 
-`npx rewa setup --uninstall` removes the entries recorded by setup under your current home. Use `--agent <id>` to limit removal to one adapter. Setup preserves existing entries and leaves a user-edited REWA entry in place for manual review. The local MCP server starts with write approval off. Use the CLI for write operations or configure MCP approval explicitly after reviewing the server's write permissions.
+`npx rewa-agents setup --uninstall` removes the entries recorded by setup under your current home. Use `--agent <id>` to limit removal to one adapter. Setup preserves existing entries and leaves a user-edited REWA entry in place for manual review. The local MCP server starts with write approval off. Use the CLI for write operations or configure MCP approval explicitly after reviewing the server's write permissions.
 
 | Agent | ID | Scope | Status | Configuration |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ REWA installs the `rewa-port` skill for Claude Code, Codex CLI, Gemini CLI, Kiro
 
 ## Review hooks for Go ports
 
-In a trusted project with a Go candidate in `port/`, preview `npx rewa setup --agent claude-code --hook-suite escape --dry-run`. Remove `--dry-run` to install. Choose `date` instead of `escape` when the port follows the date suite. Setup leaves an existing hook definition in place if the path conflicts. Local Node must be on PATH for clients that use shell commands.
+In a trusted project with a Go candidate in `port/`, preview `npx rewa-agents setup --agent claude-code --hook-suite escape --dry-run`. Remove `--dry-run` to install. Choose `date` instead of `escape` when the port follows the date suite. Setup leaves an existing hook definition in place if the path conflicts. Local Node must be on PATH for clients that use shell commands.
 
 After a detected edit to `port/`, the hook runs a short review. At turn end it runs a full review and independently replays the receipt before accepting a pass. Hooks run the candidate locally and put their evidence under the system temporary directory. Edits made through a tool without a file event can still be checked by the turn-end hook.
 

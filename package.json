@@ -2,6 +2,7 @@
   "author": "thanhdicode <116416942+thanhdicode@users.noreply.github.com>",
   "bin": {
     "rewa": "dist/rewa-cli.js",
+    "rewa-agents": "dist/rewa-cli.js",
     "rewa-mcp": "dist/mcp/rewa-mcp.js",
     "migration-agent": "dist/cli.js",
     "twinport": "dist/toolkit-cli.js",
@@ -87,7 +88,7 @@
     "python"
   ],
   "license": "MIT",
-  "name": "rewa",
+  "name": "rewa-agents",
   "optionalDependencies": {
     "@relate/relate": "1.6.0"
   },
